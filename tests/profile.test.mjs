@@ -40,6 +40,32 @@ test("resume template selects only existing evidence bullet IDs", () => {
   assert.equal(Object.hasOwn(selected[0], "text"), false);
 });
 
+test("resume section ordering follows the selected SDE or ML template", () => {
+  const profile = emptyStructuredProfile();
+  profile.experience.push({
+    id: "exp-1",
+    name: "Candidate-provided role",
+    oneLiner: "Fixture summary",
+    tags: [],
+    bullets: [{ id: "exp-bullet", text: "Fixture experience", tags: [] }],
+  });
+  profile.projects.push({
+    id: "project-1",
+    name: "Candidate-provided project",
+    oneLiner: "Fixture summary",
+    tags: [],
+    bullets: [{ id: "project-bullet", text: "Fixture project", tags: [] }],
+  });
+  assert.deepEqual(
+    selectResumeBullets(profile, "sde").map((item) => item.section),
+    ["experience", "projects"],
+  );
+  assert.deepEqual(
+    selectResumeBullets(profile, "ml").map((item) => item.section),
+    ["projects", "experience"],
+  );
+});
+
 test("profile validator rejects duplicate evidence IDs and unsupported provenance", () => {
   const duplicate = emptyStructuredProfile();
   duplicate.projects.push({
@@ -65,6 +91,19 @@ test("profile validator rejects duplicate evidence IDs and unsupported provenanc
   assert.throws(
     () => validateStructuredProfile(unsupportedSource),
     /type is invalid/,
+  );
+});
+
+test("profile validator rejects malformed compensation preferences", () => {
+  const profile = emptyStructuredProfile();
+  profile.preferences.minimumCompensation = {
+    amount: 90000,
+    currency: "usd",
+    basis: "annual",
+  };
+  assert.throws(
+    () => validateStructuredProfile(profile),
+    /three-letter uppercase/,
   );
 });
 

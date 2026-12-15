@@ -91,7 +91,15 @@
       "properties": {
         "roleFamilies": { "type": "array", "items": { "type": "string" } },
         "locations": { "type": "array", "items": { "type": "string" } },
-        "minimumCompensation": { "type": ["object", "null"] },
+        "minimumCompensation": {
+          "type": ["object", "null"],
+          "required": ["amount", "currency", "basis"],
+          "properties": {
+            "amount": { "type": "number", "minimum": 0 },
+            "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+            "basis": { "enum": ["annual", "monthly", "total"] }
+          }
+        },
         "remoteFromIndia": { "type": "boolean" },
         "relocation": { "type": "boolean" },
         "batchYear": { "type": "string", "maxLength": 4 },

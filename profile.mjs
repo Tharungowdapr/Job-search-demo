@@ -113,12 +113,26 @@ export function validateStructuredProfile(profile) {
     throw new TypeError(
       "Preference remoteFromIndia and relocation must be boolean.",
     );
-  if (
-    profile.preferences.minimumCompensation !== null &&
-    (!profile.preferences.minimumCompensation ||
-      typeof profile.preferences.minimumCompensation !== "object")
-  )
-    throw new TypeError("minimumCompensation must be an object or null.");
+  const compensation = profile.preferences.minimumCompensation;
+  if (compensation !== null) {
+    if (!compensation || typeof compensation !== "object")
+      throw new TypeError("minimumCompensation must be an object or null.");
+    if (typeof compensation.amount !== "number" || compensation.amount < 0)
+      throw new TypeError(
+        "minimumCompensation.amount must be a non-negative number.",
+      );
+    if (
+      typeof compensation.currency !== "string" ||
+      !/^[A-Z]{3}$/.test(compensation.currency)
+    )
+      throw new TypeError(
+        "minimumCompensation.currency must be a three-letter uppercase currency code.",
+      );
+    if (!new Set(["annual", "monthly", "total"]).has(compensation.basis))
+      throw new TypeError(
+        "minimumCompensation.basis must be annual, monthly, or total.",
+      );
+  }
 
   for (const section of [
     "education",

@@ -126,7 +126,7 @@ async function handleApi(req, res, url) {
       const revision = Number(data.profileRevision || 0) + 1;
       const current = { ...input.profile, updatedAt:new Date().toISOString() };
       validateStructuredProfile(current);
-      data.profileHistory = [...history, { revision, profile:previous }].slice(-20);
+      data.profileHistory = [...history, { revision:Number(data.profileRevision || 0), profile:previous }].slice(-20);
       data.profileRevision = revision;
       data.structuredProfile = current;
       await writeState(data);
@@ -136,6 +136,20 @@ async function handleApi(req, res, url) {
   if (url.pathname === '/api/profile/history' && req.method === 'GET') {
     const data = await readState();
     return send(res, 200, { revisions:(data?.profileHistory || []).map(({ revision, profile }) => ({ revision, updatedAt:profile.updatedAt })) });
+  }
+  if (url.pathname === '/api/profile/restore' && req.method === 'POST') {
+    const input = await readJson(req, 5_000);
+    if (!Number.isInteger(input.revision) || input.revision < 0) return send(res, 400, { error:'Choose a valid profile revision number.' });
+    const data = await readState();
+    const target = data?.profileHistory?.find(item => item.revision === input.revision);
+    if (!data || !target) return send(res, 404, { error:'That profile revision is not available.' });
+    const currentRevision = Number(data.profileRevision || 0);
+    data.profileHistory = [...data.profileHistory, { revision:currentRevision, profile:data.structuredProfile || emptyStructuredProfile() }].slice(-20);
+    data.profileRevision = currentRevision + 1;
+    data.structuredProfile = { ...structuredClone(target.profile), updatedAt:new Date().toISOString() };
+    validateStructuredProfile(data.structuredProfile);
+    await writeState(data);
+    return send(res, 200, { profile:data.structuredProfile, revision:data.profileRevision });
   }
   if (url.pathname === '/api/data' && req.method === 'GET') {
     const data = await recoverInterruptedSubmissions(await readState());

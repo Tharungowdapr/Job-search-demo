@@ -131,7 +131,7 @@ function ensureStructuredProfilePanel() {
   const panel = document.createElement('section');
   panel.id = 'structured-profile-panel';
   panel.className = 'panel form-panel structured-profile-panel';
-  panel.innerHTML = `<div class="form-section-heading"><div class="section-symbol">✦</div><div><h2>Evidence library</h2><p>Save only facts you can support. Resume previews select existing facts and never rewrite them.</p></div></div><div class="button-row structured-actions"><button class="button button-outline" data-add-profile-fact="skill">Add skill</button><button class="button button-outline" data-add-profile-fact="project">Add project</button><button class="button button-outline" data-add-profile-fact="experience">Add experience</button><label>Resume emphasis<select id="resume-variant"><option value="sde">Software / DevOps</option><option value="ml">AI / ML</option></select></label><button class="button button-secondary" id="preview-resume">Preview</button><button class="button button-primary" id="save-structured-profile">Save evidence</button></div><div id="structured-profile-list"></div><div id="structured-resume-preview" class="structured-resume-preview" hidden aria-live="polite"></div>`;
+  panel.innerHTML = `<div class="form-section-heading"><div class="section-symbol">✦</div><div><h2>Evidence library</h2><p>Save only facts you can support. Resume previews select existing facts and never rewrite them.</p></div></div><div class="button-row structured-actions"><button class="button button-outline" data-add-profile-fact="skill">Add skill</button><button class="button button-outline" data-add-profile-fact="project">Add project</button><button class="button button-outline" data-add-profile-fact="experience">Add experience</button><label>Resume emphasis<select id="resume-variant"><option value="sde">Software / DevOps</option><option value="ml">AI / ML</option></select></label><label>Optional job tags<input id="resume-keywords" placeholder="backend, APIs, computer-vision"></label><button class="button button-secondary" id="preview-resume">Preview</button><button class="button button-outline" id="profile-history">Restore version</button><button class="button button-primary" id="save-structured-profile">Save evidence</button></div><div id="structured-profile-list"></div><div id="structured-resume-preview" class="structured-resume-preview" hidden aria-live="polite"></div>`;
   page.insertBefore(panel, page.querySelector('.settings-layout'));
   panel.addEventListener('click', event => {
     const addButton = event.target.closest('[data-add-profile-fact]');
@@ -140,6 +140,7 @@ function ensureStructuredProfilePanel() {
     if (removeButton) removeStructuredFact(removeButton.dataset.removeProfileFact, removeButton.dataset.id);
     if (event.target.closest('#save-structured-profile')) saveStructuredProfile();
     if (event.target.closest('#preview-resume')) renderStructuredResumePreview();
+    if (event.target.closest('#profile-history')) restoreStructuredProfileRevision();
   });
   renderStructuredProfileEditor();
 }
@@ -204,10 +205,34 @@ async function saveStructuredProfile() {
     showToast('Evidence profile saved');
   } catch (error) { showToast(error.message); }
 }
+async function restoreStructuredProfileRevision() {
+  if (!localServiceAvailable) return showToast('Start the local server to view saved profile versions.');
+  try {
+    const history = await fetch('/api/profile/history').then(response=>response.json());
+    if (!history.revisions?.length) return showToast('No earlier profile versions are saved yet.');
+    const choices = history.revisions.map(item=>`${item.revision} · ${new Date(item.updatedAt).toLocaleString()}`).join('\n');
+    const answer = prompt(`Enter the revision number to restore:\n${choices}`);
+    if (answer === null) return;
+    const revision = Number(answer);
+    if (!history.revisions.some(item=>item.revision === revision) || !confirm(`Restore profile revision ${revision}? This creates a new revision and keeps the current profile in history.`)) return;
+    const response = await fetch('/api/profile/restore', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ revision }) });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Could not restore profile version.');
+    state.structuredProfile = result.profile;
+    state.profileRevision = result.revision;
+    const education = result.profile.education[0] || {};
+    Object.assign(state.profile, { fullname:result.profile.identity.fullName, email:result.profile.identity.email, phone:result.profile.identity.phone, city:result.profile.identity.city, country:result.profile.identity.country, github:result.profile.links.github, linkedin:result.profile.links.linkedin, portfolio:result.profile.links.portfolio, degree:education.degree || '', college:education.institution || '', grad:result.profile.preferences.batchYear || education.graduationYear || '', cgpa:education.score || '', skills:result.profile.skills.filter(skill=>skill.id.startsWith('legacy-skill-')).map(skill=>skill.name).join(', '), roles:result.profile.preferences.roleFamilies.join(', '), remoteIndia:result.profile.preferences.remoteFromIndia, relocation:result.profile.preferences.relocation });
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    populateProfile();
+    renderStructuredProfileEditor();
+    showToast(`Restored revision ${revision} as a new profile version`);
+  } catch (error) { showToast(error.message); }
+}
 function renderStructuredResumePreview() {
   const profile = syncLegacyProfileFacts();
   const variant = document.getElementById('resume-variant').value;
-  const selected = selectResumeBullets(profile, variant);
+  const jobKeywords = document.getElementById('resume-keywords').value.split(',').map(value=>value.trim()).filter(Boolean);
+  const selected = selectResumeBullets(profile, variant, jobKeywords);
   const sections = [];
   for (const section of ['experience','projects','skills','education','achievements']) {
     const entries = selected.filter(item=>item.section === section);
