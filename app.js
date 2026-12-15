@@ -208,6 +208,12 @@ function initials(name) {
 }
 function scoreJob(job) {
   if (job.demo) return job.score;
+  if (
+    Number.isFinite(job.profileRelevance?.score) &&
+    (job.profileRelevance.reasons || []).length
+  )
+    return job.profileRelevance.score;
+  if (Number.isFinite(job.searchRank)) return job.searchRank;
   let score = 42;
   const role = (job.role || "").toLowerCase(),
     targets = state.profile.roles.toLowerCase();
@@ -1738,7 +1744,11 @@ function renderDashboard() {
 }
 function miniJobCard(job) {
   const fit = fitInfo(job);
-  return `<article class="mini-job"><div class="company-logo ${job.logoClass || "logo-green"}">${escapeHtml(job.company.slice(0, 1).toUpperCase())}</div><div class="mini-job-main"><div class="mini-job-title"><strong>${escapeHtml(job.title)}</strong><span class="fit-pill ${fit.cls}">${fit.label}</span></div><div class="mini-job-meta">${escapeHtml(job.company)} <i>·</i> ${escapeHtml(job.location)}</div></div><div class="mini-job-score"><b>${fit.score}</b><small>MATCH</small></div><button class="mini-more" data-open-job="${job.id}">→</button></article>`;
+  const relevance =
+    job.profileRelevance?.reasons?.slice(0, 2).join(" · ") ||
+    job.searchMatchReasons?.slice(0, 2).join(" · ") ||
+    "Open the role to review match and eligibility evidence";
+  return `<article class="mini-job"><div class="company-logo ${job.logoClass || "logo-green"}">${escapeHtml(job.company.slice(0, 1).toUpperCase())}</div><div class="mini-job-main"><div class="mini-job-title"><strong>${escapeHtml(job.title)}</strong><span class="fit-pill ${fit.cls}">${fit.label}</span></div><div class="mini-job-meta">${escapeHtml(job.company)} <i>·</i> ${escapeHtml(job.location)}</div><small class="cell-sub">${escapeHtml(relevance)}</small></div><div class="mini-job-score"><b>${fit.score}</b><small>RELEVANCE</small></div><button class="mini-more" data-open-job="${job.id}">→</button></article>`;
 }
 function renderJobs() {
   const query = (
@@ -1757,10 +1767,16 @@ function renderJobs() {
       return false;
     if (loc === "Relocation" && /india/i.test(j.location)) return false;
     const fit = fitInfo(j);
-    if (f === "strong" && fit.label !== "Strong fit") return false;
-    if (f === "maybe" && fit.label !== "Review fit") return false;
-    if (f === "unknown" && fit.label !== "Check eligibility") return false;
-    if (f === "blocked" && fit.label !== "Not eligible") return false;
+    if (f === "strong" && fit.score < 75) return false;
+    if (
+      f === "maybe" &&
+      (fit.score < 45 || j.eligibilityReview?.decision === "fail")
+    )
+      return false;
+    if (f === "unknown" && j.eligibilityReview?.decision !== "review")
+      return false;
+    if (f === "blocked" && j.eligibilityReview?.decision !== "fail")
+      return false;
     return true;
   });
   document.getElementById("job-result-label").textContent =
@@ -1776,7 +1792,32 @@ function renderJobs() {
         j.sourceName && sourceLink
           ? `<a class="job-source-link" href="${escapeHtml(sourceLink)}" target="_blank" rel="noopener noreferrer">via ${escapeHtml(j.sourceName)} ↗</a>`
           : "";
-      return `<tr><td><input class="job-select" type="checkbox" value="${j.id}" aria-label="Select ${escapeHtml(j.title)}"></td><td><div class="role-cell"><div class="company-logo ${j.logoClass || "logo-green"}">${escapeHtml(j.company.slice(0, 1).toUpperCase())}</div><div><strong>${escapeHtml(j.title)}</strong><span>${escapeHtml(j.company)} ${j.demo ? '<em class="sample-inline">EXAMPLE</em>' : ""}</span>${sourceBadge}</div></div></td><td>${escapeHtml(j.location)}</td><td><span class="pay-main">${escapeHtml(j.compensation || "Not disclosed")}</span><small class="cell-sub">${j.compensation ? "Evidence not verified" : "Not disclosed"}</small></td><td><span class="fit-pill ${fit.cls}">${fit.label}</span><small class="cell-sub">${fit.score}/100 estimate</small></td><td><span class="eligibility-pill ${j.eligibility === "unknown" ? "eligibility-unknown" : j.eligibility === "blocked" ? "eligibility-blocked" : "eligibility-ok"}">${eligibilityLabel(j.eligibility)}</span></td><td><select class="status-select" data-status-id="${j.id}">${["new", "saved", "review", "applied", "interview", "offer", "rejected"].map((v) => `<option value="${v}" ${j.status === v ? "selected" : ""}>${statusLabel(v)}</option>`).join("")}</select></td><td><button class="row-more" data-open-job="${j.id}" title="Review role">···</button></td></tr>`;
+      const eligibilityDecision =
+        j.eligibilityReview?.decision ||
+        (j.eligibility === "blocked"
+          ? "fail"
+          : j.eligibility === "unknown"
+            ? "review"
+            : "review");
+      const eligibilitySummary =
+        j.eligibilityReview?.summary ||
+        "Eligibility evidence has not been reviewed.";
+      const matchReasons = [
+        ...(j.profileRelevance?.reasons || []),
+        ...(j.searchMatchReasons || []),
+      ]
+        .slice(0, 3)
+        .join(" · ");
+      const matchNote = matchReasons
+        ? `<small class="cell-sub" title="${escapeHtml(matchReasons)}">${escapeHtml(matchReasons)}</small>`
+        : "";
+      const decisionClass =
+        eligibilityDecision === "fail"
+          ? "eligibility-blocked"
+          : eligibilityDecision === "pass"
+            ? "eligibility-ok"
+            : "eligibility-unknown";
+      return `<tr><td><input class="job-select" type="checkbox" value="${j.id}" aria-label="Select ${escapeHtml(j.title)}"></td><td><div class="role-cell"><div class="company-logo ${j.logoClass || "logo-green"}">${escapeHtml(j.company.slice(0, 1).toUpperCase())}</div><div><strong>${escapeHtml(j.title)}</strong><span>${escapeHtml(j.company)} ${j.demo ? '<em class="sample-inline">EXAMPLE</em>' : ""}</span>${matchNote}${sourceBadge}</div></div></td><td>${escapeHtml(j.location)}</td><td><span class="pay-main">${escapeHtml(j.compensation || "Not disclosed")}</span><small class="cell-sub">${j.compensation ? "Evidence not verified" : "Not disclosed"}</small></td><td><span class="fit-pill ${fit.cls}">${fit.label}</span><small class="cell-sub">${fit.score}/100 relevance</small></td><td><span class="eligibility-pill ${decisionClass}" title="${escapeHtml(eligibilitySummary)}">${eligibilityDecision === "pass" ? "Eligibility pass" : eligibilityDecision === "fail" ? "Eligibility fail" : "Needs review"}</span><small class="cell-sub">${escapeHtml(eligibilitySummary)}</small></td><td><select class="status-select" data-status-id="${j.id}">${["new", "saved", "review", "applied", "interview", "offer", "rejected"].map((v) => `<option value="${v}" ${j.status === v ? "selected" : ""}>${statusLabel(v)}</option>`).join("")}</select></td><td><button class="row-more" data-open-job="${j.id}" title="Review role">···</button></td></tr>`;
     })
     .join("");
   document
@@ -1947,6 +1988,8 @@ function openReview(id) {
     ["Eligibility evidence", eligibilityLabel(j.eligibility)],
   ];
   const gates = j.eligibilityReview?.gates || {};
+  const relevance = j.profileRelevance || {};
+  const relevanceHtml = `<h3>Profile relevance · ${Number.isFinite(relevance.score) ? relevance.score : Number.isFinite(j.searchRank) ? j.searchRank : scoreJob(j)}/100</h3><div class="review-gates">${(relevance.reasons?.length ? relevance.reasons : j.searchMatchReasons || ["No profile-specific match evidence recorded yet."]).map((reason) => `<div class="review-gate"><p>${escapeHtml(reason)}</p></div>`).join("")}</div>`;
   const gateHtml = Object.entries(gates)
     .map(
       ([key, gate]) =>
@@ -1954,7 +1997,7 @@ function openReview(id) {
     )
     .join("");
   document.getElementById("review-content").innerHTML =
-    `<div class="review-job-summary"><strong>${escapeHtml(j.location)}</strong><span>${escapeHtml(j.compensation || "Compensation not provided")}</span><p>${escapeHtml(j.description || "No job description saved yet.")}</p></div>${gateHtml ? `<h3>Eligibility checks · ${escapeHtml(j.eligibilityReview.decision)}</h3><div class="review-gates">${gateHtml}</div>` : ""}<h3>Profile facts available for this application</h3><div class="review-facts">${data.map(([k, v]) => `<div><span>${escapeHtml(k)}</span><strong>${escapeHtml(v || "Not provided")}</strong></div>`).join("")}</div><div class="inline-note warning-note"><span>!</span><p>Northstar will open the supported employer form in your browser and fill only recognized profile fields. Review and edit answers there; nothing is submitted. Required unknown questions remain for you to answer.</p></div>`;
+    `<div class="review-job-summary"><strong>${escapeHtml(j.location)}</strong><span>${escapeHtml(j.compensation || "Compensation not provided")}</span><p>${escapeHtml(j.description || "No job description saved yet.")}</p></div>${relevanceHtml}${gateHtml ? `<h3>Eligibility checks · ${escapeHtml(j.eligibilityReview.decision)}</h3><div class="review-gates">${gateHtml}</div>` : ""}<h3>Profile facts available for this application</h3><div class="review-facts">${data.map(([k, v]) => `<div><span>${escapeHtml(k)}</span><strong>${escapeHtml(v || "Not provided")}</strong></div>`).join("")}</div><div class="inline-note warning-note"><span>!</span><p>Northstar will open the supported employer form in your browser and fill only recognized profile fields. Review and edit answers there; nothing is submitted. Required unknown questions remain for you to answer.</p></div>`;
   const application = (state.applications || []).find(
     (item) => item.id === j.applicationId,
   );

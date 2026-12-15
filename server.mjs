@@ -8,6 +8,7 @@ import {
   removeDeadBoards,
   searchPublicJobs,
 } from "./sources.mjs";
+import { scoreProfileRelevance } from "./job-ranking.mjs";
 import { evaluateEligibility } from "./eligibility.mjs";
 import {
   saveResume,
@@ -207,7 +208,7 @@ function eligibilityConfig(data) {
     minimumOverseasAnnualEUR: Number(s.eur || 90000),
   };
 }
-function reviewJob(job, data) {
+export function reviewJob(job, data) {
   const eligibilityReview = evaluateEligibility(
     job,
     data?.profile || {},
@@ -224,7 +225,13 @@ function reviewJob(job, data) {
           : /worldwide/i.test(location.evidence)
             ? "remote"
             : "sponsor";
-  return { ...job, eligibility, eligibilityReview };
+  const profileRelevance = scoreProfileRelevance(job, data?.profile || {});
+  return {
+    ...job,
+    eligibility,
+    eligibilityReview,
+    profileRelevance,
+  };
 }
 function mergeJobs(existing, discovered, data) {
   const byUrl = new Map(existing.map((j) => [j.url, j]));
@@ -253,6 +260,7 @@ function mergeJobs(existing, discovered, data) {
         postedAt: job.postedAt,
         eligibility: job.eligibility,
         eligibilityReview: job.eligibilityReview,
+        profileRelevance: job.profileRelevance,
       });
     } else {
       additions.push(job);
@@ -1343,6 +1351,14 @@ async function handleApi(req, res, url) {
         result.jobs,
         data,
       );
+      const searches = new Map(result.jobs.map((job) => [job.url, job]));
+      for (const job of data.jobs) {
+        const searched = searches.get(job.url);
+        if (searched) {
+          job.searchRank = searched.searchRank;
+          job.searchMatchReasons = searched.searchMatchReasons || [];
+        }
+      }
       data.lastAgentSearch = {
         prompt,
         at: new Date().toISOString(),

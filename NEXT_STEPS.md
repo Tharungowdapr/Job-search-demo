@@ -4,7 +4,7 @@ This plan takes the current local prototype toward a usable, dependable job-sear
 
 ## Current state
 
-- **Built:** local Node app; editable profile, resume storage and reviewable extraction; Greenhouse, Lever, Ashby, and SmartRecruiters boards; no-key public feeds; a searchable 150-company ATS starter catalog; labeled Gmail job-alert import; prompt-based search; native Google Jobs/LinkedIn Jobs search links; eligibility evidence; shortlist/tracker; supported Greenhouse/Lever/Ashby form preparation; per-application submit approval; SQLite/Neon schema foundation; and `make worker-once`.
+- **Built:** local Node app; editable profile, resume storage and reviewable extraction; Greenhouse, Lever, Ashby, and SmartRecruiters boards; no-key public feeds; a searchable 150-company ATS starter catalog; labeled Gmail job-alert import; prompt-based search; profile-aware explainable match scoring; native Google Jobs/LinkedIn Jobs search links; eligibility evidence; shortlist/tracker; supported Greenhouse/Lever/Ashby form preparation; per-application submit approval; SQLite/Neon schema foundation; and `make worker-once`.
 - **Still illustrative:** starter job rows are examples. Catalog board slugs were checked in July–August 2026; select preferred companies and sync to recheck live availability before treating listings as open vacancies.
 - **Not integrated:** Google Jobs/LinkedIn result import or application API, voice input, hosted recurring workers, Neon migration from the JSON workspace, and installer packaging. Google/LinkedIn buttons only open native searches. Model inference and optional grounded application answer drafts are integrated; live-provider and employer-form verification still needs user configuration.
 - **User setup needed for Gmail:** enable Gmail API in a Google Cloud project, configure OAuth consent and test users as needed, create a Web OAuth client, authorize `http://localhost:8765`, paste its client ID into Settings, and choose Connect Gmail.
@@ -42,6 +42,7 @@ This plan takes the current local prototype toward a usable, dependable job-sear
 - Treat missing or unclear facts as **needs review**, never as a pass.
 - Add editable preference settings and explain every pass/fail/unknown decision on each job card.
 - Confirm the application's location/sponsorship answers from the user's supplied facts before any real submission.
+- Profile-based relevance and separate eligibility filters are implemented; next add explicit location/pay preference provenance and preserve source excerpts through exports.
 
 ### 5. Complete candidate profile and resume workflow
 

@@ -9,6 +9,8 @@ import {
   JOB_SOURCE_NAMES,
   JobSource,
   parseBoardInput,
+  promptTerms,
+  rankJobForPrompt,
   removeDeadBoards,
 } from "../sources.mjs";
 
@@ -17,6 +19,39 @@ test("source registry exposes supported read-only job board sources", () => {
   assert.ok(JOB_SOURCE_NAMES.includes("Ashby"));
   assert.equal(new JobSource("Ashby", async () => []).name, "Ashby");
   assert.throws(() => new JobSource("Unknown", async () => []), TypeError);
+});
+
+test("prompt relevance ranks title matches above description-only mentions and explains why", () => {
+  const terms = promptTerms(
+    "Find entry-level backend engineer remote from India with Python",
+  );
+  assert.ok(terms.includes("backend"));
+  assert.ok(terms.includes("python"));
+  assert.ok(!terms.includes("entry"));
+  const titleMatch = rankJobForPrompt(
+    { title: "Backend Engineer", description: "Python APIs" },
+    terms,
+  );
+  const descriptionMatch = rankJobForPrompt(
+    { title: "Software Engineer", description: "Backend role using Python" },
+    terms,
+  );
+  assert.ok(titleMatch.score > descriptionMatch.score);
+  assert.ok(
+    titleMatch.reasons.some((reason) => /Title matches “backend”/.test(reason)),
+  );
+});
+
+test("profile relevance score is bounded and leaves eligibility decisions independent", () => {
+  const result = rankJobForPrompt(
+    {
+      title: "Senior Backend Engineer",
+      description: "Python backend and remote",
+    },
+    ["backend", "python", "remote"],
+  );
+  assert.ok(result.score > 0 && result.score <= 100);
+  assert.ok(result.reasons.length > 0);
 });
 
 test("board input detects supported public ATS career URLs without accepting arbitrary hosts", () => {

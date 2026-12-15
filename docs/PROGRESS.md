@@ -39,3 +39,9 @@ Added visible-browser application preparation for public Ashby job UUID URLs on 
 Kept SmartRecruiters as discovery-only pending a clearer candidate-facing automation permission review; did not broaden browser access to arbitrary hosts.
 Added allowlist tests for supported Greenhouse, Lever, and Ashby URLs and rejection tests for malformed Ashby paths, HTTP, and lookalike hosts.
 Validation: all 46 unit tests pass; ESLint, formatting, targeted source formatting, offline npm audit (0 vulnerabilities), and `git diff --check` pass. A real Ashby form and live employer submission were not exercised.
+
+Phase 7 — Profile-aware discovery relevance (complete)
+Added explainable prompt ranking that weights job-title matches above description mentions and retains matched terms with results.
+Added profile relevance scoring from the saved role targets and skills, including per-match reasons that are persisted with job records.
+Updated job results and review panels to show relevance separately from eligibility; fit filters now use relevance thresholds while eligibility filters use the independent pass/review/fail decision.
+Validation: all 50 unit tests pass; ESLint, repository formatting, targeted source formatting, offline npm audit (0 vulnerabilities), and `git diff --check` pass.

@@ -613,7 +613,7 @@ const SEARCH_STOP_WORDS = new Set(
     " ",
   ),
 );
-function promptTerms(prompt = "") {
+export function promptTerms(prompt = "") {
   return (
     String(prompt)
       .toLowerCase()
@@ -623,23 +623,40 @@ function promptTerms(prompt = "") {
       .slice(0, 12) || []
   );
 }
-function rankForPrompt(job, terms) {
+export function rankJobForPrompt(job, terms = []) {
   const title = String(job.title || "").toLowerCase(),
     text =
       `${title} ${job.role || ""} ${job.skills || ""} ${job.description || ""} ${job.location || ""}`.toLowerCase();
-  const individual = terms.reduce(
-    (score, term) =>
-      score + (title.includes(term) ? 3 : text.includes(term) ? 1 : 0),
-    0,
+  const normalizedTerms = [
+    ...new Set(
+      terms
+        .map((term) => String(term).toLowerCase())
+        .filter((term) => term.length > 1),
+    ),
+  ];
+  const titleMatches = normalizedTerms.filter((term) => title.includes(term));
+  const textMatches = normalizedTerms.filter(
+    (term) => !title.includes(term) && text.includes(term),
   );
-  const phrase = terms.join(" "),
-    role = String(job.role || "").toLowerCase();
-  return (
-    individual +
-    (phrase.length > 7 && (title.includes(phrase) || role.includes(phrase))
-      ? 5
-      : 0)
-  );
+  const titleScore = Math.min(60, titleMatches.length * 12);
+  const descriptionScore = Math.min(24, textMatches.length * 4);
+  const exactPhrase = String(terms.join(" ")).trim().toLowerCase();
+  const phraseScore =
+    exactPhrase.length > 7 &&
+    (title.includes(exactPhrase) ||
+      String(job.role || "")
+        .toLowerCase()
+        .includes(exactPhrase))
+      ? 16
+      : 0;
+  return {
+    score: Math.min(100, titleScore + descriptionScore + phraseScore),
+    reasons: [
+      ...titleMatches.slice(0, 4).map((term) => `Title matches “${term}”`),
+      ...textMatches.slice(0, 4).map((term) => `Posting mentions “${term}”`),
+      ...(phraseScore ? ["Exact role phrase match"] : []),
+    ],
+  };
 }
 /** Search public no-key feeds, merge selected first-party boards, rank against a free-text user request. */
 export async function searchPublicJobs(
@@ -748,11 +765,15 @@ export async function searchPublicJobs(
   for (const result of results)
     for (const job of result.jobs) {
       if (!job.url) continue;
-      const rank = rankForPrompt(job, terms);
-      if (rank <= 0) continue;
+      const relevance = rankJobForPrompt(job, terms);
+      if (relevance.score <= 0) continue;
       const prior = byUrl.get(job.url);
-      if (!prior || rank > prior.searchRank)
-        byUrl.set(job.url, { ...job, searchRank: rank });
+      if (!prior || relevance.score > prior.searchRank)
+        byUrl.set(job.url, {
+          ...job,
+          searchRank: relevance.score,
+          searchMatchReasons: relevance.reasons,
+        });
     }
   return {
     jobs: [...byUrl.values()]
