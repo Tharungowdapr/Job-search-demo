@@ -5,6 +5,8 @@ import {
   markProfileFieldEdited,
   selectResumeBullets,
 } from "./profile.mjs";
+import { decodeGmailBody, parseJobAlert } from "./job-alerts.mjs";
+import { parseBoardInput } from "./sources.mjs";
 
 const STORAGE_KEY = "northstar-job-workspace-v1";
 
@@ -1174,19 +1176,8 @@ function readSettingsForm() {
   const sources = document
     .getElementById("source-boards")
     .value.split(/[\r\n,]+/)
-    .map((line) => {
-      const [provider, ...rest] = line.trim().split(":");
-      return {
-        provider: (provider || "").trim().toLowerCase(),
-        board: rest.join(":").trim(),
-      };
-    })
-    .filter(
-      (x) =>
-        ["greenhouse", "lever", "ashby", "smartrecruiters"].includes(
-          x.provider,
-        ) && x.board,
-    );
+    .map(parseBoardInput)
+    .filter(Boolean);
   state.settings = {
     ...state.settings,
     scheduleEnabled: document.getElementById("schedule-enabled").checked,
@@ -2465,18 +2456,30 @@ async function syncGmailInbox(quiet = false) {
   try {
     const profile = await gmailApi("profile");
     gmailAccountEmail = profile.emailAddress || "";
-    const list = await gmailApi("messages", {
-      q: 'newer_than:30d {application interview recruiter "next steps" assessment offer}',
-      maxResults: "30",
-      labelIds: ["INBOX"],
-    });
+    const [list, alertList] = await Promise.all([
+      gmailApi("messages", {
+        q: 'newer_than:30d {application interview recruiter "next steps" assessment offer}',
+        maxResults: "30",
+        labelIds: ["INBOX"],
+      }),
+      gmailApi("messages", {
+        q: "newer_than:30d label:jobalerts",
+        maxResults: "30",
+        labelIds: ["INBOX"],
+      }),
+    ]);
+    const messageRefs = new Map();
+    for (const item of list.messages || [])
+      messageRefs.set(item.id, { ...item, isJobAlert: false });
+    for (const item of alertList.messages || [])
+      messageRefs.set(item.id, { ...item, isJobAlert: true });
     const messages = await Promise.all(
-      (list.messages || []).map(async (item) => {
+      [...messageRefs.values()].map(async (item) => {
         try {
           return await gmailApi(`messages/${encodeURIComponent(item.id)}`, {
-            format: "metadata",
+            format: item.isJobAlert ? "full" : "metadata",
             metadataHeaders: ["Subject", "From", "Date"],
-          });
+          }).then((message) => ({ ...message, isJobAlert: item.isJobAlert }));
         } catch {
           return null;
         }
@@ -2485,7 +2488,9 @@ async function syncGmailInbox(quiet = false) {
     if (quiet && !document.getElementById("gmail-auto-sync").checked) return;
     const seen = new Set(state.gmailSeenMessageIds || []);
     let created = 0,
-      checked = 0;
+      checked = 0,
+      alertJobsAdded = 0,
+      alertsNeedManualCheck = 0;
     for (const message of messages.filter(Boolean)) {
       if (!message.id || seen.has(message.id)) continue;
       checked += 1;
@@ -2498,6 +2503,25 @@ async function syncGmailInbox(quiet = false) {
       const subject = headers.subject || "(no subject)",
         snippet = String(message.snippet || "").slice(0, 600),
         status = classifyEmailUpdate(subject, snippet);
+      if (message.isJobAlert) {
+        const body = decodeGmailBody(message.payload);
+        const jobs = parseJobAlert({
+          id: message.id,
+          subject,
+          from: headers.from || "",
+          date: headers.date || "",
+          snippet,
+          ...body,
+        });
+        seen.add(message.id);
+        if (jobs.length) {
+          state.jobs = mergeClientJobs(state.jobs || [], jobs);
+          alertJobsAdded += jobs.length;
+        } else {
+          alertsNeedManualCheck += 1;
+        }
+        continue;
+      }
       if (!status) {
         seen.add(message.id);
         continue;
@@ -2523,7 +2547,7 @@ async function syncGmailInbox(quiet = false) {
     state.gmailSeenMessageIds = [...seen].slice(-500);
     persist();
     setGmailStatus(
-      `Checked ${checked} recent message(s)${gmailAccountEmail ? ` in ${gmailAccountEmail}` : ""}; ${created} new suggestion(s). Review them in Applications.${state.settings.gmailAutoSync ? " Session auto-sync remains on." : ""}`,
+      `Checked ${checked} recent message(s)${gmailAccountEmail ? ` in ${gmailAccountEmail}` : ""}; ${created} status suggestion(s), ${alertJobsAdded} job alert link(s) added for manual review.${alertsNeedManualCheck ? ` ${alertsNeedManualCheck} alert(s) had no clear link; review them in Gmail.` : ""}${state.settings.gmailAutoSync ? " Session auto-sync remains on." : ""}`,
     );
     if (!quiet)
       showToast(`${created} email suggestion${created === 1 ? "" : "s"} added`);

@@ -20,4 +20,4 @@ Phase 3 — Public job-source reliability (in progress)
 Added public Greenhouse, Lever, Ashby, and SmartRecruiters company-board adapters plus existing Remotive and Arbeitnow feeds behind a common source interface.
 Added request timeouts, transient retry with jitter/Retry-After, ETag/Last-Modified caching, six-hour Remotive cache to respect its published request cadence, and per-host circuit breaking.
 Wired supported ATS board identifiers into Settings, manual sync, search, local scheduled sync, and a lock-protected `make worker-once` CLI; verified public Ashby and SmartRecruiters endpoint contracts against vendor docs.
-Validation: provider normalization, public-only query, RSS/Algolia fixtures, retry/cache/circuit, worker dedupe, and safe status preservation are tested; legal alert ingestion and a verified ATS seed catalog remain before Phase 3 is complete.
+Validation: provider normalization, public-only query, RSS/Algolia, Gmail alert, retry/cache/circuit, worker dedupe, and safe status preservation are tested; Workable access and a verified ATS seed catalog remain before Phase 3 is complete.

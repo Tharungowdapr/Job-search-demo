@@ -46,6 +46,42 @@ function requireSlug(value, provider) {
   return slug;
 }
 
+export function parseBoardInput(value) {
+  const input = String(value || "").trim();
+  const match = input.match(/^([a-z]+):(.+)$/i);
+  if (
+    match &&
+    ["greenhouse", "lever", "ashby", "smartrecruiters"].includes(
+      match[1].toLowerCase(),
+    )
+  ) {
+    const board = match[2]
+      .trim()
+      .replace(/^\/+|\/+$/g, "")
+      .split("/")[0];
+    if (/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(board))
+      return { provider: match[1].toLowerCase(), board };
+  }
+  try {
+    const url = new URL(input);
+    if (url.protocol !== "https:") return null;
+    const hosts = {
+      "boards.greenhouse.io": "greenhouse",
+      "job-boards.greenhouse.io": "greenhouse",
+      "jobs.lever.co": "lever",
+      "jobs.ashbyhq.com": "ashby",
+      "jobs.smartrecruiters.com": "smartrecruiters",
+    };
+    const provider = hosts[url.hostname.toLowerCase()];
+    const board = url.pathname.split("/").filter(Boolean)[0] || "";
+    if (provider && /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(board))
+      return { provider, board };
+  } catch {
+    /* plain text is not a URL */
+  }
+  return null;
+}
+
 function safeText(value) {
   if (value == null) return "";
   return String(value)

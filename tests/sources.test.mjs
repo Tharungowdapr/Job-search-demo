@@ -8,6 +8,7 @@ import {
   fetchWeWorkRemotely,
   JOB_SOURCE_NAMES,
   JobSource,
+  parseBoardInput,
 } from "../sources.mjs";
 
 test("source registry exposes supported read-only job board sources", () => {
@@ -15,6 +16,22 @@ test("source registry exposes supported read-only job board sources", () => {
   assert.ok(JOB_SOURCE_NAMES.includes("Ashby"));
   assert.equal(new JobSource("Ashby", async () => []).name, "Ashby");
   assert.throws(() => new JobSource("Unknown", async () => []), TypeError);
+});
+
+test("board input detects supported public ATS career URLs without accepting arbitrary hosts", () => {
+  assert.deepEqual(
+    parseBoardInput("https://jobs.ashbyhq.com/example-company/123"),
+    {
+      provider: "ashby",
+      board: "example-company",
+    },
+  );
+  assert.deepEqual(parseBoardInput("smartrecruiters:example"), {
+    provider: "smartrecruiters",
+    board: "example",
+  });
+  assert.equal(parseBoardInput("https://unknown.example/careers"), null);
+  assert.equal(parseBoardInput("http://jobs.lever.co/example"), null);
 });
 
 test("Ashby adapter normalizes public jobs and excludes unlisted jobs", async () => {
