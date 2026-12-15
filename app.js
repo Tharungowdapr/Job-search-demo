@@ -8,6 +8,10 @@ import {
 import { decodeGmailBody, parseJobAlert } from "./job-alerts.mjs";
 import { parseBoardInput } from "./sources.mjs";
 import { exportJobsCsv } from "./job-export.mjs";
+import {
+  applyPreferenceEdits,
+  withPreferenceProvenance,
+} from "./preferences.mjs";
 
 const STORAGE_KEY = "northstar-job-workspace-v1";
 
@@ -104,6 +108,9 @@ const defaultSettings = {
   indiaBaseTarget: 18,
   usd: 90000,
   eur: 90000,
+  targetLocations: "India, remote from India, sponsored relocation",
+  remoteIndia: true,
+  relocation: true,
   sources: [],
   gmailAutoSync: false,
   freeJobSources: ["remotive", "arbeitnow", "weworkremotely", "hackernews"],
@@ -133,7 +140,10 @@ function loadState() {
       structuredProfile: saved.structuredProfile || null,
       profileRevision: saved.profileRevision || 0,
       coverLetterDrafts: saved.coverLetterDrafts || {},
-      settings: { ...defaultSettings, ...(saved.settings || {}) },
+      settings: withPreferenceProvenance(
+        { ...defaultSettings, ...(saved.settings || {}) },
+        Object.keys(saved.settings || {}),
+      ),
       jobs: Array.isArray(saved.jobs)
         ? saved.jobs
         : seedJobs.map((x) => ({ ...x })),
@@ -151,7 +161,7 @@ function loadState() {
       structuredProfile: null,
       profileRevision: 0,
       coverLetterDrafts: {},
-      settings: { ...defaultSettings },
+      settings: withPreferenceProvenance({ ...defaultSettings }, []),
       jobs: seedJobs.map((x) => ({ ...x })),
       activity: [],
       resumes: [],
@@ -328,9 +338,9 @@ function populateProfile() {
     if (el && el.type !== "checkbox" && key !== "photo") el.value = value;
   });
   document.getElementById("profile-remote-india").checked =
-    !!state.profile.remoteIndia;
+    state.settings.remoteIndia !== false;
   document.getElementById("profile-relocation").checked =
-    !!state.profile.relocation;
+    state.settings.relocation !== false;
   renderResumeLibrary();
   updatePhoto();
 }
@@ -369,6 +379,10 @@ function readProfileForm() {
   ).checked;
   state.profile.relocation =
     document.getElementById("profile-relocation").checked;
+  state.settings = applyPreferenceEdits(state.settings, {
+    remoteIndia: state.profile.remoteIndia,
+    relocation: state.profile.relocation,
+  });
 }
 function getStructuredProfile() {
   state.structuredProfile ||= emptyStructuredProfile();
@@ -878,6 +892,27 @@ async function saveStructuredProfile() {
       .map((value) => value.trim())
       .filter(Boolean);
   }
+  const locations = profile.preferences.locations.join(", ");
+  state.settings = applyPreferenceEdits(state.settings, {
+    targetLocations: locations,
+    remoteIndia: profile.preferences.remoteFromIndia,
+    relocation: profile.preferences.relocation,
+  });
+  state.profile.remoteIndia = profile.preferences.remoteFromIndia;
+  state.profile.relocation = profile.preferences.relocation;
+  const preferenceTime = new Date().toISOString();
+  for (const key of ["targetLocations", "remoteIndia", "relocation"]) {
+    profile.factSources[`preferences.${key}`] = {
+      type: "user",
+      confirmedAt:
+        state.settings.preferenceProvenance[key]?.confirmedAt || preferenceTime,
+      reference:
+        "Explicitly saved in Northstar Settings or profile preferences.",
+    };
+  }
+  const locationField = document.getElementById("target-locations");
+  if (locationField) locationField.value = locations;
+  persist();
   profile.updatedAt = new Date().toISOString();
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   if (!localServiceAvailable) {
@@ -1144,6 +1179,10 @@ function populateSettings() {
   document.getElementById("schedule-time").value = s.time;
   document.getElementById("schedule-timezone").value = s.timezone;
   document.getElementById("schedule-limit").value = s.limit;
+  document.getElementById("target-locations").value = s.targetLocations || "";
+  document.getElementById("target-remote-india").checked =
+    s.remoteIndia !== false;
+  document.getElementById("target-relocation").checked = s.relocation !== false;
   document.getElementById("model-provider").value = s.provider;
   document.getElementById("model-name").value = s.model;
   document.getElementById("target-india-total").value = s.indiaTotal;
@@ -1183,6 +1222,7 @@ function populateSettings() {
       ? `Last sync: ${new Date(state.lastSync).toLocaleString()}${(state.lastSyncErrors || []).length ? ` · ${(state.lastSyncErrors || []).length} source error(s)` : ""}`
       : "No source sync has run from this app yet.";
   updateProviderInfo();
+  renderPreferenceProvenance();
   loadModelSettings();
   loadCompanyCatalog();
 }
@@ -1417,7 +1457,7 @@ function readSettingsForm() {
       company:
         knownSources.get(`${source.provider}:${source.board}`)?.company || "",
     }));
-  state.settings = {
+  const editedSettings = {
     ...state.settings,
     scheduleEnabled: document.getElementById("schedule-enabled").checked,
     frequency: document.getElementById("schedule-frequency").value,
@@ -1426,12 +1466,20 @@ function readSettingsForm() {
     limit: +document.getElementById("schedule-limit").value || 100,
     provider: document.getElementById("model-provider").value,
     model: document.getElementById("model-name").value.trim(),
-    indiaTotal: +document.getElementById("target-india-total").value || 20,
-    indiaBase: +document.getElementById("target-india-base").value || 15,
-    indiaBaseTarget:
-      +document.getElementById("target-india-base-target").value || 18,
-    usd: +document.getElementById("target-usd").value || 90000,
-    eur: +document.getElementById("target-eur").value || 90000,
+    indiaTotal: numberPreference(
+      "target-india-total",
+      state.settings.indiaTotal,
+    ),
+    indiaBase: numberPreference("target-india-base", state.settings.indiaBase),
+    indiaBaseTarget: numberPreference(
+      "target-india-base-target",
+      state.settings.indiaBaseTarget,
+    ),
+    usd: numberPreference("target-usd", state.settings.usd),
+    eur: numberPreference("target-eur", state.settings.eur),
+    targetLocations: document.getElementById("target-locations").value.trim(),
+    remoteIndia: document.getElementById("target-remote-india").checked,
+    relocation: document.getElementById("target-relocation").checked,
     gmailAutoSync: document.getElementById("gmail-auto-sync").checked,
     freeJobSources: [
       "remotive",
@@ -1443,6 +1491,62 @@ function readSettingsForm() {
     ),
     sources,
   };
+  state.settings = applyPreferenceEdits(state.settings, editedSettings);
+  state.profile.remoteIndia = state.settings.remoteIndia;
+  state.profile.relocation = state.settings.relocation;
+  const structured = getStructuredProfile();
+  structured.preferences.locations = state.settings.targetLocations
+    .split(/[,;\n]+/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+  structured.preferences.remoteFromIndia = state.settings.remoteIndia;
+  structured.preferences.relocation = state.settings.relocation;
+  const confirmedAt =
+    state.settings.preferenceProvenance.targetLocations?.confirmedAt;
+  if (confirmedAt) {
+    structured.factSources["preferences.targetLocations"] = {
+      type: "user",
+      confirmedAt,
+      reference: "Explicitly saved in Northstar Settings.",
+    };
+  }
+  renderPreferenceProvenance();
+}
+
+function numberPreference(id, fallback) {
+  const field = document.getElementById(id);
+  const value = Number(field?.value);
+  return field?.value.trim() !== "" && Number.isFinite(value) && value >= 0
+    ? value
+    : fallback;
+}
+
+function renderPreferenceProvenance() {
+  const box = document.getElementById("preference-provenance-status");
+  if (!box) return;
+  const labels = {
+    targetLocations: "Locations",
+    remoteIndia: "Remote from India",
+    relocation: "Sponsored relocation",
+    indiaTotal: "India total floor",
+    indiaBase: "India base floor",
+    indiaBaseTarget: "Preferred India base",
+    usd: "USD floor",
+    eur: "EUR floor",
+  };
+  const provenance = state.settings.preferenceProvenance || {};
+  const entries = Object.entries(labels).map(([key, label]) => {
+    const item = provenance[key] || {};
+    const source =
+      item.source === "user"
+        ? `Confirmed ${item.confirmedAt ? new Date(item.confirmedAt).toLocaleDateString() : "by you"}`
+        : item.source === "legacy"
+          ? "Saved earlier; confirmation date unknown"
+          : "Default; not yet confirmed";
+    return `${label}: ${source}`;
+  });
+  const history = state.settings.preferenceHistory || [];
+  box.textContent = `${entries.join(" · ")}${history.length ? ` · ${history.length} previous preference change(s) retained` : ""}`;
 }
 function updateProviderInfo() {
   const value = document.getElementById("model-provider")?.value || "ollama";

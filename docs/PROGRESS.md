@@ -51,3 +51,9 @@ Expanded CSV export with source platform and links, posting/check dates, profile
 Added UTF-8 BOM and spreadsheet-formula neutralization for imported cell content while retaining CSV quoting for commas, quotes, and line breaks.
 Kept export based on the current shortlist and preserved the existing user-driven export action.
 Validation: export tests cover eligibility evidence, source links, relevance reasons, quoting, and formula neutralization; full regression, lint, format, and audit checks pending this phase.
+
+Phase 9 — Editable preferences and provenance (complete)
+Added editable target locations, remote-from-India and sponsored-relocation options, and India/USD/EUR compensation floors; these settings now feed eligibility and relevance scoring.
+Recorded whether each preference is a default, legacy saved value, or explicitly confirmed by the user, plus bounded history of changed values.
+Attached the preference snapshot to each eligibility review and CSV export so the user can see the criteria behind a decision.
+Validation: preference provenance, invalid input, zero thresholds, location relevance, and export snapshot tests are included; final regression, lint, format, and audit checks pending.

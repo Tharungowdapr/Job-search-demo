@@ -28,6 +28,13 @@ test("job export includes source links, relevance, eligibility gates, and eviden
       eligibilityReview: {
         decision: "review",
         summary: "Needs review for visa sponsorship.",
+        preferenceSnapshot: {
+          usd: {
+            value: 90000,
+            source: "user",
+            confirmedAt: "2026-12-01T00:00:00Z",
+          },
+        },
         gates: {
           role: {
             status: "pass",
@@ -62,6 +69,7 @@ test("job export includes source links, relevance, eligibility gates, and eviden
     "Source listing URL",
     "Profile relevance score / 100",
     "Eligibility decision",
+    "Eligibility preference snapshot (value and provenance)",
     "Visa sponsorship gate reason",
     "Visa sponsorship evidence excerpt",
     "Compensation evidence excerpt",
@@ -71,6 +79,9 @@ test("job export includes source links, relevance, eligibility gates, and eviden
   assert.ok(csv.includes("Confirmed skill Python appears in posting"));
   assert.ok(csv.includes("Title matches backend"));
   assert.ok(csv.includes("USD 100,000 per year"));
+  assert.ok(csv.includes("usd"));
+  assert.ok(csv.includes("confirmedAt"));
+  assert.ok(csv.includes("90000"));
   assert.ok(csv.includes("https://boards.greenhouse.io/example/jobs/1"));
 });
 

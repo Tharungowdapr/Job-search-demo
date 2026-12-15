@@ -18,6 +18,22 @@ test("profile relevance explains role and confirmed skill matches separately fro
   assert.ok(result.score <= 100);
 });
 
+test("profile relevance reflects preferred location matches", () => {
+  const result = scoreProfileRelevance(
+    {
+      title: "Backend Engineer",
+      location: "Remote from India",
+      description: "Build APIs.",
+    },
+    { roles: "backend", skills: "Python" },
+    { targetLocations: "Remote from India, Germany" },
+  );
+  assert.deepEqual(result.locationMatches, ["Remote from India"]);
+  assert.ok(
+    result.reasons.some((reason) => reason.includes("Remote from India")),
+  );
+});
+
 test("profile relevance handles an empty candidate profile without fabricated matches", () => {
   const result = scoreProfileRelevance(
     {

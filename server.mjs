@@ -9,6 +9,8 @@ import {
   searchPublicJobs,
 } from "./sources.mjs";
 import { scoreProfileRelevance } from "./job-ranking.mjs";
+import { buildEligibilityConfig } from "./eligibility-config.mjs";
+import { preferenceSnapshot } from "./preferences.mjs";
 import { evaluateEligibility } from "./eligibility.mjs";
 import {
   saveResume,
@@ -193,26 +195,14 @@ function normalizeSources(sources) {
         ) && /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(x.board),
     );
 }
-function eligibilityConfig(data) {
-  const s = data?.settings || {};
-  return {
-    entryLevelOnly: true,
-    indiaAuthorized: true,
-    openToOverseasRelocation: s.relocation !== false,
-    requiresVisaSponsorshipForRelocation: true,
-    remoteFromIndiaAllowed: s.remoteIndia !== false,
-    minimumIndiaTotalCompensationINR: Number(s.indiaTotal || 20) * 100000,
-    minimumIndiaBaseCompensationINR: Number(s.indiaBase || 15) * 100000,
-    preferredIndiaBaseCompensationINR: Number(s.indiaBaseTarget || 18) * 100000,
-    minimumOverseasAnnualUSD: Number(s.usd || 90000),
-    minimumOverseasAnnualEUR: Number(s.eur || 90000),
-  };
-}
 export function reviewJob(job, data) {
   const eligibilityReview = evaluateEligibility(
     job,
     data?.profile || {},
-    eligibilityConfig(data),
+    buildEligibilityConfig(data?.settings || {}),
+  );
+  eligibilityReview.preferenceSnapshot = preferenceSnapshot(
+    data?.settings || {},
   );
   const location = eligibilityReview.gates.location;
   const eligibility =
@@ -225,7 +215,11 @@ export function reviewJob(job, data) {
           : /worldwide/i.test(location.evidence)
             ? "remote"
             : "sponsor";
-  const profileRelevance = scoreProfileRelevance(job, data?.profile || {});
+  const profileRelevance = scoreProfileRelevance(
+    job,
+    data?.profile || {},
+    data?.settings || {},
+  );
   return {
     ...job,
     eligibility,

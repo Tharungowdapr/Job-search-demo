@@ -42,7 +42,7 @@ This plan takes the current local prototype toward a usable, dependable job-sear
 - Treat missing or unclear facts as **needs review**, never as a pass.
 - Add editable preference settings and explain every pass/fail/unknown decision on each job card.
 - Confirm the application's location/sponsorship answers from the user's supplied facts before any real submission.
-- Profile-based relevance and separate eligibility filters are implemented. CSV now preserves source details, relevance reasons, and all eligibility gate evidence. Remaining: editable location/pay thresholds and provenance for user-edited preferences.
+- Profile-based relevance and separate eligibility filters are implemented. Location/pay preferences are editable and their provenance is recorded with a bounded change history; CSV now preserves the preference snapshot alongside source details, relevance reasons, and eligibility gate evidence.
 
 ### 5. Complete candidate profile and resume workflow
 

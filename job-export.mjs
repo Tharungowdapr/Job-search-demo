@@ -22,6 +22,10 @@ const COLUMNS = [
   ["status", "Application tracker status"],
   ["eligibilityDecision", "Eligibility decision"],
   ["eligibilitySummary", "Eligibility summary"],
+  [
+    "preferenceSnapshot",
+    "Eligibility preference snapshot (value and provenance)",
+  ],
   ["sourceName", "Source platform"],
   ["source", "Source"],
   ["sourceUrl", "Source listing URL"],
@@ -68,6 +72,9 @@ function rowForJob(job) {
           ? "review"
           : "not assessed"),
     eligibilitySummary: job.eligibilityReview?.summary,
+    preferenceSnapshot: JSON.stringify(
+      job.eligibilityReview?.preferenceSnapshot || {},
+    ),
     sourceName: job.sourceName,
     source: job.source,
     sourceUrl: job.sourceUrl,
