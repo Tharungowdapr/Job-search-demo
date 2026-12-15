@@ -36,11 +36,29 @@ function gate(status, reason, evidence = "") {
 function roleGate(job, config, body) {
   const title = String(job?.title ?? "");
   const roleText = `${title}\n${String(job?.description ?? "").slice(0, 5000)}`;
-  const requested = config.roles ?? DEFAULTS.roles;
+  const configuredRoles = config.roleFamilies ?? config.roles;
+  const requested = Array.isArray(configuredRoles)
+    ? configuredRoles
+    : typeof configuredRoles === "string" && configuredRoles.trim()
+      ? configuredRoles.split(/[,;\n]+/).map((term) => term.trim()).filter(Boolean)
+      : DEFAULTS.roles;
   const hit = requested.find((term) => {
-    const escaped = String(term).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    return new RegExp(`\\b${escaped}\\b`, "i").test(title) ||
-      new RegExp(escaped.replace(/\s+/g, "[\\s-]+"), "i").test(title);
+    const normalized = String(term).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    const aliases = {
+      "software development engineer": ["software engineer", "backend engineer", "software developer"],
+      "software engineer": ["software development engineer", "backend engineer", "software developer"],
+      backend: ["backend engineer", "back end engineer", "server side engineer"],
+      "backend engineering": ["backend engineer", "back end engineer", "server side engineer"],
+      devops: ["site reliability engineer", "sre", "platform engineer"],
+      "machine learning": ["machine learning engineer", "ml engineer"],
+      "ai ml": ["artificial intelligence", "machine learning", "ml engineer", "ai engineer"],
+      "generative ai": ["genai", "llm engineer"],
+    };
+    return [normalized, ...(aliases[normalized] || [])].some((candidate) => {
+      const escaped = candidate.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      return new RegExp(`\\b${escaped}\\b`, "i").test(title) ||
+        new RegExp(escaped.replace(/\\s+/g, "[\\s-]+"), "i").test(title);
+    });
   });
   if (hit) return gate("pass", `Role title matches target area “${hit}”.`, title);
   if (/(software|backend|platform|infrastructure|cloud|machine learning|\bml\b|\bai\b|gen(?:erative)?\s*ai|llm|devops|sre)/i.test(roleText)) {

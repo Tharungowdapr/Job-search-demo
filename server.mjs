@@ -50,6 +50,10 @@ import {
 import { createSecretVault } from "./llm/vault.mjs";
 import { createModelRouter, modelProviders } from "./llm/router.mjs";
 import {
+  discoverProviderModels,
+  normalizeOllamaBaseUrl,
+} from "./llm/models.mjs";
+import {
   confirmedApplicationFacts,
   selectDraftableQuestions,
   validateApplicationDrafts,
@@ -75,6 +79,7 @@ const MIME = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
@@ -299,6 +304,32 @@ async function handleApi(req, res, url) {
       usage,
     });
   }
+  if (url.pathname === "/api/llm/models" && req.method === "GET") {
+    const provider = String(url.searchParams.get("provider") || "").toLowerCase();
+    let apiKey = "";
+    if (provider !== "ollama") {
+      const keyId = url.searchParams.get("keyId") || "";
+      const metadata = (await secretVault.list()).find(
+        (item) => item.id === keyId && item.provider === provider && !item.disabled,
+      );
+      if (!metadata)
+        return send(res, 409, { error: "Save a key for this provider to list its models." });
+      apiKey = await secretVault.getSecret(metadata.id);
+    }
+    try {
+      const ollamaBaseUrl = normalizeOllamaBaseUrl(
+        url.searchParams.get("baseUrl") || undefined,
+      );
+      const models = await discoverProviderModels(provider, apiKey, {
+        ollamaBaseUrl,
+      });
+      return send(res, 200, { provider, models });
+    } catch (error) {
+      return send(res, 502, {
+        error: error.message || "Could not load provider models.",
+      });
+    }
+  }
   if (url.pathname === "/api/llm/keys" && req.method === "POST") {
     const input = await readJson(req, 10_000);
     try {
@@ -327,6 +358,13 @@ async function handleApi(req, res, url) {
       return send(res, 400, {
         error: "Choose valid provider routes with model names and saved keys.",
       });
+    try {
+      for (const route of input.routes)
+        if (route.provider === "ollama")
+          route.baseUrl = normalizeOllamaBaseUrl(route.baseUrl || undefined);
+    } catch (error) {
+      return send(res, 400, { error: error.message });
+    }
     await fs.mkdir(DATA_DIR, { recursive: true });
     await fs.writeFile(
       path.join(DATA_DIR, "llm-routes.json"),
@@ -1421,6 +1459,7 @@ async function serveStatic(req, res, url) {
   }
   res.writeHead(200, {
     "Content-Type": MIME[path.extname(file)] || "application/octet-stream",
+    "Cache-Control": "no-cache, must-revalidate",
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
@@ -1449,6 +1488,13 @@ const server = http.createServer(async (req, res) => {
       await serveStatic(req, res, url);
     else send(res, 405, { error: "Method not allowed." });
   } catch (error) {
+    logEvent("error", "request_failed", {
+      method: req.method,
+      path: String(req.url || "")
+        .split("?")[0]
+        .slice(0, 200),
+      message: error.message || "Unexpected local server error.",
+    });
     send(res, 500, {
       error: error.message || "Unexpected local server error.",
     });

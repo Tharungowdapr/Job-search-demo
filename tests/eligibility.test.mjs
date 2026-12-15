@@ -39,3 +39,21 @@ test("explicitly unavailable visa sponsorship fails overseas eligibility", () =>
   assert.equal(result.decision, "fail");
   assert.equal(result.gates.visaSponsorship.status, "fail");
 });
+
+test("profile role preferences stored as text do not break eligibility checks", () => {
+  const result = evaluateEligibility(
+    {
+      title: "Graduate Backend Engineer",
+      location: "Bengaluru, India",
+      description: "New graduate role.",
+      compensation: "₹22 LPA",
+    },
+    {
+      roleFamilies:
+        "Software Development Engineer, DevOps, AI/ML and Generative AI",
+    },
+  );
+
+  assert.equal(result.gates.role.status, "pass");
+  assert.match(result.gates.role.reason, /Software Development Engineer/i);
+});

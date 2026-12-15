@@ -16,6 +16,17 @@ function firstLine(lines, pattern, mapper = line => line) {
   return line ? { line, value:mapper(line) } : null;
 }
 
+function extractSection(lines, sectionPattern, nextSectionPattern) {
+  const start = lines.findIndex(line => sectionPattern.test(line));
+  if (start < 0) return "";
+  const entries = [];
+  for (const line of lines.slice(start + 1)) {
+    if (nextSectionPattern.test(line)) break;
+    entries.push(line);
+  }
+  return entries.join("\n").slice(0, 1800).trim();
+}
+
 function extractCandidates(text) {
   const lines = normalizedLines(text);
   const fullText = lines.join('\n');
@@ -60,6 +71,18 @@ function extractCandidates(text) {
     const evidence = lines.find(line => /\b(skills?|technologies|technical stack|tools)\b/i.test(line)) || `Matched resume text: ${detectedSkills.join(', ')}`;
     facts.push(candidate('skills', 'Skills found in resume', detectedSkills.join(', '), evidence));
   }
+
+  const sectionHeading = /^(education|academic background|experience|work experience|professional experience|internship(?:s)?|projects?|personal projects|technical projects|skills?|technical skills|certifications?|achievements?|publications?|summary|objective|contact(?: information)?)\s*:?$/i;
+  const experience = extractSection(lines,
+    /^(experience|work experience|professional experience|internship(?:s)?)\s*:?$/i,
+    sectionHeading);
+  if (experience) facts.push(candidate('experience', 'Experience and internships', experience,
+    'Extracted from the resume experience/internship section.'));
+  const projects = extractSection(lines,
+    /^(projects?|personal projects|technical projects)\s*:?$/i,
+    sectionHeading);
+  if (projects) facts.push(candidate('projects', 'Projects', projects,
+    'Extracted from the resume projects section.'));
 
   return facts.filter(Boolean);
 }

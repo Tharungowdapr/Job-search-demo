@@ -81,6 +81,39 @@ test("router repairs one malformed JSON response", async () => {
   assert.equal(calls, 2);
 });
 
+test("router supports a custom local Ollama port", async () => {
+  const router = createModelRouter({
+    vault: { getSecret: async () => null },
+    fetchImpl: async (url) => {
+      assert.equal(url, "http://127.0.0.1:20128/v1/chat/completions");
+      return Response.json({ choices: [{ message: { content: "local" } }] });
+    },
+  });
+  const result = await router.call(
+    {
+      provider: "ollama",
+      model: "qwen3:8b",
+      baseUrl: "http://127.0.0.1:20128",
+    },
+    { prompt: "test" },
+  );
+  assert.equal(result.text, "local");
+});
+
+test("router rejects non-loopback Ollama server addresses", async () => {
+  const router = createModelRouter({
+    vault: { getSecret: async () => null },
+    fetchImpl: async () => assert.fail("Invalid URL must not make a request"),
+  });
+  await assert.rejects(
+    router.call(
+      { provider: "ollama", model: "qwen3:8b", baseUrl: "https://example.com" },
+      { prompt: "test" },
+    ),
+    /local loopback URL/,
+  );
+});
+
 test("router returns clear credential errors and rejects unknown providers", async () => {
   const router = createModelRouter({
     vault: { getSecret: async () => "secret" },

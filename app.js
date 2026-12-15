@@ -107,6 +107,7 @@ const defaultSettings = {
   limit: 100,
   provider: "ollama",
   model: "",
+  ollamaUrl: "http://127.0.0.1:11434",
   indiaTotal: 20,
   indiaBase: 15,
   indiaBaseTarget: 18,
@@ -119,6 +120,61 @@ const defaultSettings = {
   gmailAutoSync: false,
   freeJobSources: ["remotive", "arbeitnow", "weworkremotely", "hackernews"],
 };
+
+const suggestedModels = {
+  ollama: ["llama3.1", "qwen2.5:7b", "gemma3:4b", "mistral:7b"],
+  groq: ["llama-3.1-8b-instant", "llama-3.3-70b-versatile", "openai/gpt-oss-20b"],
+  openai: ["gpt-4o-mini", "gpt-4.1-mini", "gpt-4o"],
+  anthropic: ["claude-3-5-haiku-latest", "claude-3-7-sonnet-latest"],
+  gemini: ["gemini-2.0-flash", "gemini-2.5-flash", "gemini-2.5-pro"],
+  openrouter: ["openai/gpt-4o-mini", "google/gemini-2.5-flash", "meta-llama/llama-3.3-70b-instruct"],
+  mistral: ["mistral-small-latest", "open-mistral-nemo", "codestral-latest"],
+  cerebras: ["llama3.1-8b", "llama-3.3-70b", "qwen-3-32b"],
+};
+const providerModelOptions = {};
+
+function selectedModel() {
+  const select = document.getElementById("model-name");
+  return select.value === "__custom__"
+    ? document.getElementById("custom-model-name").value.trim()
+    : select.value;
+}
+
+function updateModelOptions(preferred = "") {
+  const provider = document.getElementById("model-provider").value;
+  const select = document.getElementById("model-name");
+  const customLabel = document.getElementById("custom-model-label");
+  const customInput = document.getElementById("custom-model-name");
+  const choices = providerModelOptions[provider] || suggestedModels[provider] || [];
+  select.innerHTML = `<option value="">${provider === "none" ? "No model" : "Choose a suggested model"}</option>${choices.map((model) => `<option value="${escapeHtml(model)}">${escapeHtml(model)}</option>`).join("")}<option value="__custom__">Enter a custom model ID…</option>`;
+  const custom = preferred && !choices.includes(preferred);
+  select.value = custom ? "__custom__" : preferred || choices[0] || "";
+  customLabel.hidden = select.value !== "__custom__";
+  if (custom) customInput.value = preferred;
+  else if (select.value !== "__custom__") customInput.value = "";
+}
+
+async function loadProviderModels() {
+  const provider = document.getElementById("model-provider").value;
+  if (provider === "none") return;
+  const key = modelKeyMetadata.find(
+    (item) => item.provider === provider && !item.disabled,
+  );
+  const params = new URLSearchParams({ provider });
+  if (key) params.set("keyId", key.id);
+  if (provider === "ollama") params.set("baseUrl", document.getElementById("ollama-url").value.trim());
+  try {
+    const response = await fetch(`/api/llm/models?${params}`);
+    const result = await response.json();
+    if (!response.ok || !Array.isArray(result.models) || !result.models.length)
+      return;
+    const selected = selectedModel();
+    providerModelOptions[provider] = result.models;
+    updateModelOptions(selected);
+  } catch {
+    // The provider's live catalog may be offline; keep its suggested choices available.
+  }
+}
 let state = loadState();
 let companyCatalog = null;
 let companyCatalogLoading = false;
@@ -1256,7 +1312,9 @@ function populateSettings() {
     s.remoteIndia !== false;
   document.getElementById("target-relocation").checked = s.relocation !== false;
   document.getElementById("model-provider").value = s.provider;
-  document.getElementById("model-name").value = s.model;
+  document.getElementById("ollama-url").value = s.ollamaUrl || defaultSettings.ollamaUrl;
+  document.getElementById("ollama-url-label").hidden = s.provider !== "ollama";
+  updateModelOptions(s.model);
   document.getElementById("target-india-total").value = s.indiaTotal;
   document.getElementById("target-india-base").value = s.indiaBase;
   document.getElementById("target-india-base-target").value = s.indiaBaseTarget;
@@ -1340,6 +1398,7 @@ async function loadModelSettings() {
         loadModelSettings();
       }),
     );
+    await loadProviderModels();
   } catch (error) {
     const info = document.getElementById("provider-info");
     if (info)
@@ -1366,7 +1425,7 @@ async function saveModelKey() {
 
 async function saveModelRoute() {
   const provider = document.getElementById("model-provider").value;
-  const model = document.getElementById("model-name").value.trim();
+  const model = selectedModel();
   const selectedKeyId = document.getElementById("provider-key-select").value;
   const keyId =
     modelKeyMetadata.find((key) => key.provider === provider)?.id ||
@@ -1374,15 +1433,28 @@ async function saveModelRoute() {
     provider
       ? selectedKeyId
       : "");
-  if (!model) return showToast("Enter a model name");
-  if (provider !== "ollama" && provider !== "none" && !keyId)
-    return showToast(`Save a ${provider} key first`);
+  if (provider !== "none" && !model) {
+    showToast("Choose a model or enter a custom model ID");
+    return false;
+  }
+  if (provider !== "ollama" && provider !== "none" && !keyId) {
+    showToast(`Save a ${provider} key first`);
+    return false;
+  }
   let routes = [];
   try {
     routes = (await (await fetch("/api/llm")).json()).routes || [];
   } catch {}
   routes = routes.filter((route) => route.provider !== provider);
-  if (provider !== "none") routes.unshift({ provider, model, keyId });
+  if (provider !== "none")
+    routes.unshift({
+      provider,
+      model,
+      keyId,
+      ...(provider === "ollama"
+        ? { baseUrl: document.getElementById("ollama-url").value.trim() }
+        : {}),
+    });
   const fallbackKeyId = document.getElementById("provider-key-select").value;
   const fallback = modelKeyMetadata.find((key) => key.id === fallbackKeyId);
   const defaults = {
@@ -1394,29 +1466,42 @@ async function saveModelRoute() {
     mistral: "mistral-small-latest",
     cerebras: "llama3.1-8b",
   };
-  if (fallback && fallback.provider !== provider)
+  if (provider !== "none" && fallback && fallback.provider !== provider)
     routes.push({
       provider: fallback.provider,
       model: defaults[fallback.provider] || "",
       keyId: fallback.id,
+      ...(fallback.provider === "ollama"
+        ? { baseUrl: state.settings.ollamaUrl || defaultSettings.ollamaUrl }
+        : {}),
     });
   routes = routes.filter((route) => route.model);
-  const response = await fetch("/api/llm/routes", {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ routes }),
-  });
-  const result = await response.json();
-  if (!response.ok)
-    return showToast(result.error || "Could not save model route");
-  state.settings.provider = provider;
-  state.settings.model = model;
-  persist();
+  try {
+    const response = await fetch("/api/llm/routes", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ routes }),
+    });
+    const result = await response.json();
+    if (!response.ok) {
+      showToast(result.error || "Could not save model route");
+      return false;
+    }
+    state.settings.provider = provider;
+    state.settings.model = model;
+    persist();
+    return true;
+  } catch (error) {
+    showToast(`Could not save model route: ${error.message}`);
+    return false;
+  }
 }
 
 async function testModelConnection() {
   const provider = document.getElementById("model-provider").value;
-  const model = document.getElementById("model-name").value.trim();
+  const model = selectedModel();
+  if (provider !== "none" && !model)
+    return showToast("Choose a model before testing the connection");
   const selectedKeyId = document.getElementById("provider-key-select").value;
   const keyId =
     modelKeyMetadata.find((key) => key.provider === provider)?.id ||
@@ -1429,7 +1514,16 @@ async function testModelConnection() {
   const response = await fetch("/api/llm/test", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ route: { provider, model, keyId } }),
+    body: JSON.stringify({
+      route: {
+        provider,
+        model,
+        keyId,
+        ...(provider === "ollama"
+          ? { baseUrl: document.getElementById("ollama-url").value.trim() }
+          : {}),
+      },
+    }),
   });
   const result = await response.json();
   status.textContent = result.ok
@@ -1537,7 +1631,8 @@ function readSettingsForm() {
     timezone: document.getElementById("schedule-timezone").value,
     limit: +document.getElementById("schedule-limit").value || 100,
     provider: document.getElementById("model-provider").value,
-    model: document.getElementById("model-name").value.trim(),
+    model: selectedModel(),
+    ollamaUrl: document.getElementById("ollama-url").value.trim(),
     indiaTotal: numberPreference(
       "target-india-total",
       state.settings.indiaTotal,
@@ -1626,10 +1721,10 @@ function updateProviderInfo() {
   if (info)
     info.textContent =
       value === "ollama"
-        ? "Local model runs at 127.0.0.1:11434; start Ollama before testing."
+        ? `Local model runs at ${document.getElementById("ollama-url")?.value || defaultSettings.ollamaUrl}; start Ollama before testing.`
         : value === "none"
           ? "AI model routing is disabled."
-          : `Save a ${value} API key, enter its model name, then test the connection.`;
+          : `Choose a suggested model or enter its exact provider model ID, save the key, then test the connection.`;
 }
 function updatePhoto() {
   const photo = state.profile.photo,
@@ -1808,7 +1903,8 @@ async function uploadResume(file) {
       addActivity(`Added resume version ${result.resume.name}`);
       persist();
       renderResumeLibrary();
-      showToast("Resume saved on this computer");
+      showToast("Resume saved; extracting profile details locally…");
+      await extractResume(result.resume.id);
     } catch (error) {
       showToast(error.message);
     }
@@ -3347,12 +3443,14 @@ function wireEvents() {
     persist();
     showToast("Profile picture removed");
   });
-  document.getElementById("save-settings").addEventListener("click", () => {
+  document.getElementById("save-settings").addEventListener("click", async () => {
     readSettingsForm();
     persist();
-    saveModelRoute();
+    const modelSaved = await saveModelRoute();
     configureGmailAutoSync();
-    showToast("Settings saved on this device");
+    showToast(modelSaved
+      ? "Settings and model selection saved on this device"
+      : "Search settings saved; finish the AI provider setup to use model features");
   });
   document.getElementById("gmail-auto-sync").addEventListener("change", (e) => {
     state.settings.gmailAutoSync = e.currentTarget.checked;
@@ -3383,7 +3481,17 @@ function wireEvents() {
     .addEventListener("click", disconnectGmail);
   document
     .getElementById("model-provider")
-    .addEventListener("change", updateProviderInfo);
+    .addEventListener("change", () => {
+      document.getElementById("ollama-url-label").hidden =
+        document.getElementById("model-provider").value !== "ollama";
+      updateModelOptions();
+      updateProviderInfo();
+      loadProviderModels();
+    });
+  document.getElementById("model-name").addEventListener("change", (event) => {
+    document.getElementById("custom-model-label").hidden = event.currentTarget.value !== "__custom__";
+    if (event.currentTarget.value === "__custom__") document.getElementById("custom-model-name").focus();
+  });
   document
     .getElementById("save-provider-key")
     .addEventListener("click", saveModelKey);

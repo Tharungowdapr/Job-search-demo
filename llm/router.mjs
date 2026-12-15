@@ -1,3 +1,5 @@
+import { normalizeOllamaBaseUrl } from "./models.mjs";
+
 const PROVIDERS = {
   groq: {
     url: "https://api.groq.com/openai/v1/chat/completions",
@@ -68,7 +70,9 @@ export function createModelRouter({
     const secret = provider === "ollama" ? "" : await vault.getSecret(keyId);
     if (provider !== "ollama" && !secret)
       throw new Error(`No saved ${provider} key is selected.`);
-    let url = descriptor.url;
+    let url = provider === "ollama"
+      ? `${normalizeOllamaBaseUrl(route.baseUrl || undefined)}/v1/chat/completions`
+      : descriptor.url;
     let headers = { "Content-Type": "application/json" };
     let body;
     if (descriptor.style === "openai") {
