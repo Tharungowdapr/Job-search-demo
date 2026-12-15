@@ -67,3 +67,8 @@ Phase 11 — Per-job resume selection (complete)
 Added a saved resume-version choice per job while preserving the existing candidate-wide default resume and stored source files.
 Application form preparation uses the selected job-specific upload, records its resume ID on the application, and reports an actionable conflict if the chosen file was deleted.
 Validation: all 62 unit tests pass; ESLint, repository formatting, targeted source formatting, offline npm audit (0 vulnerabilities), and `git diff --check` pass.
+
+Phase 12 — Windows loopback startup recovery (complete)
+Diagnosed port 8765 as occupied on IPv6 localhost while IPv4 loopback remained available; changed Northstar and its Windows launcher to bind and open `127.0.0.1` directly.
+Updated first-run documentation and verified `/api/health` and the app page both return HTTP 200 from the Windows network context.
+Validation: all 62 unit tests pass; ESLint, repository formatting, and `git diff --check` pass.

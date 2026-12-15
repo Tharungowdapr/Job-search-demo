@@ -74,6 +74,7 @@ This plan takes the current local prototype toward a usable, dependable job-sear
 - Add structured local logs, retry limits, idempotency, recovery after restart, and user-visible failure messages.
 - Review local server security, file permissions, OAuth/token handling, CSP, and data deletion behavior.
 - A simple Windows launcher (`open-northstar.cmd`) and first-run instructions are now included; a full Windows installer remains.
+- On this Windows setup, Northstar now binds to IPv4 loopback (`127.0.0.1`) because IPv6 `localhost:8765` was unresponsive; the launcher and README use the working address.
 - Perform component, integration, security, and real-browser checks only after the relevant external credentials and test postings are configured. Do not submit test applications to employers.
 
 ## Completion criteria

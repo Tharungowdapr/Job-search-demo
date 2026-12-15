@@ -59,8 +59,8 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(ROOT, "data");
 const STATE_FILE = path.join(DATA_DIR, "workspace.json");
 const PORT = Number(process.env.PORT || 8765);
-// Bind to the same loopback family browsers resolve first for "localhost" on Windows (IPv6 ::1).
-const HOST = "localhost";
+// Bind IPv4 explicitly; Windows environments may reserve or strand ::1:8765.
+const HOST = "127.0.0.1";
 const GMAIL_CLIENT_ID = String(process.env.GMAIL_CLIENT_ID || "").trim();
 if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535)
   throw new Error("PORT must be an integer from 1 to 65535.");
@@ -1462,7 +1462,7 @@ server.on("error", (error) => {
 });
 server.listen(PORT, HOST, () =>
   logEvent("info", "server_started", {
-    url: `http://localhost:${PORT}`,
+    url: `http://${HOST}:${PORT}`,
     port: PORT,
   }),
 );
