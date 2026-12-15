@@ -24,7 +24,7 @@ Gmail is the only current Google sign-in flow in this local app. Use [Google Clo
 
 The UI includes:
 
-- Evidence library for skills, projects, and experience; SDE/ML previews select saved evidence bullets only and can be printed or saved as PDF from the browser.
+- Evidence library for skills, projects, and experience; SDE/ML previews select saved evidence bullets only and export single-column DOCX locally or print/save as PDF through the browser.
 - Editable candidate profile, resume filename, optional profile picture, skills, project evidence, and user-confirmed computer-vision internship note.
 - Job table with CSV import/export, search, filters, eligibility labels, fit estimate, and an application tracker with status history and observed submission evidence.
 - Optional Gmail read-only sync: a user-triggered retrieval of up to 30 inbox messages from the past 30 days, with optional 15-minute checks while the app is open and the token remains valid. Seen message IDs are retained for deduplication; subjects, short snippets, dates, and links are saved only for matched suggestions. Every status update waits for your confirmation.

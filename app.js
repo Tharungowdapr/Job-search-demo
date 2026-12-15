@@ -141,6 +141,7 @@ function ensureStructuredProfilePanel() {
     if (event.target.closest('#save-structured-profile')) saveStructuredProfile();
     if (event.target.closest('#preview-resume')) renderStructuredResumePreview();
     if (event.target.closest('#profile-history')) restoreStructuredProfileRevision();
+    if (event.target.closest('#download-docx')) downloadStructuredResumeDocx();
   });
   renderStructuredProfileEditor();
 }
@@ -250,10 +251,28 @@ function renderStructuredResumePreview() {
     sections.push(`<section><h3>${escapeHtml(section[0].toUpperCase()+section.slice(1))}</h3>${content}</section>`);
   }
   const output = document.getElementById('structured-resume-preview');
-  output.innerHTML = `<div class="resume-preview-heading"><div><span>${variant === 'sde' ? 'SOFTWARE / DEVOPS' : 'AI / ML'} · FACT-ONLY PREVIEW</span><h2>${escapeHtml(profile.identity.fullName || 'Candidate name')}</h2><p>${escapeHtml([profile.identity.email, profile.identity.phone, profile.identity.city, profile.identity.country].filter(Boolean).join(' · '))}</p></div><div><button class="button button-secondary" id="print-resume-preview">Print / Save PDF</button><button class="text-button" id="close-resume-preview">Close</button></div></div>${sections.join('') || '<p>Add evidence bullets to preview a resume.</p>'}`;
+  output.innerHTML = `<div class="resume-preview-heading"><div><span>${variant === 'sde' ? 'SOFTWARE / DEVOPS' : 'AI / ML'} · FACT-ONLY PREVIEW</span><h2>${escapeHtml(profile.identity.fullName || 'Candidate name')}</h2><p>${escapeHtml([profile.identity.email, profile.identity.phone, profile.identity.city, profile.identity.country].filter(Boolean).join(' · '))}</p></div><div><button class="button button-secondary" id="print-resume-preview">Print / Save PDF</button><button class="button button-secondary" id="download-docx">Download DOCX</button><button class="text-button" id="close-resume-preview">Close</button></div></div>${sections.join('') || '<p>Add evidence bullets to preview a resume.</p>'}`;
   output.hidden = false;
   output.querySelector('#close-resume-preview').addEventListener('click',()=>{output.hidden=true;});
   output.querySelector('#print-resume-preview').addEventListener('click',()=>{document.body.classList.add('resume-print');window.addEventListener('afterprint',()=>document.body.classList.remove('resume-print'),{once:true});window.print();});
+}
+async function downloadStructuredResumeDocx() {
+  if (!localServiceAvailable) return showToast('Start the local server to export a DOCX resume.');
+  const variant = document.getElementById('resume-variant').value;
+  const jobKeywords = document.getElementById('resume-keywords').value.split(',').map(value=>value.trim()).filter(Boolean);
+  try {
+    await localSaveQueue;
+    const response = await fetch('/api/profile/resume.docx', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ variant, jobKeywords }) });
+    if (!response.ok) { const error = await response.json(); throw new Error(error.error || 'DOCX export failed.'); }
+    const blob = await response.blob();
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    link.download = `northstar-${variant}-resume.docx`;
+    link.click();
+    URL.revokeObjectURL(objectUrl);
+    showToast('DOCX resume downloaded');
+  } catch (error) { showToast(error.message); }
 }
 function populateSettings() {
   const s = state.settings;

@@ -10,6 +10,7 @@
     "format:check": "prettier --check eslint.config.js profile.mjs profile.schema.json tests/*.mjs docs/*.md"
   },
   "dependencies": {
+    "docx": "^9.16.2",
     "mammoth": "1.13.0",
     "pdfjs-dist": "6.5.438",
     "playwright": "1.65.0"

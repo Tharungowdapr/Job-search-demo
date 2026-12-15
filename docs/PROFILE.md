@@ -12,6 +12,6 @@ The structured record supports identity and work authorization, links, education
 
 ## Resume variants
 
-The deterministic `sde` and `ml` templates set section order and emphasis tags. `selectResumeBullets(profile, variant, jobKeywords)` returns only IDs already present in the validated profile. The fact-only preview can filter tagged bullets and be printed or saved as PDF using the browser's print dialog. DOCX export, durable artifact caching, and full inline editing of every nested field are not implemented yet.
+The deterministic `sde` and `ml` templates set section order and emphasis tags. `selectResumeBullets(profile, variant, jobKeywords)` returns only IDs already present in the validated profile. The fact-only preview can filter tagged bullets, export a single-column DOCX locally, or be printed/saved as PDF using the browser's print dialog. Durable artifact caching and full inline editing of every nested field are not implemented yet.
 
 Resume uploads remain in ignored local `data/resumes/`; PDF/DOCX parsing produces suggestions that must be checked before they are added. The extraction code does not OCR scanned documents. Metrics, achievements, employer names, and dates must be confirmed by the user before they are used in application materials.

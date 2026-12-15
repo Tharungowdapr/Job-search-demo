@@ -6,6 +6,6 @@ Validation: `npm test` passed (5 tests), `npm run lint` passed, `npm audit` foun
 
 Phase 1 — Profile and resume engine (in progress)
 Added a versioned structured profile schema, validated local profile/read/history/restore endpoints, and direct-user fact provenance.
-Added an editor for skills/projects/experience, tagged SDE/ML fact selection, profile version restore, and browser print-to-PDF preview.
+Added a skills/projects/experience editor, tagged SDE/ML fact selection, profile version restore, and local DOCX / browser PDF export.
 Resume extraction still requires explicit fact selection; profile claims are selected from stored facts without model rewriting.
-Remaining: DOCX export/artifact caching, complete nested-field editing, cover letter generation, and broader unit/E2E coverage.
+Remaining: artifact caching, complete nested-field editing, cover letter generation, and broader unit/E2E coverage.

@@ -10,6 +10,7 @@ import { extractResumeFacts } from './resume-parser.mjs';
 import { prepareApplicationForm, refreshApplicationForm, updateApplicationForm, submitApplicationForm, hasApplicationSession, closeApplicationBrowser } from './browser-agent.mjs';
 import { APPLICATION_STATES, createApplication, transitionApplication, editApplication, addHumanBarrier, resolveHumanBarrier, assessReadiness } from './workflow.mjs';
 import { emptyStructuredProfile, validateStructuredProfile } from './profile.mjs';
+import { generateResumeDocx } from './resume-export.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(ROOT, 'data');
@@ -150,6 +151,18 @@ async function handleApi(req, res, url) {
     validateStructuredProfile(data.structuredProfile);
     await writeState(data);
     return send(res, 200, { profile:data.structuredProfile, revision:data.profileRevision });
+  }
+  if (url.pathname === '/api/profile/resume.docx' && req.method === 'POST') {
+    const input = await readJson(req, 10_000);
+    if (!['sde', 'ml'].includes(input.variant)) return send(res, 400, { error:'Choose the SDE or ML resume template.' });
+    const keywords = Array.isArray(input.jobKeywords) ? input.jobKeywords.slice(0, 50).map(value=>String(value).slice(0, 80)) : [];
+    const data = await readState();
+    if (!data?.structuredProfile) return send(res, 404, { error:'Save your structured profile before exporting a resume.' });
+    try {
+      const bytes = await generateResumeDocx({ profile:data.structuredProfile, variant:input.variant, jobKeywords:keywords });
+      res.writeHead(200, { 'Content-Type':'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'Content-Length':bytes.length, 'Content-Disposition':`attachment; filename="northstar-${input.variant}-resume.docx"`, 'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff' });
+      return res.end(bytes);
+    } catch (error) { return send(res, 400, { error:`Resume export failed: ${error.message}` }); }
   }
   if (url.pathname === '/api/data' && req.method === 'GET') {
     const data = await recoverInterruptedSubmissions(await readState());
