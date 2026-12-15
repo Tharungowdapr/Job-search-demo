@@ -11,6 +11,7 @@ import {
 import { scoreProfileRelevance } from "./job-ranking.mjs";
 import { buildEligibilityConfig } from "./eligibility-config.mjs";
 import { preferenceSnapshot } from "./preferences.mjs";
+import { selectedResumeIdForJob } from "./application-resume.mjs";
 import { evaluateEligibility } from "./eligibility.mjs";
 import {
   saveResume,
@@ -805,18 +806,29 @@ async function handleApi(req, res, url) {
       return send(res, 409, {
         error: `This job fails an eligibility check: ${job.eligibilityReview.summary}`,
       });
-    const selectedResume = data.profile.activeResumeId
+    const resumeId = selectedResumeIdForJob(
+      job.id,
+      data.profile,
+      data.jobResumeSelections || {},
+    );
+    const selectedResume = resumeId
       ? await readResume({
-          id: data.profile.activeResumeId,
+          id: resumeId,
           dataDirectory: DATA_DIR,
         })
       : null;
+    if (resumeId && !selectedResume)
+      return send(res, 409, {
+        error:
+          "The resume selected for this job is no longer available. Choose another version and prepare again.",
+      });
     const result = await prepareApplicationForm({
       job,
       profile: data.profile,
       resume: selectedResume,
     });
     let application = createApplication({ id: randomUUID(), jobId: job.id });
+    application.resumeId = selectedResume?.id || null;
     const eligibleState =
       job.eligibilityReview?.decision === "pass"
         ? APPLICATION_STATES.ELIGIBLE

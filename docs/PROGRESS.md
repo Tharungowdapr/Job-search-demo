@@ -62,3 +62,8 @@ Phase 10 — Workspace backup and restore (complete)
 Versioned local JSON backups and added a restore picker in Settings, while retaining compatibility with previously downloaded workspace JSON backups.
 Validated backup size, required workspace shape, arrays, and structured profile before allowing replacement; restore always requires explicit user confirmation and persists to the local server when available.
 Validation: backup round-trip, legacy format, malformed JSON, missing fields, invalid profile schema, and oversized file checks pass; full regression, lint, format, and audit checks recorded for this phase commit.
+
+Phase 11 — Per-job resume selection (complete)
+Added a saved resume-version choice per job while preserving the existing candidate-wide default resume and stored source files.
+Application form preparation uses the selected job-specific upload, records its resume ID on the application, and reports an actionable conflict if the chosen file was deleted.
+Validation: all 62 unit tests pass; ESLint, repository formatting, targeted source formatting, offline npm audit (0 vulnerabilities), and `git diff --check` pass.

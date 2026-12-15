@@ -153,6 +153,7 @@ function loadState() {
         : seedJobs.map((x) => ({ ...x })),
       activity: Array.isArray(saved.activity) ? saved.activity : [],
       resumes: Array.isArray(saved.resumes) ? saved.resumes : [],
+      jobResumeSelections: saved.jobResumeSelections || {},
       applications: Array.isArray(saved.applications) ? saved.applications : [],
       pendingEmailUpdates: Array.isArray(saved.pendingEmailUpdates)
         ? saved.pendingEmailUpdates
@@ -482,7 +483,7 @@ function ensureStructuredProfilePanel() {
   const panel = document.createElement("section");
   panel.id = "structured-profile-panel";
   panel.className = "panel form-panel structured-profile-panel";
-  panel.innerHTML = `<div class="form-section-heading"><div class="section-symbol">✦</div><div><h2>Evidence library</h2><p>Save only facts you can support. Resume previews select existing facts and never rewrite them.</p></div></div><div class="button-row structured-actions"><button class="button button-outline" data-add-profile-fact="skill">Add skill</button><button class="button button-outline" data-add-profile-fact="project">Add project</button><button class="button button-outline" data-add-profile-fact="experience">Add experience</button><button class="button button-outline" data-add-profile-fact="achievement">Add achievement</button><button class="button button-outline" data-add-profile-fact="authorization">Add work authorization</button><label>Resume emphasis<select id="resume-variant"><option value="sde">Software / DevOps</option><option value="ml">AI / ML</option></select></label><label>Tailor for job<select id="resume-job"><option value="">Manual tags / no job</option></select></label><label>Optional job tags<input id="resume-keywords" placeholder="backend, APIs, computer-vision"></label><button class="button button-secondary" id="preview-resume">Preview</button><button class="button button-outline" id="profile-history">Restore version</button><button class="button button-primary" id="save-structured-profile">Save evidence</button></div><div class="preference-grid"><label>Preferred locations<input id="structured-locations" maxlength="2000" placeholder="India, remote from India, sponsored relocation"></label><label>Must-have keywords<input id="structured-must-have" maxlength="2000" placeholder="Comma-separated"></label><label>Avoid keywords<input id="structured-avoid" maxlength="2000" placeholder="Comma-separated"></label><label>Company blacklist<input id="structured-blacklist" maxlength="2000" placeholder="Comma-separated"></label><label>Minimum compensation amount<input id="structured-minimum-pay" type="number" min="0" step="any" placeholder="Optional"></label><label>Currency and pay basis<select id="structured-pay-currency"><option>INR</option><option>USD</option><option>EUR</option><option>GBP</option><option>CAD</option><option>AUD</option></select><select id="structured-pay-basis"><option value="annual">Annual</option><option value="monthly">Monthly</option><option value="total">Total compensation</option></select></label></div><label class="notice-period-field">Notice period<input id="structured-notice-period" maxlength="120" placeholder="Leave blank if not confirmed"></label><div id="profile-readiness"></div><div id="structured-profile-list"></div><div class="cover-letter-tools"><label>Cover letter job<select id="cover-letter-job"><option value="">Choose a saved job</option></select></label><button class="button button-secondary" id="generate-cover-letter">Generate draft</button><button class="button button-outline" id="save-cover-letter">Save edited draft</button><textarea id="cover-letter-draft" maxlength="3000" rows="7" placeholder="Generated drafts remain editable and are not sent automatically."></textarea></div><div id="structured-resume-preview" class="structured-resume-preview" hidden aria-live="polite"></div>`;
+  panel.innerHTML = `<div class="form-section-heading"><div class="section-symbol">✦</div><div><h2>Evidence library</h2><p>Save only facts you can support. Resume previews select existing facts and never rewrite them.</p></div></div><div class="button-row structured-actions"><button class="button button-outline" data-add-profile-fact="skill">Add skill</button><button class="button button-outline" data-add-profile-fact="project">Add project</button><button class="button button-outline" data-add-profile-fact="experience">Add experience</button><button class="button button-outline" data-add-profile-fact="achievement">Add achievement</button><button class="button button-outline" data-add-profile-fact="authorization">Add work authorization</button><label>Resume emphasis<select id="resume-variant"><option value="sde">Software / DevOps</option><option value="ml">AI / ML</option></select></label><label>Tailor for job<select id="resume-job"><option value="">Manual tags / no job</option></select></label><label>Optional job tags<input id="resume-keywords" placeholder="backend, APIs, computer-vision"></label><label>Resume version for selected job<select id="resume-version-for-job"><option value="">Use default resume</option></select></label><button class="button button-outline" id="save-job-resume">Save job resume choice</button><button class="button button-secondary" id="preview-resume">Preview</button><button class="button button-outline" id="profile-history">Restore version</button><button class="button button-primary" id="save-structured-profile">Save evidence</button></div><div class="preference-grid"><label>Preferred locations<input id="structured-locations" maxlength="2000" placeholder="India, remote from India, sponsored relocation"></label><label>Must-have keywords<input id="structured-must-have" maxlength="2000" placeholder="Comma-separated"></label><label>Avoid keywords<input id="structured-avoid" maxlength="2000" placeholder="Comma-separated"></label><label>Company blacklist<input id="structured-blacklist" maxlength="2000" placeholder="Comma-separated"></label><label>Minimum compensation amount<input id="structured-minimum-pay" type="number" min="0" step="any" placeholder="Optional"></label><label>Currency and pay basis<select id="structured-pay-currency"><option>INR</option><option>USD</option><option>EUR</option><option>GBP</option><option>CAD</option><option>AUD</option></select><select id="structured-pay-basis"><option value="annual">Annual</option><option value="monthly">Monthly</option><option value="total">Total compensation</option></select></label></div><label class="notice-period-field">Notice period<input id="structured-notice-period" maxlength="120" placeholder="Leave blank if not confirmed"></label><div id="profile-readiness"></div><div id="structured-profile-list"></div><div class="cover-letter-tools"><label>Cover letter job<select id="cover-letter-job"><option value="">Choose a saved job</option></select></label><button class="button button-secondary" id="generate-cover-letter">Generate draft</button><button class="button button-outline" id="save-cover-letter">Save edited draft</button><textarea id="cover-letter-draft" maxlength="3000" rows="7" placeholder="Generated drafts remain editable and are not sent automatically."></textarea></div><div id="structured-resume-preview" class="structured-resume-preview" hidden aria-live="polite"></div>`;
   page.insertBefore(panel, page.querySelector(".settings-layout"));
   panel.addEventListener("click", (event) => {
     const addButton = event.target.closest("[data-add-profile-fact]");
@@ -508,12 +509,26 @@ function ensureStructuredProfilePanel() {
     const downloadButton = event.target.closest("[data-download-resume]");
     if (downloadButton)
       downloadStructuredResume(downloadButton.dataset.downloadResume);
+    if (event.target.closest("#save-job-resume")) {
+      const jobId = document.getElementById("resume-job").value;
+      if (!jobId)
+        return showToast("Choose the job this resume version is for.");
+      const resumeId = document.getElementById("resume-version-for-job").value;
+      state.jobResumeSelections ||= {};
+      if (resumeId) state.jobResumeSelections[jobId] = resumeId;
+      else delete state.jobResumeSelections[jobId];
+      persist();
+      showToast("Resume choice saved for this job");
+    }
     if (event.target.closest("#generate-cover-letter"))
       createCoverLetterDraft();
     if (event.target.closest("#save-cover-letter")) saveCoverLetterDraft();
   });
   panel.addEventListener("change", (event) => {
     if (event.target.id === "resume-job") {
+      const version = document.getElementById("resume-version-for-job");
+      if (version)
+        version.value = state.jobResumeSelections?.[event.target.value] || "";
       const job = state.jobs.find((item) => item.id === event.target.value);
       if (job?.skills)
         document.getElementById("resume-keywords").value = job.skills;
@@ -850,6 +865,13 @@ function renderStructuredProfileEditor() {
       .join("")}`;
     if (state.jobs.some((job) => job.id === selected && !job.demo))
       resumeJobSelect.value = selected;
+  }
+  const resumeVersion = document.getElementById("resume-version-for-job");
+  if (resumeVersion) {
+    const selectedResumeId =
+      state.jobResumeSelections?.[resumeJobSelect?.value] || "";
+    resumeVersion.innerHTML = `<option value="">Use default resume</option>${(state.resumes || []).map((resume) => `<option value="${escapeHtml(resume.id)}">${escapeHtml(resume.name || resume.originalName)}</option>`).join("")}`;
+    resumeVersion.value = selectedResumeId;
   }
   const readiness = checkResumeCompleteness(profile);
   document.getElementById("profile-readiness").innerHTML =
@@ -1650,6 +1672,17 @@ function renderResumeLibrary() {
   status.textContent = state.resumes.length
     ? `${state.resumes.length} resume version(s) stored locally.`
     : "No resume file has been uploaded to this local app yet.";
+  const perJobSelect = document.getElementById("resume-version-for-job");
+  if (perJobSelect) {
+    const selected = perJobSelect.value;
+    perJobSelect.innerHTML = `<option value="">Use default resume</option>${state.resumes
+      .map(
+        (resume) =>
+          `<option value="${escapeHtml(resume.id)}">${escapeHtml(resume.name || resume.originalName)}</option>`,
+      )
+      .join("")}`;
+    perJobSelect.value = selected;
+  }
   list
     .querySelectorAll("[data-delete-resume]")
     .forEach((btn) =>
