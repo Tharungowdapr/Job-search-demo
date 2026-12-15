@@ -9,7 +9,7 @@ Audit date: 2026-12-15
 - Environment: `PORT` and optional public `GMAIL_CLIENT_ID`; `.env.example` documents both. No client secret is used.
 - Persistence: browser storage plus a local JSON workspace and resume files under ignored `data/`.
 - Features: local workspace/profile — working; structured profile contract/API — partial; PDF/DOCX fact extraction — partial (no OCR); job feeds — working for configured feeds; Google Jobs/LinkedIn — browser links only; eight model providers use a local router and encrypted key vault; supported ATS form preparation/submission — partial and approval-gated; Gmail read-only tracking — partial; local scheduling — partial (process timer only); MCP connectors, hosted deployment/auth — not implemented.
-- Model providers: Ollama, Groq, OpenAI, Anthropic, Gemini, OpenRouter, Mistral, and Cerebras have adapters, Settings key controls, connection tests, and ordered fallback routes. Model text is not yet integrated into application drafting.
+- Model providers: Ollama, Groq, OpenAI, Anthropic, Gemini, OpenRouter, Mistral, and Cerebras have adapters, Settings key controls, connection tests, and ordered fallback routes. Application answer drafts use only confirmed, cited profile facts; they remain editable and separate until selected. Live provider and employer-form testing still needs user setup.
 - Applying: visible Playwright form preparation for supported Greenhouse/Lever pages. Each application has a separate user review and submit approval gate. Unknown required answers, CAPTCHA/MFA, and unsupported forms pause.
 - Email: optional Gmail read-only browser token flow; no background mail service.
 - Scheduling: local in-process timer; it runs only while the local server is running.

@@ -18,7 +18,7 @@ Job discovery, eligibility scoring, source links, tracker updates, supported Gre
 
 ## What is not wired yet
 
-The model settings support local Ollama and hosted Groq, OpenAI, Anthropic, Gemini, OpenRouter, Mistral, and Cerebras providers. Keys are stored encrypted by the local server and masked in the UI. Configure providers in **Settings → AI provider**; see [LLM setup and privacy](docs/LLM.md). Model generation is exposed through a local API and is not yet wired into application answers.
+The model settings support local Ollama and hosted Groq, OpenAI, Anthropic, Gemini, OpenRouter, Mistral, and Cerebras providers. Keys are stored encrypted by the local server and masked in the UI. Configure providers in **Settings → AI provider**; see [LLM setup and privacy](docs/LLM.md). The application review can draft eligible free-text answers from confirmed facts, show evidence labels, and let you edit/select them before placing them into the employer form.
 
 Gmail is the only current Google sign-in flow in this local app. Use [Google Cloud credentials](https://console.cloud.google.com/apis/credentials), enable Gmail API, and create a Web OAuth client with `http://localhost:8765` as an authorized JavaScript origin. The client ID is configured in the ignored `.env` file; the app requests read-only access and keeps the temporary token in memory. ChatGPT MCP connections for Gmail, Drive, Sheets, Indeed, or other services are host-level connections; this standalone localhost app cannot silently inherit their sign-in session. They can be used directly by agents inside ChatGPT, but connecting them to Northstar requires an explicit local connector implementation and its own authorization.
 

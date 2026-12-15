@@ -2018,7 +2018,32 @@ function renderApplicationPreparation(application, message = "") {
     !unresolved.length &&
     !barriers.length;
   const submitted = application.state === "submitted";
-  box.innerHTML = `<section class="prepared-summary"><strong>${escapeHtml(application.ats || "ATS")} form · ${escapeHtml(application.state || "prepared")} · revision ${application.revision}</strong><p>${escapeHtml(message || (submitted ? "A submission confirmation was recorded." : "Review and edit the answers below. Approval applies only to this exact revision."))}</p>${barriers.map((item) => `<p class="gate-fail">Paused: ${escapeHtml(item.label || item.type)}</p>`).join("")}${unresolved.length ? `<p class="gate-review">Required answers still need your input: ${unresolved.map(escapeHtml).join(", ")}</p>` : ""}${submitted ? "" : `<button type="button" class="button button-outline" id="refresh-application-form">Refresh from employer browser</button><button type="button" class="button button-outline" id="save-application-answers">Save edited answers</button>`}</section><div class="prepared-fields">${fieldCards}</div>${ready ? `<section class="prepared-approval"><label class="checkbox-field"><input type="checkbox" id="application-approve-check"><span>I reviewed this application’s current answers and want Northstar to submit this application now.</span></label><button type="button" class="button button-primary" id="approve-submit-application" disabled>Approve and submit this application</button></section>` : ""}`;
+  const draftable = (application.fields || []).some((field) => {
+    const label = `${field.group || ""} ${field.label || ""} ${field.name || ""}`;
+    return (
+      (field.type === "textarea" ||
+        (field.type === "text" &&
+          /why|tell us|describe|explain|interest|motivation|experience|challenge|achievement|project|strength|contribution|about you|cover letter|additional information|question/i.test(
+            label,
+          ))) &&
+      !/^\s*(do you|are you|have you|can you|will you|would you|is there|has there)\b/i.test(
+        label,
+      ) &&
+      !field.value &&
+      !field.sensitive &&
+      !/email|phone|address|salary|compensation|authorization|visa|sponsor|gender|race|ethnicity|disability|veteran|birth|\bdob\b|\bssn\b|passport|password|captcha|security code|consent|agree|terms/i.test(
+        label,
+      )
+    );
+  });
+  const drafts = application.aiDrafts || [];
+  const draftCards = drafts
+    .map(
+      (draft) =>
+        `<div class="prepared-field"><label class="checkbox-field"><input type="checkbox" data-ai-draft-check="${escapeHtml(draft.id)}"><span><strong>${escapeHtml(draft.label)}</strong></span></label><textarea maxlength="1200" data-ai-draft-answer="${escapeHtml(draft.id)}">${escapeHtml(draft.answer)}</textarea><small>AI suggestion · evidence: ${escapeHtml(draft.factLabels.join(", "))} · ${escapeHtml(draft.provider)} / ${escapeHtml(draft.model)}</small></div>`,
+    )
+    .join("");
+  box.innerHTML = `<section class="prepared-summary"><strong>${escapeHtml(application.ats || "ATS")} form · ${escapeHtml(application.state || "prepared")} · revision ${application.revision}</strong><p>${escapeHtml(message || (submitted ? "A submission confirmation was recorded." : "Review and edit the answers below. Approval applies only to this exact revision."))}</p>${barriers.map((item) => `<p class="gate-fail">Paused: ${escapeHtml(item.label || item.type)}</p>`).join("")}${unresolved.length ? `<p class="gate-review">Required answers still need your input: ${unresolved.map(escapeHtml).join(", ")}</p>` : ""}${submitted ? "" : `<button type="button" class="button button-outline" id="refresh-application-form">Refresh from employer browser</button><button type="button" class="button button-outline" id="save-application-answers">Save edited answers</button>${draftable && application.state === "awaiting_user_review" && !barriers.length ? `<p class="profile-health-copy">AI drafting sends the job question, posting description, and confirmed project, skills, experience, and education facts to your selected model provider. Ollama stays on this computer. Drafts stay here until you select and save them.</p><button type="button" class="button button-outline" id="draft-application-answers">Draft eligible answers with AI</button>` : ""}`}</section><div class="prepared-fields">${fieldCards}</div>${drafts.length ? `<section class="prepared-summary"><strong>AI answer suggestions · review before use</strong><p>These suggestions are not in the employer form. Check the answers you want to use; you can edit each one first. Evidence labels show which confirmed profile facts the model cited.</p><div class="prepared-fields">${draftCards}</div><button type="button" class="button button-secondary" id="use-selected-ai-drafts">Use selected answers in form</button></section>` : ""}${ready ? `<section class="prepared-approval"><label class="checkbox-field"><input type="checkbox" id="application-approve-check"><span>I reviewed this application’s current answers and want Northstar to submit this application now.</span></label><button type="button" class="button button-primary" id="approve-submit-application" disabled>Approve and submit this application</button></section>` : ""}`;
   document
     .getElementById("refresh-application-form")
     ?.addEventListener("click", () =>
@@ -2027,6 +2052,12 @@ function renderApplicationPreparation(application, message = "") {
   document
     .getElementById("save-application-answers")
     ?.addEventListener("click", () => savePreparedAnswers(application));
+  document
+    .getElementById("draft-application-answers")
+    ?.addEventListener("click", () => draftApplicationAnswers(application));
+  document
+    .getElementById("use-selected-ai-drafts")
+    ?.addEventListener("click", () => useSelectedAiDrafts(application));
   document
     .getElementById("application-approve-check")
     ?.addEventListener("change", (event) => {
@@ -2037,7 +2068,7 @@ function renderApplicationPreparation(application, message = "") {
     .getElementById("approve-submit-application")
     ?.addEventListener("click", () => approveAndSubmit(application));
 }
-async function savePreparedAnswers(application) {
+async function savePreparedAnswers(application, aiDraftValues = {}) {
   try {
     const fields = (application.fields || []).map((field) => {
       const selector = `[data-answer-frame="${field.frameIndex}"][data-answer-index="${field.index}"]`;
@@ -2048,14 +2079,24 @@ async function savePreparedAnswers(application) {
             ? "checked"
             : ""
           : editor?.value;
-      return { ...field, value: value ?? field.value ?? "" };
+      return {
+        ...field,
+        value:
+          aiDraftValues[`${field.frameIndex}:${field.index}`] ??
+          value ??
+          field.value ??
+          "",
+      };
     });
     const response = await fetch(
       `/api/applications/${encodeURIComponent(application.id)}/answers`,
       {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fields }),
+        body: JSON.stringify({
+          fields,
+          selectedAiDrafts: Object.keys(aiDraftValues),
+        }),
       },
     );
     const result = await response.json();
@@ -2070,6 +2111,65 @@ async function savePreparedAnswers(application) {
   } catch (error) {
     showToast(error.message);
   }
+}
+async function draftApplicationAnswers(application) {
+  const button = document.getElementById("draft-application-answers");
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Drafting from confirmed facts…";
+  }
+  try {
+    const response = await fetch(
+      `/api/applications/${encodeURIComponent(application.id)}/draft-answers`,
+      { method: "POST" },
+    );
+    const result = await response.json();
+    if (!response.ok)
+      throw new Error(result.error || "Could not draft answers");
+    application.aiDrafts = result.drafts || [];
+    state.applications = (state.applications || []).map((item) =>
+      item.id === application.id ? application : item,
+    );
+    persist();
+    renderApplicationPreparation(application, result.message);
+    showToast(
+      result.privacy === "local"
+        ? "Drafts generated locally with Ollama"
+        : "Drafts generated by the selected hosted provider",
+    );
+  } catch (error) {
+    renderApplicationPreparation(application, error.message);
+    showToast(error.message);
+  }
+}
+async function useSelectedAiDrafts(application) {
+  const values = {};
+  for (const check of document.querySelectorAll(
+    "[data-ai-draft-check]:checked",
+  )) {
+    const id = check.dataset.aiDraftCheck;
+    const editor = [
+      ...document.querySelectorAll("[data-ai-draft-answer]"),
+    ].find((item) => item.dataset.aiDraftAnswer === id);
+    const draft = (application.aiDrafts || []).find((item) => item.id === id);
+    if (editor && draft) values[id] = editor.value.trim();
+  }
+  if (!Object.keys(values).length)
+    return showToast("Select the AI suggestions you have reviewed");
+  const ok = confirm(
+    "Place the selected, editable AI answers into the open employer form? You will review the form again before any submission.",
+  );
+  if (!ok) return;
+  for (const field of application.fields || []) {
+    const id = `${field.frameIndex}:${field.index}`;
+    if (Object.hasOwn(values, id)) {
+      const editor = document.querySelector(
+        `[data-answer-frame="${field.frameIndex}"][data-answer-index="${field.index}"]`,
+      );
+      if (editor) editor.value = values[id];
+    }
+  }
+  await savePreparedAnswers(application, values);
 }
 async function approveAndSubmit(application) {
   const button = document.getElementById("approve-submit-application");

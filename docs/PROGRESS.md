@@ -27,3 +27,9 @@ Added a local AES-256-GCM key vault with masked key metadata, file permissions, 
 Added Ollama, Groq, OpenAI, Anthropic, Gemini, OpenRouter, Mistral, and Cerebras adapters, timeout/retry/cooldown behavior, ordered route fallback, usage token capture, and one JSON repair attempt.
 Added local API endpoints and Settings controls for saving/removing keys, model tests, and primary/fallback route configuration; credentials never enter browser storage.
 Validation: all 41 unit tests pass; ESLint, repository formatting, targeted source formatting, offline npm audit (0 vulnerabilities), and `git diff --check` pass.
+
+Phase 5 — Grounded application answer drafts (complete)
+Added confirmed-fact selection and exclusion rules for personal identifiers, compensation, work authorization, demographic, account, consent, and already-filled form questions.
+Added an application-specific LLM endpoint that requires per-answer confirmed fact IDs, validates question mapping and citations, retries one malformed response, and falls back through configured routes.
+Added editable AI suggestions in the application review; answers remain separate until explicitly selected and saved into the live form, creating a new revision before the existing approval gate.
+Validation: all 44 unit tests pass; ESLint, formatting, targeted source formatting, offline npm audit (0 vulnerabilities), and `git diff --check` pass. Real-provider and permitted employer-form checks still require user-configured credentials and a safe test form.

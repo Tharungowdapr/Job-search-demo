@@ -6,7 +6,7 @@ This plan takes the current local prototype toward a usable, dependable job-sear
 
 - **Built:** local Node app; editable profile, resume storage and reviewable extraction; Greenhouse, Lever, Ashby, and SmartRecruiters boards; no-key public feeds; a searchable 150-company ATS starter catalog; labeled Gmail job-alert import; prompt-based search; native Google Jobs/LinkedIn Jobs search links; eligibility evidence; shortlist/tracker; supported Greenhouse/Lever form preparation; per-application submit approval; SQLite/Neon schema foundation; and `make worker-once`.
 - **Still illustrative:** starter job rows are examples. Catalog board slugs were checked in July–August 2026; select preferred companies and sync to recheck live availability before treating listings as open vacancies.
-- **Not integrated:** Google Jobs/LinkedIn result import or application API, Ollama/Groq/OpenAI inference, voice input, hosted recurring workers, Neon migration from the JSON workspace, and installer packaging. Google/LinkedIn buttons only open native searches.
+- **Not integrated:** Google Jobs/LinkedIn result import or application API, voice input, hosted recurring workers, Neon migration from the JSON workspace, and installer packaging. Google/LinkedIn buttons only open native searches. Model inference and optional grounded application answer drafts are integrated; live-provider and employer-form verification still needs user configuration.
 - **User setup needed for Gmail:** enable Gmail API in a Google Cloud project, configure OAuth consent and test users as needed, create a Web OAuth client, authorize `http://localhost:8765`, paste its client ID into Settings, and choose Connect Gmail.
 - **Accuracy constraint:** the employer/title/dates of the Vehicle Re-ID internship remain unknown. Keep those fields blank until supplied. Overseas roles must explicitly accept applications from India and state sponsorship; remote roles must allow an India-based worker.
 
@@ -61,7 +61,7 @@ This plan takes the current local prototype toward a usable, dependable job-sear
 ### 7. Add optional model and voice providers
 
 - Verify provider model names, key persistence, failure behavior, and fallback in the local Settings UI; provider adapters and encrypted key storage are implemented.
-- Integrate grounded model drafting into application question preparation with fact citations, schema validation, user editing, and no automatic submission.
+- Verify grounded drafting against a configured provider and permitted test form; unit tests cover citations, editing, and the existing per-application approval gate.
 - Add optional voice input only after text flows are stable; preview the transcription before applying profile edits or actions.
 
 ### 8. Improve reliability, privacy, and packaging
