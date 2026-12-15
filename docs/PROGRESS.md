@@ -21,3 +21,9 @@ Added public Greenhouse, Lever, Ashby, and SmartRecruiters company-board adapter
 Added request timeouts, transient retry with jitter/Retry-After, ETag/Last-Modified caching, six-hour Remotive cache to respect its published request cadence, and per-host circuit breaking.
 Wired supported ATS board identifiers into Settings, manual sync, search, local scheduled sync, and a lock-protected `make worker-once` CLI; verified public Ashby and SmartRecruiters endpoint contracts against vendor docs.
 Validation: provider normalization, URL detection, public-only query, RSS/Algolia, Gmail alert, retry/cache/circuit, expired-board removal, worker dedupe, safe status preservation, and the 150-row attributed catalog are covered by 37 passing tests; Workable remains on its documented alert/manual path because its API requires company access.
+
+Phase 4 — Model provider foundation (complete)
+Added a local AES-256-GCM key vault with masked key metadata, file permissions, and an optional external 32-byte master key.
+Added Ollama, Groq, OpenAI, Anthropic, Gemini, OpenRouter, Mistral, and Cerebras adapters, timeout/retry/cooldown behavior, ordered route fallback, usage token capture, and one JSON repair attempt.
+Added local API endpoints and Settings controls for saving/removing keys, model tests, and primary/fallback route configuration; credentials never enter browser storage.
+Validation: all 41 unit tests pass; ESLint, repository formatting, targeted source formatting, offline npm audit (0 vulnerabilities), and `git diff --check` pass.

@@ -60,8 +60,8 @@ This plan takes the current local prototype toward a usable, dependable job-sear
 
 ### 7. Add optional model and voice providers
 
-- Implement Ollama locally behind a provider interface first; keep deterministic eligibility and workflow rules outside the model.
-- Add Groq/OpenAI-compatible options only with explicit key entry, secure local storage, a provider-data notice, and per-request cost controls.
+- Verify provider model names, key persistence, failure behavior, and fallback in the local Settings UI; provider adapters and encrypted key storage are implemented.
+- Integrate grounded model drafting into application question preparation with fact citations, schema validation, user editing, and no automatic submission.
 - Add optional voice input only after text flows are stable; preview the transcription before applying profile edits or actions.
 
 ### 8. Improve reliability, privacy, and packaging

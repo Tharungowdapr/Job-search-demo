@@ -2,9 +2,9 @@ $ErrorActionPreference = 'Stop'
 $envFile = Join-Path $PSScriptRoot '.env'
 if (Test-Path -LiteralPath $envFile) {
   Get-Content -LiteralPath $envFile | ForEach-Object {
-    if ($_ -match '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$' -and $Matches[1] -notmatch '^(PORT|GMAIL_CLIENT_ID)$') {
+    if ($_ -match '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$' -and $Matches[1] -notmatch '^(PORT|GMAIL_CLIENT_ID|LLM_VAULT_KEY)$') {
       Write-Warning "Ignoring unsupported setting '$($Matches[1])' in .env."
-    } elseif ($_ -match '^\s*(PORT|GMAIL_CLIENT_ID)\s*=\s*(.*?)\s*$') {
+    } elseif ($_ -match '^\s*(PORT|GMAIL_CLIENT_ID|LLM_VAULT_KEY)\s*=\s*(.*?)\s*$') {
       $name = $Matches[1]
       $value = $Matches[2].Trim('"').Trim("'")
       [Environment]::SetEnvironmentVariable($name, $value, 'Process')

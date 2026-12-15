@@ -43,6 +43,8 @@ import {
   generateResumeDocx,
   generateResumePdf,
 } from "./resume-export.mjs";
+import { createSecretVault } from "./llm/vault.mjs";
+import { createModelRouter, modelProviders } from "./llm/router.mjs";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(ROOT, "data");
@@ -72,6 +74,29 @@ const MIME = {
 let scheduledKey = "";
 let discoveryInProgress = false;
 const applicationBusy = new Set();
+const secretVault = createSecretVault({ directory: DATA_DIR });
+let usageWriteQueue = Promise.resolve();
+const modelRouter = createModelRouter({
+  vault: secretVault,
+  onUsage: (record) => {
+    usageWriteQueue = usageWriteQueue.then(async () => {
+      const usagePath = path.join(DATA_DIR, "llm-usage.json");
+      let records = [];
+      try {
+        records = JSON.parse(await fs.readFile(usagePath, "utf8"));
+      } catch (error) {
+        if (error.code !== "ENOENT") throw error;
+      }
+      records.push(record);
+      await fs.writeFile(
+        usagePath,
+        JSON.stringify(records.slice(-500), null, 2),
+        { mode: 0o600 },
+      );
+    });
+    return usageWriteQueue;
+  },
+});
 function logEvent(level, event, details = {}) {
   process.stdout.write(
     `${JSON.stringify({ time: new Date().toISOString(), level, event, ...details })}\n`,
@@ -242,6 +267,134 @@ async function handleApi(req, res, url) {
       host: HOST,
       gmailConfigured: Boolean(GMAIL_CLIENT_ID),
     });
+  if (url.pathname === "/api/llm" && req.method === "GET") {
+    let routes = [];
+    try {
+      routes = JSON.parse(
+        await fs.readFile(path.join(DATA_DIR, "llm-routes.json"), "utf8"),
+      );
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+    let usage = [];
+    try {
+      usage = JSON.parse(
+        await fs.readFile(path.join(DATA_DIR, "llm-usage.json"), "utf8"),
+      );
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+    return send(res, 200, {
+      providers: modelProviders,
+      keys: await secretVault.list(),
+      routes,
+      usage,
+    });
+  }
+  if (url.pathname === "/api/llm/keys" && req.method === "POST") {
+    const input = await readJson(req, 10_000);
+    try {
+      return send(res, 201, { key: await secretVault.add(input) });
+    } catch (error) {
+      return send(res, 400, { error: error.message });
+    }
+  }
+  if (url.pathname.startsWith("/api/llm/keys/") && req.method === "DELETE") {
+    const id = decodeURIComponent(url.pathname.split("/").at(-1));
+    return send(res, 200, { removed: await secretVault.remove(id) });
+  }
+  if (url.pathname === "/api/llm/routes" && req.method === "PUT") {
+    const input = await readJson(req, 10_000);
+    if (
+      !Array.isArray(input.routes) ||
+      input.routes.length > 8 ||
+      input.routes.some(
+        (r) =>
+          !modelProviders.includes(r.provider) ||
+          typeof r.model !== "string" ||
+          r.model.length > 120 ||
+          (r.provider !== "ollama" && typeof r.keyId !== "string"),
+      )
+    )
+      return send(res, 400, {
+        error: "Choose valid provider routes with model names and saved keys.",
+      });
+    await fs.mkdir(DATA_DIR, { recursive: true });
+    await fs.writeFile(
+      path.join(DATA_DIR, "llm-routes.json"),
+      JSON.stringify(input.routes, null, 2),
+      { mode: 0o600 },
+    );
+    return send(res, 200, { routes: input.routes });
+  }
+  if (url.pathname === "/api/llm/test" && req.method === "POST") {
+    const input = await readJson(req, 10_000);
+    try {
+      const result = await modelRouter.call(input.route, {
+        prompt: "Reply with exactly: Northstar connected",
+        system: "Connection test. Do not include any other content.",
+        temperature: 0,
+      });
+      return send(res, 200, {
+        ok: true,
+        response: result.text.slice(0, 120),
+        usage: result.usage,
+      });
+    } catch (error) {
+      return send(res, 502, { ok: false, error: error.message });
+    }
+  }
+  if (url.pathname === "/api/llm/complete" && req.method === "POST") {
+    const input = await readJson(req, 100_000);
+    let routes = [];
+    try {
+      routes = JSON.parse(
+        await fs.readFile(path.join(DATA_DIR, "llm-routes.json"), "utf8"),
+      );
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+    if (!routes.length)
+      return send(res, 409, {
+        error: "Configure and test at least one model route first.",
+      });
+    if (typeof input.prompt !== "string" || input.prompt.length > 50_000)
+      return send(res, 400, {
+        error: "Prompt is required and must be under 50,000 characters.",
+      });
+    const errors = [];
+    for (const route of routes) {
+      try {
+        const result = input.json
+          ? await modelRouter.completeJson(route, {
+              prompt: input.prompt,
+              system: String(input.system || "").slice(0, 10_000),
+              validate:
+                typeof input.requiredKeys?.length === "number"
+                  ? (value) =>
+                      value &&
+                      typeof value === "object" &&
+                      input.requiredKeys.every((key) =>
+                        Object.hasOwn(value, key),
+                      )
+                  : undefined,
+            })
+          : await modelRouter.call(route, {
+              prompt: input.prompt,
+              system: String(input.system || "").slice(0, 10_000),
+            });
+        return send(res, 200, {
+          result: input.json ? result.value : result.text,
+          provider: route.provider,
+          model: route.model,
+          usage: result.usage,
+        });
+      } catch (error) {
+        errors.push(`${route.provider}: ${error.message}`);
+      }
+    }
+    return send(res, 502, { error: errors.join("; ").slice(0, 1000) });
+  }
   if (url.pathname === "/api/config" && req.method === "GET")
     return send(res, 200, {
       gmailConfigured: Boolean(GMAIL_CLIENT_ID),

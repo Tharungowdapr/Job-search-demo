@@ -110,6 +110,7 @@ const defaultSettings = {
 let state = loadState();
 let companyCatalog = null;
 let companyCatalogLoading = false;
+let modelKeyMetadata = [];
 let localServiceAvailable = false;
 let localSaveQueue = Promise.resolve();
 let gmailAccessToken = null;
@@ -1173,7 +1174,146 @@ function populateSettings() {
       ? `Last sync: ${new Date(state.lastSync).toLocaleString()}${(state.lastSyncErrors || []).length ? ` · ${(state.lastSyncErrors || []).length} source error(s)` : ""}`
       : "No source sync has run from this app yet.";
   updateProviderInfo();
+  loadModelSettings();
   loadCompanyCatalog();
+}
+
+async function loadModelSettings() {
+  try {
+    const response = await fetch("/api/llm", { cache: "no-store" });
+    const data = await response.json();
+    if (!response.ok)
+      throw new Error(data.error || "Model settings unavailable.");
+    modelKeyMetadata = data.keys || [];
+    const keyList = document.getElementById("provider-keys");
+    const select = document.getElementById("provider-key-select");
+    const usage = data.usage || [];
+    const usageSummary = usage.length
+      ? `<div class="provider-info">Recent model usage: ${usage.length} request(s), ${usage.reduce((sum, record) => sum + (record.inputTokens || 0) + (record.outputTokens || 0), 0).toLocaleString()} reported token(s); estimated cost unavailable.</div>`
+      : "";
+    if (keyList)
+      keyList.innerHTML =
+        usageSummary +
+        (modelKeyMetadata
+          .map(
+            (key) =>
+              `<div class="source-option"><span><strong>${escapeHtml(key.provider)} key ····${escapeHtml(key.last4)}</strong><small>${key.disabled ? "Disabled after provider rejected this key; remove it and add a replacement." : `Saved locally · ${escapeHtml(new Date(key.createdAt).toLocaleDateString())}`}</small></span><button class="text-button danger-text" type="button" data-delete-model-key="${escapeHtml(key.id)}">Remove</button></div>`,
+          )
+          .join("") || "<p>No hosted provider keys saved.</p>");
+    if (select)
+      select.innerHTML =
+        '<option value="">Use selected provider (Ollama or its saved key)</option>' +
+        modelKeyMetadata
+          .filter((key) => !key.disabled)
+          .map(
+            (key) =>
+              `<option value="${escapeHtml(key.id)}">${escapeHtml(key.provider)} ····${escapeHtml(key.last4)}</option>`,
+          )
+          .join("");
+    keyList?.querySelectorAll("[data-delete-model-key]").forEach((button) =>
+      button.addEventListener("click", async () => {
+        await fetch(
+          `/api/llm/keys/${encodeURIComponent(button.dataset.deleteModelKey)}`,
+          { method: "DELETE" },
+        );
+        loadModelSettings();
+      }),
+    );
+  } catch (error) {
+    const info = document.getElementById("provider-info");
+    if (info)
+      info.textContent = `Local model service unavailable: ${error.message}`;
+  }
+}
+
+async function saveModelKey() {
+  const provider = document.getElementById("model-provider").value;
+  const secret = document.getElementById("api-key").value;
+  if (!secret) return showToast("Paste a provider key first");
+  const response = await fetch("/api/llm/keys", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ provider, secret }),
+  });
+  const result = await response.json();
+  document.getElementById("api-key").value = "";
+  if (!response.ok)
+    return showToast(result.error || "Could not save provider key");
+  await loadModelSettings();
+  showToast(`${provider} key saved encrypted (····${result.key.last4})`);
+}
+
+async function saveModelRoute() {
+  const provider = document.getElementById("model-provider").value;
+  const model = document.getElementById("model-name").value.trim();
+  const selectedKeyId = document.getElementById("provider-key-select").value;
+  const keyId =
+    modelKeyMetadata.find((key) => key.provider === provider)?.id ||
+    (modelKeyMetadata.find((key) => key.id === selectedKeyId)?.provider ===
+    provider
+      ? selectedKeyId
+      : "");
+  if (!model) return showToast("Enter a model name");
+  if (provider !== "ollama" && provider !== "none" && !keyId)
+    return showToast(`Save a ${provider} key first`);
+  let routes = [];
+  try {
+    routes = (await (await fetch("/api/llm")).json()).routes || [];
+  } catch {}
+  routes = routes.filter((route) => route.provider !== provider);
+  if (provider !== "none") routes.unshift({ provider, model, keyId });
+  const fallbackKeyId = document.getElementById("provider-key-select").value;
+  const fallback = modelKeyMetadata.find((key) => key.id === fallbackKeyId);
+  const defaults = {
+    groq: "llama-3.1-8b-instant",
+    openai: "gpt-4o-mini",
+    anthropic: "claude-3-5-haiku-latest",
+    gemini: "gemini-2.0-flash",
+    openrouter: "openai/gpt-4o-mini",
+    mistral: "mistral-small-latest",
+    cerebras: "llama3.1-8b",
+  };
+  if (fallback && fallback.provider !== provider)
+    routes.push({
+      provider: fallback.provider,
+      model: defaults[fallback.provider] || "",
+      keyId: fallback.id,
+    });
+  routes = routes.filter((route) => route.model);
+  const response = await fetch("/api/llm/routes", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ routes }),
+  });
+  const result = await response.json();
+  if (!response.ok)
+    return showToast(result.error || "Could not save model route");
+  state.settings.provider = provider;
+  state.settings.model = model;
+  persist();
+}
+
+async function testModelConnection() {
+  const provider = document.getElementById("model-provider").value;
+  const model = document.getElementById("model-name").value.trim();
+  const selectedKeyId = document.getElementById("provider-key-select").value;
+  const keyId =
+    modelKeyMetadata.find((key) => key.provider === provider)?.id ||
+    (modelKeyMetadata.find((key) => key.id === selectedKeyId)?.provider ===
+    provider
+      ? selectedKeyId
+      : "");
+  const status = document.getElementById("provider-info");
+  status.textContent = "Testing model connection…";
+  const response = await fetch("/api/llm/test", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ route: { provider, model, keyId } }),
+  });
+  const result = await response.json();
+  status.textContent = result.ok
+    ? `Connected: ${result.response}`
+    : `Connection failed: ${result.error}`;
 }
 
 async function loadCompanyCatalog() {
@@ -1297,14 +1437,14 @@ function readSettingsForm() {
 }
 function updateProviderInfo() {
   const value = document.getElementById("model-provider")?.value || "ollama";
-  document.getElementById("provider-info").textContent = {
-    ollama:
-      "Local model preference only. The preview does not connect to Ollama yet.",
-    groq: "Provider preference only. A secure local backend is required before connecting Groq.",
-    openai:
-      "Provider preference only. A secure local backend is required before connecting OpenAI.",
-    none: "AI drafting is disabled until you choose a provider.",
-  }[value];
+  const info = document.getElementById("provider-info");
+  if (info)
+    info.textContent =
+      value === "ollama"
+        ? "Local model runs at 127.0.0.1:11434; start Ollama before testing."
+        : value === "none"
+          ? "AI model routing is disabled."
+          : `Save a ${value} API key, enter its model name, then test the connection.`;
 }
 function updatePhoto() {
   const photo = state.profile.photo,
@@ -2894,6 +3034,7 @@ function wireEvents() {
   document.getElementById("save-settings").addEventListener("click", () => {
     readSettingsForm();
     persist();
+    saveModelRoute();
     configureGmailAutoSync();
     showToast("Settings saved on this device");
   });
@@ -2927,6 +3068,12 @@ function wireEvents() {
   document
     .getElementById("model-provider")
     .addEventListener("change", updateProviderInfo);
+  document
+    .getElementById("save-provider-key")
+    .addEventListener("click", saveModelKey);
+  document
+    .getElementById("test-provider")
+    .addEventListener("click", testModelConnection);
   document.querySelectorAll("[data-app-filter]").forEach((x) =>
     x.addEventListener("click", () => {
       appFilter = x.dataset.appFilter;
