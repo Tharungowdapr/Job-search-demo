@@ -5,7 +5,7 @@ Added local setup template, Node 22 requirement, lint/test tooling, regression t
 Validation: `npm test` passed (5 tests), `npm run lint` passed, `npm audit` found 0 vulnerabilities, and `git diff --check` passed.
 
 Phase 1 — Profile and resume engine (in progress)
-Added a versioned structured profile schema with validation for identity, education, skills, evidence bullets, preferences, and fact sources.
-Added validated local profile read/write/history endpoints and deterministic SDE/ML bullet selection by existing fact IDs.
-Profile edits now replace stale resume provenance with user confirmation; parser uploads still require explicit fact selection.
-Remaining: structured editor and version restore UI, template preview/rendering, PDF/DOCX export, and complete fact mapping from current profile fields.
+Added a versioned structured profile schema, validated local profile/read/history endpoints, and direct-user provenance for profile edits.
+Added an editor for grouped skills/projects/experience plus deterministic SDE/ML previews that select existing evidence IDs only.
+The preview can be printed or saved as PDF through the browser; resume extraction still requires explicit fact selection.
+Remaining: nested field editing, profile history restore UI, DOCX export/artifact caching, and broader unit/E2E coverage.

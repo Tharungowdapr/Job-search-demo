@@ -257,5 +257,12 @@ export function selectResumeBullets(profile, variant, jobKeywords = []) {
       });
     }
   }
-  return result.sort((a, b) => b.relevance - a.relevance);
+  const sectionOrder = new Map(
+    template.sections.map((section, index) => [section, index]),
+  );
+  return result.sort(
+    (a, b) =>
+      sectionOrder.get(a.section) - sectionOrder.get(b.section) ||
+      b.relevance - a.relevance,
+  );
 }

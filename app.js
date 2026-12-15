@@ -1,4 +1,4 @@
-import { markProfileFieldEdited } from './profile.mjs';
+import { emptyStructuredProfile, markProfileFieldEdited, selectResumeBullets } from './profile.mjs';
 
 const STORAGE_KEY = 'northstar-job-workspace-v1';
 
@@ -98,6 +98,137 @@ function readProfileForm() {
   keys.forEach(k => { const el = document.getElementById(`profile-${k}`); if (el) { const value = el.value.trim(); if (value !== state.profile[k]) state.profile = markProfileFieldEdited(state.profile, k, value); else state.profile[k] = value; } });
   state.profile.remoteIndia = document.getElementById('profile-remote-india').checked;
   state.profile.relocation = document.getElementById('profile-relocation').checked;
+}
+function getStructuredProfile() {
+  state.structuredProfile ||= emptyStructuredProfile();
+  return state.structuredProfile;
+}
+function syncLegacyProfileFacts() {
+  const profile = getStructuredProfile();
+  const legacy = state.profile;
+  profile.identity = { ...profile.identity, fullName:legacy.fullname, email:legacy.email, phone:legacy.phone, city:legacy.city, country:legacy.country };
+  profile.links = { github:legacy.github, linkedin:legacy.linkedin, portfolio:legacy.portfolio };
+  if (legacy.degree || legacy.college) {
+    const education = { id:'legacy-education', degree:legacy.degree, institution:legacy.college, university:'', graduationYear:legacy.grad, score:legacy.cgpa };
+    profile.education = [education, ...profile.education.filter(item=>item.id !== 'legacy-education')];
+  } else profile.education = profile.education.filter(item=>item.id !== 'legacy-education');
+  const legacySkills = legacy.skills.split(',').map(value=>value.trim()).filter(Boolean).map((name,index)=>({ id:`legacy-skill-${index+1}`, name, group:'Unspecified', proficiency:'unspecified' }));
+  profile.skills = [...profile.skills.filter(item=>!item.id?.startsWith('legacy-skill-')), ...legacySkills];
+  profile.preferences.roleFamilies = legacy.roles.split(',').map(value=>value.trim()).filter(Boolean);
+  profile.preferences.remoteFromIndia = legacy.remoteIndia;
+  profile.preferences.relocation = legacy.relocation;
+  profile.preferences.batchYear = legacy.grad;
+  for (const [legacyKey, structuredKey] of [['fullname','identity.fullName'],['email','identity.email'],['phone','identity.phone'],['city','identity.city'],['country','identity.country'],['github','links.github'],['linkedin','links.linkedin'],['portfolio','links.portfolio'],['degree','education.degree'],['college','education.institution'],['grad','education.graduationYear'],['cgpa','education.score']]) {
+    delete profile.factSources[structuredKey];
+    const source = legacy.factProvenance?.[legacyKey];
+    if (source) profile.factSources[structuredKey] = { type:source.sourceType === 'resume' ? 'resume' : source.sourceType === 'url' ? 'source_url' : 'user', confirmedAt:source.confirmedAt, reference:source.resumeName || source.sourceExcerpt || '' };
+  }
+  return profile;
+}
+function ensureStructuredProfilePanel() {
+  const page = document.getElementById('page-profile');
+  if (!page || document.getElementById('structured-profile-panel')) return;
+  const panel = document.createElement('section');
+  panel.id = 'structured-profile-panel';
+  panel.className = 'panel form-panel structured-profile-panel';
+  panel.innerHTML = `<div class="form-section-heading"><div class="section-symbol">✦</div><div><h2>Evidence library</h2><p>Save only facts you can support. Resume previews select existing facts and never rewrite them.</p></div></div><div class="button-row structured-actions"><button class="button button-outline" data-add-profile-fact="skill">Add skill</button><button class="button button-outline" data-add-profile-fact="project">Add project</button><button class="button button-outline" data-add-profile-fact="experience">Add experience</button><label>Resume emphasis<select id="resume-variant"><option value="sde">Software / DevOps</option><option value="ml">AI / ML</option></select></label><button class="button button-secondary" id="preview-resume">Preview</button><button class="button button-primary" id="save-structured-profile">Save evidence</button></div><div id="structured-profile-list"></div><div id="structured-resume-preview" class="structured-resume-preview" hidden aria-live="polite"></div>`;
+  page.insertBefore(panel, page.querySelector('.settings-layout'));
+  panel.addEventListener('click', event => {
+    const addButton = event.target.closest('[data-add-profile-fact]');
+    if (addButton) addStructuredFact(addButton.dataset.addProfileFact);
+    const removeButton = event.target.closest('[data-remove-profile-fact]');
+    if (removeButton) removeStructuredFact(removeButton.dataset.removeProfileFact, removeButton.dataset.id);
+    if (event.target.closest('#save-structured-profile')) saveStructuredProfile();
+    if (event.target.closest('#preview-resume')) renderStructuredResumePreview();
+  });
+  renderStructuredProfileEditor();
+}
+function addStructuredFact(kind) {
+  const profile = syncLegacyProfileFacts();
+  const id = crypto.randomUUID();
+  const confirmedAt = new Date().toISOString();
+  if (kind === 'skill') {
+    const name = prompt('Skill name (use a skill you can discuss):')?.trim();
+    if (!name) return;
+    const group = prompt('Skill group (for example, programming, cloud, or ML):')?.trim() || 'Unspecified';
+    const levels = ['beginner','intermediate','advanced','expert','unspecified'];
+    const answer = prompt(`Proficiency: ${levels.join(', ')}`, 'unspecified')?.trim().toLowerCase() || 'unspecified';
+    if (!levels.includes(answer)) return showToast(`Choose one: ${levels.join(', ')}`);
+    profile.skills.push({ id, name, group, proficiency:answer });
+  } else {
+    const name = prompt(kind === 'project' ? 'Project name:' : 'Role or internship title:')?.trim();
+    if (!name) return;
+    const summary = prompt('One-line description using only your confirmed facts:')?.trim();
+    if (!summary) return;
+    const organization = kind === 'experience' ? prompt('Employer or lab name (leave blank if not provided):')?.trim() || '' : '';
+    const tags = (prompt('Search tags, separated by commas (optional):') || '').split(',').map(value=>value.trim()).filter(Boolean);
+    const bulletText = prompt('Evidence bullets, one per line. Leave blank if you have none:') || '';
+    const bullets = bulletText.split(/\r?\n/).map(value=>value.trim()).filter(Boolean).map((text,index)=>({ id:`${id}-bullet-${index+1}`, text, tags:[...tags] }));
+    const item = { id, name, oneLiner:summary, tags, bullets };
+    if (kind === 'experience') item.organization = organization;
+    profile[kind === 'project' ? 'projects' : 'experience'].push(item);
+  }
+  profile.factSources[id] = { type:'user', confirmedAt };
+  renderStructuredProfileEditor();
+  saveStructuredProfile();
+}
+function removeStructuredFact(section, id) {
+  if (!confirm('Remove this item from your profile?')) return;
+  const profile = syncLegacyProfileFacts();
+  profile[section] = profile[section].filter(item=>item.id !== id);
+  delete profile.factSources[id];
+  renderStructuredProfileEditor();
+  saveStructuredProfile();
+}
+function renderStructuredProfileEditor() {
+  const list = document.getElementById('structured-profile-list');
+  if (!list) return;
+  const profile = syncLegacyProfileFacts();
+  const renderRows = (section, items) => `<div class="structured-fact-section"><h3>${section === 'projects' ? 'Projects' : section === 'experience' ? 'Experience' : 'Skills'}</h3>${items.length ? items.map(item=>`<article class="structured-fact-row"><div><strong>${escapeHtml(item.name || item.organization)}</strong><span>${escapeHtml(item.oneLiner || `${item.group || ''} · ${item.proficiency || ''}`)}</span>${item.bullets?.length ? `<small>${item.bullets.length} evidence bullet(s)</small>` : ''}</div><button class="text-button danger-text" data-remove-profile-fact="${section}" data-id="${escapeHtml(item.id)}" aria-label="Remove ${escapeHtml(item.name || item.organization)}">Remove</button></article>`).join('') : '<p class="empty-inline">No confirmed entries yet.</p>'}</div>`;
+  list.innerHTML = `${renderRows('skills', profile.skills)}${renderRows('projects', profile.projects)}${renderRows('experience', profile.experience)}`;
+}
+async function saveStructuredProfile() {
+  const profile = syncLegacyProfileFacts();
+  profile.updatedAt = new Date().toISOString();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  if (!localServiceAvailable) { showToast('Saved in this browser. Start the local server to save profile history.'); return; }
+  try {
+    await localSaveQueue;
+    const response = await fetch('/api/profile', { method:'PUT', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ profile }) });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Could not save structured profile.');
+    state.structuredProfile = result.profile;
+    state.profileRevision = result.revision;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    renderStructuredProfileEditor();
+    showToast('Evidence profile saved');
+  } catch (error) { showToast(error.message); }
+}
+function renderStructuredResumePreview() {
+  const profile = syncLegacyProfileFacts();
+  const variant = document.getElementById('resume-variant').value;
+  const selected = selectResumeBullets(profile, variant);
+  const sections = [];
+  for (const section of ['experience','projects','skills','education','achievements']) {
+    const entries = selected.filter(item=>item.section === section);
+    if (!entries.length) continue;
+    const content = section === 'skills'
+      ? profile.skills.map(item=>`${escapeHtml(item.name)}${item.group ? ` · ${escapeHtml(item.group)}` : ''}`).join(' | ')
+      : section === 'education'
+        ? profile.education.map(item=>`<p>${escapeHtml(item.degree)} · ${escapeHtml(item.institution)} ${escapeHtml(item.graduationYear)}</p>`).join('')
+        : entries.map(selection=>{
+          const item = profile[section].find(entry=>entry.id === selection.entryId);
+          if (!item) return '';
+          const bullets = item.bullets.filter(bullet=>selection.bulletIds.includes(bullet.id));
+          return `<article><h4>${escapeHtml(item.name || item.organization)}</h4><p>${escapeHtml(item.oneLiner || item.title || '')}</p><ul>${bullets.map(bullet=>`<li>${escapeHtml(bullet.text)}</li>`).join('')}</ul></article>`;
+        }).join('');
+    sections.push(`<section><h3>${escapeHtml(section[0].toUpperCase()+section.slice(1))}</h3>${content}</section>`);
+  }
+  const output = document.getElementById('structured-resume-preview');
+  output.innerHTML = `<div class="resume-preview-heading"><div><span>${variant === 'sde' ? 'SOFTWARE / DEVOPS' : 'AI / ML'} · FACT-ONLY PREVIEW</span><h2>${escapeHtml(profile.identity.fullName || 'Candidate name')}</h2><p>${escapeHtml([profile.identity.email, profile.identity.phone, profile.identity.city, profile.identity.country].filter(Boolean).join(' · '))}</p></div><div><button class="button button-secondary" id="print-resume-preview">Print / Save PDF</button><button class="text-button" id="close-resume-preview">Close</button></div></div>${sections.join('') || '<p>Add evidence bullets to preview a resume.</p>'}`;
+  output.hidden = false;
+  output.querySelector('#close-resume-preview').addEventListener('click',()=>{output.hidden=true;});
+  output.querySelector('#print-resume-preview').addEventListener('click',()=>{document.body.classList.add('resume-print');window.addEventListener('afterprint',()=>document.body.classList.remove('resume-print'),{once:true});window.print();});
 }
 function populateSettings() {
   const s = state.settings;
@@ -424,9 +555,12 @@ async function connectLocalService() {
     localServiceAvailable = true;
     const response = await fetch('/api/data'); const payload = await response.json();
     if (payload.data?.profile && Array.isArray(payload.data.jobs) && payload.data.settings) state = { ...payload.data, profile:{...defaultProfile,...payload.data.profile}, settings:{...defaultSettings,...payload.data.settings}, resumes:Array.isArray(payload.data.resumes)?payload.data.resumes:[], applications:Array.isArray(payload.data.applications)?payload.data.applications:[] };
-    else await fetch('/api/data', { method:'PUT', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(state) });
+    else {
+      const saved = await fetch('/api/data', { method:'PUT', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(state) }).then(r=>r.json());
+      if (saved.structuredProfile) state.structuredProfile = saved.structuredProfile;
+    }
     const resumeResponse=await fetch('/api/resumes').then(r=>r.json()); if(Array.isArray(resumeResponse.resumes)) state.resumes=resumeResponse.resumes.map(r=>({...r,name:r.name||r.originalName,uploadedAt:r.uploadedAt||r.addedAt}));
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); populateProfile(); populateSettings(); renderAll();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); populateProfile(); populateSettings(); renderAll(); renderStructuredProfileEditor();
   } catch { localServiceAvailable = false; }
 }
 async function syncPublicBoards() {
@@ -595,7 +729,7 @@ function wireEvents() {
   document.getElementById('bulk-prepare').addEventListener('click',()=>bulkSet('review'));
   document.getElementById('bulk-clear').addEventListener('click',()=>{document.querySelectorAll('.job-select').forEach(x=>x.checked=false);updateBulkBar();});
   function bulkSet(status) { const ids=[...document.querySelectorAll('.job-select:checked')].map(x=>x.value); ids.forEach(id=>setJobStatus(id,status,'Bulk update')); addActivity(`${ids.length} roles moved to ${statusLabel(status)}`); persist(); showToast(`${ids.length} roles updated`); }
-  document.getElementById('save-profile').addEventListener('click',()=>{readProfileForm();addActivity('Updated profile details');persist();showToast('Profile saved on this device');});
+  document.getElementById('save-profile').addEventListener('click',()=>{readProfileForm();addActivity('Updated profile details');persist();saveStructuredProfile();showToast('Profile saved on this device');});
   document.getElementById('profile-photo').addEventListener('change',e=>handlePhoto(e.target.files[0]));
   document.getElementById('resume-upload').addEventListener('change',e=>{uploadResume(e.target.files[0]);e.target.value='';});
   document.getElementById('resume-select').addEventListener('change',e=>{const r=(state.resumes||[]).find(x=>x.id===e.target.value);state.profile.activeResumeId=r?.id||'';state.profile.resume=r?.name||'';const field=document.getElementById('profile-resume');if(field)field.value=state.profile.resume;persist();showToast(r?`Selected ${r.name}`:'No resume selected');});
@@ -616,4 +750,4 @@ function wireEvents() {
   document.getElementById('download-backup').addEventListener('click',()=>downloadFile('northstar-backup.json',JSON.stringify(state,null,2),'application/json'));
   document.getElementById('clear-data').addEventListener('click',()=>{if(confirm('Clear all jobs, profile edits, and settings stored by this preview on this browser?')){localStorage.removeItem(STORAGE_KEY);state=loadState();populateProfile();populateSettings();persist();showToast('Workspace data cleared');}});
 }
-wireEvents(); populateProfile(); populateSettings(); renderAll(); connectLocalService();
+wireEvents(); ensureStructuredProfilePanel(); populateProfile(); populateSettings(); renderAll(); connectLocalService();
