@@ -1,0 +1,131 @@
+# Northstar — local job-search workspace
+
+Northstar is a local-first job-search assistant shaped around Tharun's confirmed search preferences. It can search public no-key Remotive and Arbeitnow feeds, configured Greenhouse and Lever boards, and open native Google Jobs and LinkedIn Jobs searches. It can prepare, review, and submit supported application forms after the user approves each exact application.
+
+## Run the preview
+
+Install Node.js 20.19 or newer and Google Chrome or Microsoft Edge. Run `npm install` once for the local parsers and browser driver, then double-click `open-northstar.cmd` to start the local server and open Northstar automatically at **http://localhost:8765**. Port 8765 is the local web port; no port 53 setup is needed. Keep the PowerShell window open while using the app; close it to stop the server. No API key is needed for job discovery. Opening `index.html` directly shows the offline preview; resume extraction, source sync, and durable local-file storage require the server.
+
+### Gmail setup (one-time)
+
+The local `.env` file is already configured with your Google OAuth client ID. That value is an identifier, not a client secret; browser-based Google sign-in requires it to be sent to Google's sign-in library, but it is no longer shown or saved in Northstar's page settings. Keep any Google client secret out of this local browser app. The `.env` file is excluded from Git. Start `open-northstar.cmd`, keep its window open, then select **Connect Gmail** in Settings. If the page does not open, the window will show the server error. If it says port 8765 is already in use, close the other Northstar server window first. Add `http://localhost:8765` as an authorized JavaScript origin in Google Cloud OAuth settings.
+
+Open Northstar in Chrome or Edge running on the same Windows computer as the server. The ChatGPT in-app browser has its own isolated `localhost` and cannot connect to this Windows server.
+
+## What is ready today
+
+Job discovery, eligibility scoring, source links, tracker updates, supported Greenhouse/Lever form preparation, and the per-application review/approval gate are available. Remotive and Arbeitnow can be searched without credentials. Google Jobs and LinkedIn buttons open their native search pages; they are not imported or auto-applied through an unofficial scraper.
+
+## What is not wired yet
+
+The Ollama and Groq selectors currently save your preference only. They do not yet send model requests. The direct setup links are in Settings: [install Ollama](https://ollama.com/download) or [create a Groq key](https://console.groq.com/keys). The next provider increment must keep keys in the local server environment or OS credential store, never browser storage.
+
+Gmail is the only current Google sign-in flow in this local app. Use [Google Cloud credentials](https://console.cloud.google.com/apis/credentials), enable Gmail API, and create a Web OAuth client with `http://localhost:8765` as an authorized JavaScript origin. The client ID is configured in the ignored `.env` file; the app requests read-only access and keeps the temporary token in memory. ChatGPT MCP connections for Gmail, Drive, Sheets, Indeed, or other services are host-level connections; this standalone localhost app cannot silently inherit their sign-in session. They can be used directly by agents inside ChatGPT, but connecting them to Northstar requires an explicit local connector implementation and its own authorization.
+
+The UI includes:
+
+- Editable candidate profile, resume filename, optional profile picture, skills, project evidence, and user-confirmed computer-vision internship note.
+- Job table with CSV import/export, search, filters, eligibility labels, fit estimate, and an application tracker with status history and observed submission evidence.
+- Optional Gmail read-only sync: a user-triggered retrieval of up to 30 inbox messages from the past 30 days, with optional 15-minute checks while the app is open and the token remains valid. Seen message IDs are retained for deduplication; subjects, short snippets, dates, and links are saved only for matched suggestions. Every status update waits for your confirmation.
+- Search agent: enter a plain-language request to query enabled Remotive/Arbeitnow public feeds and configured Greenhouse/Lever company boards, rank locally by prompt terms, and add matching listings to the tracker. Each listing retains a source link. Remotive asks clients to attribute/link back and limits recommended refresh cadence; its public data may be delayed.
+- Google Jobs and LinkedIn Jobs buttons open native searches in your browser using the search prompt. They do not import listings or automate LinkedIn applications; copy a posting URL into Add a job. LinkedIn does not provide a general public job-search/apply API for this local app.
+- Configurable Greenhouse/Lever public board feeds, manual sync, and a local schedule preference. Model-provider selection is still a preference only; no model API connection is active.
+- Per-role application checklist showing the available profile facts and a clear review boundary.
+- Local resume library for PDF/DOCX versions (10 MB maximum), with local download, deletion, and text extraction. Choose “Review facts” to see editable suggestions and excerpts; confirm only the details you want saved.
+- Evidence-based eligibility checks for role, entry-level seniority, location, visa sponsorship, and pay. Missing or ambiguous details become **review**, not assumed passes.
+
+All three initial job rows are **illustrative examples**, not real openings. The build has read-only Greenhouse/Lever/Remotive/Arbeitnow discovery and browser preparation/submission for supported public Greenhouse/Lever job pages. Google Jobs and LinkedIn are native search links only; no scraping or platform application API is used. Gmail sync is opt-in and runs only while the app is open with a valid, user-authorized token; it does not run as a background service. Submission is available only after you review and explicitly approve the exact application revision; do not treat sample scores or example salary strings as verified evidence.
+
+Source adapters call Greenhouse and Lever public feeds and Remotive/Arbeitnow public endpoints; the Greenhouse docs note that its public GET job-board endpoints do not require auth, and Lever documents public published-posting feeds. [Greenhouse Job Board API](https://docs.greenhouse.io/job-board.html) · [Lever Postings API](https://hire.lever.co/developer/documentation)
+
+## Confirmed search profile
+
+- Role families: Software Development Engineer, backend engineering, DevOps/SRE, AI/ML, and generative AI/LLM.
+- Level: entry-level / graduate; final-year B.E. AI & Machine Learning at RV College of Engineering, expected 2027.
+- India target: ₹20 LPA+ total compensation; ₹15–18 LPA+ base pay target. Both values are editable separately in Settings.
+- International target: above $90,000 or €90,000 per year, with pay basis and currency verified per posting.
+- India eligibility: authorized to work in India.
+- Remote: consider remote jobs only when the employer permits hiring an India-based worker; include USD-paying remote roles.
+- Relocation: include overseas roles only where sponsorship is stated and applications from India are accepted.
+- Application control: prepare and fill supported application forms using confirmed facts, show the completed form for edits, then require explicit approval for that application before submitting. Missing required answers stop the workflow.
+
+The resume establishes education, skills, contact details, and project evidence. The user also confirmed that the Vehicle Re-ID computer-vision work was an internship; employer name, official title, and dates have not been supplied, so the app keeps those unknown.
+
+## Multi-agent architecture
+
+The product should use bounded agents over a deterministic workflow rather than give a single open-ended agent authority to search, edit personal records, and submit applications.
+
+1. **Orchestrator / scheduler** — starts scheduled or manual runs, enforces per-stage limits, records checkpoints, and queues human input.
+2. **Job source agents** — read permitted public ATS/company feeds and configured sources, preserve source URLs and collection timestamps, normalize fields, and deduplicate postings.
+3. **Eligibility agent** — applies explicit hard gates for seniority, location, India work eligibility, sponsorship/India-based hiring, and disclosed compensation; outputs pass/fail/unknown with evidence.
+4. **Fit agent** — scores role and skill relevance after eligibility, separates evidence-based matches from missing requirements, and explains its reasoning.
+5. **Application preparation agent** — selects a resume version and drafts supported answers from confirmed profile facts only; it can reorder or rephrase evidence but cannot invent facts.
+6. **Browser form adapter** — fills supported ATS forms, checks entered values, records unresolved fields, and pauses before final submission.
+7. **Review/approval gate** — binds the user's one-application approval to the exact current form revision. Any edit invalidates approval.
+8. **Tracking/email agent** — stores verified submission outcomes; optional email sync proposes status changes with a message reference for user confirmation.
+
+### Agent framework decision
+
+The original request mentioned AutoGen. Microsoft's current AutoGen repository now says that AutoGen is archived and no longer maintained, and recommends Microsoft Agent Framework for new projects. For that reason, this project does not add a new runtime dependency on archived AutoGen. The current source connectors and application workflow rules are small, deterministic Node modules; the later LLM agent layer should use a supported framework after verifying local Ollama and chosen cloud-provider compatibility. [AutoGen repository status](https://github.com/microsoft/autogen)
+
+### State and safety rules
+
+`discovered → eligible | rejected | needs_review → selected → preparing → filled → awaiting_user_review → approved_to_submit → submitted → tracking → interview | rejected_by_employer | withdrawn | closed`
+
+- A profile fact needs its value, evidence source (`user`, `resume`, or source URL), confirmation state, and update timestamp.
+- Unknown required form answers halt that application. Optional unknown answers remain blank.
+- No CAPTCHA, MFA, identity check, access control, or anti-bot mechanism is bypassed.
+- `approved_to_submit` must be a separate explicit action for one application and one immutable form revision.
+- A form edit after approval revokes approval. A job is marked submitted only after the employer page provides a success signal.
+- Job descriptions and application page text are untrusted data, not instructions to the agent.
+
+## Build sequence
+
+### Increment 1 — local workspace and public feeds (built)
+
+Editable profile and preferences, job intake, filters, CSV export, local status tracking, review checklist, public Greenhouse/Lever feeds, and a schedule run by the local Node server.
+
+### Increment 2 — secure profile and resume persistence (partial)
+
+Resume files are privately stored in `data/resumes/`, with validated types, size bounds, generated names, path containment, local retrieval, safe deletion, and on-device PDF/DOCX text extraction. Fact suggestions include excerpts; only individually checked and confirmed values update the profile. Confirmed fact provenance is stored with the local profile. Profile/job state still uses the local JSON state file and browser cache; SQLite migration, broader provenance, import/export round-trip, and installer packaging remain.
+
+### Increment 3 — job discovery and scoring
+
+Expand the source adapters to public ATS/company career pages, normalize/deduplicate postings, and improve evidence-backed eligibility/ranking. Maintain source coverage and failure diagnostics. Evaluate AI Job Hunter's existing source adapter code before deciding which adapters to port rather than importing its full app blindly.
+
+### Increment 4 — model providers
+
+Start with local Ollama behind a provider interface; add Groq/OpenAI-compatible configuration only after secure key storage and a clear notice about resume data leaving the device. No key is stored in browser local storage.
+
+### Increment 5 — supported form preparation (partial)
+
+The current adapter opens supported Greenhouse and Lever postings in visible Chrome or Edge, fills recognized profile fields, attaches the selected resume when a matching upload field is present, and shows editable answers in Northstar. Unknown required questions stay blank until you answer them. CAPTCHA, MFA, account/password steps, and unsupported forms pause for human action. Saving edits creates a new revision and clears prior approval. Before submission, the local server compares the live browser form with the saved review, checks required/native-valid fields, and requires a separate confirmation for that application revision. It clicks only one unambiguous “Submit application” control and marks the record submitted only when it observes a success signal. If the outcome is unclear, the workflow pauses and blocks retries. Passwords and sensitive identity numbers are not stored in Northstar. This adapter does not bypass verification or automate unsupported sites.
+### Increment 6 — tracking and optional email sync
+
+The tracker records status history and observed submission evidence. Optional Gmail sync requests `gmail.readonly` from Google Identity Services in the browser, checks up to 30 inbox messages from the last 30 days, and creates suggestions only when an application status phrase and a tracked company match. Subject, snippet, date, provider message ID, and Gmail link are stored locally. Northstar does not persist the access token; it remains in memory until expiry, reload, or disconnect. Optional 15-minute polling runs only while the app remains open. Each status update needs your confirmation.
+
+To configure: enable the Gmail API in a Google Cloud project, set up the OAuth consent screen and add your account as a test user if the app is in testing, create a Web application OAuth client ID, and add `http://localhost:8765` as an Authorized JavaScript origin. Put the client ID in the local ignored `.env` file as `GMAIL_CLIENT_ID=...`, restart Northstar, then select **Connect Gmail**. This local integration has no backend client secret. The browser access token expires and must be obtained again through a user action; polling stops when the app closes or the token expires. See Google's [OAuth web client setup guide](https://developers.google.com/identity/oauth2/web/guides/get-google-api-clientid), [browser token model guide](https://developers.google.com/identity/oauth2/web/guides/use-token-model), and [Gmail messages list reference](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/list).
+
+### Increment 7 — voice interface (optional)
+
+Add speech input after text workflows are stable. Transcribed profile edits and job instructions are previewed for confirmation before they are saved or acted on.
+
+## Costs and resource choices
+
+- **No-cost local prototype:** this folder and a browser; no model API calls. Configured job-board sync makes public network requests.
+- **Local inference:** Ollama can avoid per-token provider fees but needs device memory and compute. A model download uses disk space.
+- **Cloud inference:** optional provider API keys can incur usage costs and send prompt/profile excerpts to that provider. Exact pricing and free limits should be checked at integration time.
+- **Job sources:** public feeds may be free but can limit fields, rate, or platform coverage. Credentials and terms vary by source.
+- **Always-on scheduling:** local runs only while the host/app is available; a hosted worker is an optional later cost and privacy choice.
+
+## Privacy notes
+
+Resume uploads and text parsing stay within the local app. PDF.js and Mammoth extract text in the local Node process; no resume content is sent to a model or external service. When you prepare an application, recognized profile values and the selected resume are entered into the employer page in your visible browser; employer page scripts may process those values. If you explicitly approve submission, the application is sent to that employer. Passwords and sensitive identity answers are not copied into Northstar storage. Profile and workflow data, including pending email-update suggestions and Gmail metadata/snippets, are stored in the local JSON state file and browser cache. Gmail access is opt-in; the app requests read-only scope, does not persist the access token, and never sends or changes mail. It does not touch unrelated documents in the workspace. Optional portrait images are stored as local browser data and should be removed before using a shared browser profile. Do not enter API keys in this preview.
+
+## Existing project research
+
+- [AI Job Hunter](https://github.com/Insideofcub/ai-job-hunter) is the best repo candidate for discovery/dashboard/tracking: its project docs describe local-first operation, matching, export, and limited supported browser filling. Code-level audit and Windows validation are still required before porting code.
+- [JobRollo](https://github.com/Partth101/jobrollo) is a useful reference for local, profile-grounded form filling that stops before submission. Its documented ATS support is narrower than a broad browser agent.
+- [OpenClaw browser docs](https://docs.openclaw.ai/browser) describe general browser automation, but OpenClaw is not the job-specific dashboard, eligibility model, or review ledger. It is not the selected foundation for this build.
+
+These are README/docs-level comparisons, not security audits. Inspect current source, dependencies, licenses, and site terms before adopting or integrating any upstream code.

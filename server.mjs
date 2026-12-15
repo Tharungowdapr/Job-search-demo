@@ -1,0 +1,359 @@
+import http from 'node:http';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { discoverJobs, searchPublicJobs } from './sources.mjs';
+import { evaluateEligibility } from './eligibility.mjs';
+import { saveResume, listResumes, deleteResume, readResume, RESUME_LIMITS } from './resume-store.mjs';
+import { extractResumeFacts } from './resume-parser.mjs';
+import { prepareApplicationForm, refreshApplicationForm, updateApplicationForm, submitApplicationForm, hasApplicationSession, closeApplicationBrowser } from './browser-agent.mjs';
+import { APPLICATION_STATES, createApplication, transitionApplication, editApplication, addHumanBarrier, resolveHumanBarrier, assessReadiness } from './workflow.mjs';
+
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const DATA_DIR = path.join(ROOT, 'data');
+const STATE_FILE = path.join(DATA_DIR, 'workspace.json');
+const PORT = Number(process.env.PORT || 8765);
+// Bind to the same loopback family browsers resolve first for "localhost" on Windows (IPv6 ::1).
+const HOST = 'localhost';
+const GMAIL_CLIENT_ID = String(process.env.GMAIL_CLIENT_ID || '').trim();
+const MIME = { '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.json':'application/json; charset=utf-8', '.svg':'image/svg+xml', '.png':'image/png', '.ico':'image/x-icon' };
+let scheduledKey = '';
+let discoveryInProgress = false;
+const applicationBusy = new Set();
+
+async function readState() {
+  try { return JSON.parse(await fs.readFile(STATE_FILE, 'utf8')); }
+  catch (error) { if (error.code === 'ENOENT') return null; throw error; }
+}
+async function writeState(value) {
+  await fs.mkdir(DATA_DIR, { recursive: true });
+  const tmp = `${STATE_FILE}.tmp`;
+  await fs.writeFile(tmp, JSON.stringify(value, null, 2), { encoding: 'utf8', mode: 0o600 });
+  await fs.rename(tmp, STATE_FILE);
+}
+async function recoverInterruptedSubmissions(data) {
+  if (!data || !Array.isArray(data.applications)) return data;
+  let changed = false;
+  data.applications = data.applications.map(application => {
+    if (application.state !== APPLICATION_STATES.APPROVED_TO_SUBMIT) return application;
+    changed = true;
+    return addHumanBarrier(application, { id:'interrupted-submit', type:'submission_outcome', label:'The local server restarted after approval. Verify the employer page or inbox before attempting another submission.' });
+  });
+  if (changed) await writeState(data);
+  return data;
+}
+function send(res, status, body, headers = {}) {
+  res.writeHead(status, { 'Content-Type':'application/json; charset=utf-8', 'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff', ...headers });
+  res.end(JSON.stringify(body));
+}
+function validLocalRequest(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  try { const url = new URL(origin); return ['localhost','127.0.0.1'].includes(url.hostname) && Number(url.port || 80) === PORT; }
+  catch { return false; }
+}
+async function readJson(req, maxBytes = 2_000_000) {
+  let size = 0; const chunks = [];
+  for await (const chunk of req) { size += chunk.length; if (size > maxBytes) throw new Error('Request body is too large.'); chunks.push(chunk); }
+  return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+}
+function normalizeSources(sources) {
+  if (!Array.isArray(sources)) return [];
+  return sources.slice(0, 40).map(item => ({ provider:String(item.provider || '').toLowerCase(), board:String(item.board || '').trim() }))
+    .filter(x => ['greenhouse','lever'].includes(x.provider) && /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(x.board));
+}
+function eligibilityConfig(data) {
+  const s = data?.settings || {};
+  return {
+    entryLevelOnly: true,
+    indiaAuthorized: true,
+    openToOverseasRelocation: s.relocation !== false,
+    requiresVisaSponsorshipForRelocation: true,
+    remoteFromIndiaAllowed: s.remoteIndia !== false,
+    minimumIndiaTotalCompensationINR: Number(s.indiaTotal || 20) * 100000,
+    minimumIndiaBaseCompensationINR: Number(s.indiaBase || 15) * 100000,
+    preferredIndiaBaseCompensationINR: Number(s.indiaBaseTarget || 18) * 100000,
+    minimumOverseasAnnualUSD: Number(s.usd || 90000),
+    minimumOverseasAnnualEUR: Number(s.eur || 90000),
+  };
+}
+function reviewJob(job, data) {
+  const eligibilityReview = evaluateEligibility(job, data?.profile || {}, eligibilityConfig(data));
+  const location = eligibilityReview.gates.location;
+  const eligibility = eligibilityReview.decision === 'fail' ? 'blocked'
+    : eligibilityReview.decision === 'review' ? 'unknown'
+      : /india/i.test(`${job.location} ${location.evidence}`) ? 'india'
+        : /worldwide/i.test(location.evidence) ? 'remote' : 'sponsor';
+  return { ...job, eligibility, eligibilityReview };
+}
+function mergeJobs(existing, discovered, data) {
+  const byUrl = new Map(existing.map(j => [j.url, j]));
+  const additions = [];
+  for (const raw of discovered) {
+    const job = reviewJob({ ...raw, compensation:raw.compensation || '', status:'new', updatedAt:new Date().toISOString(), demo:false }, data);
+    const prior = job.url && byUrl.get(job.url);
+    if (prior) { Object.assign(prior, { description:job.description || prior.description, location:job.location || prior.location, compensation:job.compensation || prior.compensation, source:job.source, sourceName:job.sourceName || prior.sourceName, sourceUrl:job.sourceUrl || prior.sourceUrl, sourceId:job.sourceId, postedAt:job.postedAt, eligibility:job.eligibility, eligibilityReview:job.eligibilityReview }); }
+    else { additions.push(job); if (job.url) byUrl.set(job.url, job); }
+  }
+  return [...additions, ...existing];
+}
+async function handleApi(req, res, url) {
+  if (!validLocalRequest(req)) return send(res, 403, { error:'Cross-origin requests are not allowed.' });
+  if (url.pathname === '/api/health' && req.method === 'GET') return send(res, 200, { ok:true, app:'Northstar', version:1, host:HOST, gmailConfigured:Boolean(GMAIL_CLIENT_ID) });
+  if (url.pathname === '/api/config' && req.method === 'GET') return send(res, 200, { gmailConfigured:Boolean(GMAIL_CLIENT_ID), gmailClientId:GMAIL_CLIENT_ID });
+  if (url.pathname === '/api/data' && req.method === 'GET') return send(res, 200, { data:await recoverInterruptedSubmissions(await readState()) });
+  if (url.pathname === '/api/data' && req.method === 'PUT') {
+    const data = await readJson(req);
+    if (!data || typeof data !== 'object' || !Array.isArray(data.jobs) || !data.profile || !data.settings) return send(res, 400, { error:'Workspace data shape is invalid.' });
+    data.jobs = data.jobs.map(job => reviewJob(job, data));
+    await writeState(data); return send(res, 200, { ok:true, jobs:data.jobs, savedAt:new Date().toISOString() });
+  }
+  if (url.pathname === '/api/applications/prepare' && req.method === 'POST') {
+    const input = await readJson(req, 20_000);
+    const data = await recoverInterruptedSubmissions(await readState());
+    if (!data) return send(res, 404, { error:'Save your local profile before preparing an application.' });
+    const job = data.jobs.find(item => item.id === input.jobId);
+    if (!job) return send(res, 404, { error:'Job not found in this workspace.' });
+    if (job.demo) return send(res, 409, { error:'Sample jobs cannot be prepared. Choose a real posting.' });
+    const previousSubmission = (data.applications || []).find(item => item.jobId === job.id && [APPLICATION_STATES.SUBMITTED, APPLICATION_STATES.TRACKING, APPLICATION_STATES.INTERVIEW].includes(item.state));
+    if (previousSubmission) return send(res, 409, { error:'An application for this job is already recorded as submitted. Review its tracker instead of sending a duplicate.' });
+    const activePreparation = [...(data.applications || [])].reverse().find(item => item.jobId === job.id && [APPLICATION_STATES.AWAITING_USER_REVIEW, APPLICATION_STATES.AWAITING_HUMAN, APPLICATION_STATES.APPROVED_TO_SUBMIT].includes(item.state));
+    if (activePreparation?.humanBarriers?.some(item => item.type === 'submission_outcome')) return send(res, 409, { error:'Submission outcome is unclear. Check the employer browser or inbox before creating another application.' });
+    if (activePreparation?.sessionId && hasApplicationSession(activePreparation.sessionId)) return send(res, 409, { error:'This job already has an open application review. Use its refresh control instead of opening a duplicate form.' });
+    if (job.eligibilityReview?.decision === 'fail') return send(res, 409, { error:`This job fails an eligibility check: ${job.eligibilityReview.summary}` });
+    const selectedResume = data.profile.activeResumeId ? await readResume({ id:data.profile.activeResumeId, dataDirectory:DATA_DIR }) : null;
+    const result = await prepareApplicationForm({ job, profile:data.profile, resume:selectedResume });
+    let application = createApplication({ id:randomUUID(), jobId:job.id });
+    const eligibleState = job.eligibilityReview?.decision === 'pass' ? APPLICATION_STATES.ELIGIBLE : APPLICATION_STATES.NEEDS_REVIEW;
+    application = transitionApplication(application, eligibleState);
+    application = transitionApplication(application, APPLICATION_STATES.SELECTED);
+    application = transitionApplication(application, APPLICATION_STATES.PREPARING);
+    application = editApplication(application, { requiredAnswers:result.fields, unresolvedRequired:result.unresolvedRequired });
+    if (!result.formDetected) application = addHumanBarrier(application, { id:'unsupported-form', type:'unsupported_form', label:'Application form was not detected; inspect the browser page manually.' });
+    if (result.humanBarriers.length) for (const barrier of result.humanBarriers) application = addHumanBarrier(application, barrier);
+    if (result.formDetected && !result.humanBarriers.length) {
+      application = transitionApplication(application, APPLICATION_STATES.FILLED);
+      application = transitionApplication(application, APPLICATION_STATES.AWAITING_USER_REVIEW);
+    }
+    application = { ...application, sessionId:result.sessionId, ats:result.ats, pageUrl:result.pageUrl, pageTitle:result.title, fields:result.fields, filledCount:result.filledCount, unresolvedRequired:result.unresolvedRequired, formDetected:result.formDetected, preparedAt:new Date().toISOString() };
+    data.applications = [...(data.applications || []), application];
+    job.applicationId = application.id; job.status = 'review'; job.updatedAt = new Date().toISOString();
+    await writeState(data);
+    return send(res, 201, { application, message:result.message });
+  }
+  const applicationRoute = url.pathname.match(/^\/api\/applications\/([0-9a-f-]{36})\/(refresh|close|answers|approve-submit)$/i);
+  if (applicationRoute && ['POST','PATCH'].includes(req.method)) {
+    const data = await readState();
+    const application = data?.applications?.find(item => item.id === applicationRoute[1]);
+    if (!application) return send(res, 404, { error:'Application preparation record not found.' });
+    if (applicationBusy.has(application.id)) return send(res, 409, { error:'This application is already being updated. Wait for that action to finish and refresh the review.' });
+    applicationBusy.add(application.id);
+    try {
+    if (applicationRoute[2] === 'close' && req.method === 'POST') {
+      await closeApplicationBrowser(application.sessionId);
+      application.sessionClosedAt = new Date().toISOString();
+      await writeState(data);
+      return send(res, 200, { ok:true });
+    }
+    if (applicationRoute[2] === 'answers' && req.method === 'PATCH') {
+      const input = await readJson(req, 200_000);
+      if (!hasApplicationSession(application.sessionId)) return send(res, 410, { error:'The browser session is closed. Reopen the form before editing these answers.' });
+      const result = await updateApplicationForm(application.sessionId, data.profile, input.fields);
+      let updated = editApplication(application, { requiredAnswers:result.fields, unresolvedRequired:result.unresolvedRequired });
+      updated.fields = result.fields; updated.unresolvedRequired = result.unresolvedRequired; updated.filledCount = result.filledCount; updated.updatedAt = new Date().toISOString();
+      if (result.humanBarriers.length) for (const barrier of result.humanBarriers) updated = addHumanBarrier(updated, barrier);
+      data.applications = data.applications.map(item => item.id === updated.id ? updated : item);
+      await writeState(data);
+      return send(res, 200, { application:updated, message:'Edited answers are now on the employer form. This revision needs a fresh review.' });
+    }
+    if (applicationRoute[2] === 'approve-submit' && req.method === 'POST') {
+      const input = await readJson(req, 10_000);
+      if (input.confirmedByUser !== true) return send(res, 400, { error:'Check the review confirmation before submitting.' });
+      if (input.revision !== application.revision) return send(res, 409, { error:'This form changed after it was reviewed. Refresh and review the current revision.' });
+      if (application.state !== APPLICATION_STATES.AWAITING_USER_REVIEW) return send(res, 409, { error:'This application is not in the review state.' });
+      const readiness = assessReadiness(application);
+      if (!readiness.ready) return send(res, 409, { error:`Cannot submit yet: ${readiness.reasons.join('; ')}.` });
+      if (!hasApplicationSession(application.sessionId)) return send(res, 410, { error:'The browser session is closed. Reopen the form and review it again.' });
+      const live = await refreshApplicationForm(application.sessionId, data.profile);
+      const signature = fields => JSON.stringify((fields || []).map(field => ({ label:field.label, group:field.group || '', name:field.name || '', type:field.type, required:field.required, value:field.value || '', valueDigest:field.valueDigest || '', frameIndex:field.frameIndex, index:field.index })));
+      if (signature(live.fields) !== signature(application.fields) || JSON.stringify(live.unresolvedRequired) !== JSON.stringify(application.unresolvedRequired || [])) {
+        let updated = editApplication(application, { requiredAnswers:live.fields, unresolvedRequired:live.unresolvedRequired });
+        updated.fields = live.fields; updated.unresolvedRequired = live.unresolvedRequired; updated.filledCount = live.filledCount; updated.pageUrl = live.pageUrl; updated.updatedAt = new Date().toISOString();
+        for (const barrier of live.humanBarriers) updated = addHumanBarrier(updated, barrier);
+        data.applications = data.applications.map(item => item.id === updated.id ? updated : item);
+        await writeState(data);
+        return send(res, 409, { error:'The employer form differs from the reviewed snapshot. The latest values were saved as a new revision; review them again.', application:updated });
+      }
+      if (live.humanBarriers.length) {
+        let updated = application;
+        for (const barrier of live.humanBarriers) updated = addHumanBarrier(updated, barrier);
+        data.applications = data.applications.map(item => item.id === updated.id ? updated : item);
+        await writeState(data);
+        return send(res, 409, { error:'A human verification step is unresolved.', application:updated });
+      }
+      if (live.unresolvedRequired.length) return send(res, 409, { error:'A required answer is unresolved.' });
+      let approved = transitionApplication(application, APPLICATION_STATES.APPROVED_TO_SUBMIT, { confirmedByUser:true, revision:input.revision });
+      data.applications = data.applications.map(item => item.id === approved.id ? approved : item);
+      await writeState(data);
+      let submission;
+      try { submission = await submitApplicationForm(approved.sessionId); }
+      catch (error) {
+        if (error.submissionMayHaveOccurred) {
+          const paused = addHumanBarrier(approved, { id:'submission-outcome', type:'submission_outcome', label:'The submit control may have been activated, but the outcome is unclear. Inspect the employer browser before any retry.' });
+          data.applications = data.applications.map(item => item.id === paused.id ? paused : item);
+          await writeState(data);
+          return send(res, 202, { application:paused, message:'The submit action may have been activated. Inspect the browser; do not retry until you know whether the employer received it.' });
+        }
+        approved = transitionApplication(approved, APPLICATION_STATES.AWAITING_USER_REVIEW);
+        data.applications = data.applications.map(item => item.id === approved.id ? approved : item);
+        await writeState(data);
+        return send(res, 409, { error:error.message || 'Could not submit safely. Review the open browser form.' });
+      }
+      if (submission.observedSuccess) {
+        const submitted = transitionApplication(approved, APPLICATION_STATES.SUBMITTED, { observedSuccess:true, evidence:submission.evidence });
+        data.applications = data.applications.map(item => item.id === submitted.id ? submitted : item);
+        const job = data.jobs.find(item => item.id === submitted.jobId);
+        if (job) { job.status = 'applied'; job.appliedAt = submitted.submittedAt; job.updatedAt = new Date().toISOString(); }
+        await writeState(data);
+        return send(res, 200, { application:submitted, message:'The employer page showed a submission confirmation.' });
+      }
+      const paused = addHumanBarrier(approved, { id:'submission-outcome', type:'submission_outcome', label:'Submission was attempted, but the page did not show a clear confirmation. Inspect the browser before retrying.' });
+      data.applications = data.applications.map(item => item.id === paused.id ? paused : item);
+      await writeState(data);
+      return send(res, 202, { application:paused, message:'The submit control was activated, but success could not be confirmed. Check the browser; do not submit again until you know the outcome.' });
+    }
+    if (!hasApplicationSession(application.sessionId)) return send(res, 410, { error:'The browser session is closed or the server restarted. Prepare this application again to reopen it.' });
+    const result = await refreshApplicationForm(application.sessionId, data.profile);
+    let updated = editApplication(application, { requiredAnswers:result.fields, unresolvedRequired:result.unresolvedRequired });
+    updated.fields = result.fields; updated.filledCount = result.filledCount; updated.unresolvedRequired = result.unresolvedRequired; updated.pageUrl = result.pageUrl; updated.pageTitle = result.title; updated.updatedAt = new Date().toISOString();
+    if (result.humanBarriers.length) for (const barrier of result.humanBarriers) updated = addHumanBarrier(updated, barrier);
+    else if (result.formDetected && updated.state === APPLICATION_STATES.AWAITING_HUMAN) {
+      for (const barrier of [...updated.humanBarriers]) updated = resolveHumanBarrier(updated, barrier.id, { confirmedByUser:true, note:'User requested a refresh after handling the browser pause.' });
+      if (updated.state === APPLICATION_STATES.PREPARING) {
+        updated = transitionApplication(updated, APPLICATION_STATES.FILLED);
+        updated = transitionApplication(updated, APPLICATION_STATES.AWAITING_USER_REVIEW);
+      }
+    }
+    data.applications = data.applications.map(item => item.id === updated.id ? updated : item);
+    await writeState(data);
+    return send(res, 200, { application:updated, message:result.message });
+    } finally {
+      applicationBusy.delete(application.id);
+    }
+  }
+  if (url.pathname === '/api/resumes' && req.method === 'GET') return send(res, 200, { resumes:await listResumes({ dataDirectory:DATA_DIR }) });
+  if (url.pathname === '/api/resumes' && req.method === 'POST') {
+    const input = await readJson(req, Math.ceil(RESUME_LIMITS.maxBytes * 1.5) + 100_000);
+    if (typeof input.dataBase64 !== 'string' || input.dataBase64.length > Math.ceil(RESUME_LIMITS.maxBytes * 1.5)) return send(res, 413, { error:'Resume file is too large.' });
+    const bytes = Buffer.from(input.dataBase64, 'base64');
+    const resume = await saveResume({ bytes, filename:input.name, dataDirectory:DATA_DIR });
+    return send(res, 201, { resume:{ id:resume.id, name:resume.originalName, size:resume.size, mediaType:resume.mediaType, uploadedAt:resume.addedAt } });
+  }
+  const resumeRoute = url.pathname.match(/^\/api\/resumes\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})(?:\/(extract))?$/i);
+  if (resumeRoute?.[2] === 'extract' && req.method === 'POST') {
+    const resume = await readResume({ id:resumeRoute[1], dataDirectory:DATA_DIR });
+    if (!resume) return send(res, 404, { error:'Resume not found.' });
+    try {
+      const result = await extractResumeFacts({ bytes:resume.bytes, mediaType:resume.mediaType });
+      return send(res, 200, { resumeId:resume.id, originalName:resume.originalName, ...result });
+    } catch (error) {
+      if (error.code === 'ERR_MODULE_NOT_FOUND' || error.code === 'ERR_PACKAGE_PATH_NOT_EXPORTED') return send(res, 503, { error:'Resume parser packages are not installed. From the app folder, run npm install, then restart Northstar.' });
+      return send(res, 422, { error:error.message || 'Could not extract resume text.' });
+    }
+  }
+  if (resumeRoute && !resumeRoute[2] && req.method === 'GET') {
+    const resume = await readResume({ id:resumeRoute[1], dataDirectory:DATA_DIR });
+    if (!resume) return send(res, 404, { error:'Resume not found.' });
+    res.writeHead(200, { 'Content-Type':resume.mediaType, 'Content-Length':resume.bytes.length, 'Content-Disposition':`attachment; filename*=UTF-8''${encodeURIComponent(resume.originalName)}`, 'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff' });
+    return res.end(resume.bytes);
+  }
+  if (resumeRoute && !resumeRoute[2] && req.method === 'DELETE') {
+    const result = await deleteResume({ id:resumeRoute[1], dataDirectory:DATA_DIR });
+    if (!result.deleted) return send(res, 404, { error:'Resume not found.' });
+    return send(res, 200, { ok:true });
+  }
+  if (url.pathname === '/api/discover' && req.method === 'POST') {
+    if (discoveryInProgress) return send(res, 409, { error:'A discovery run is already in progress.' });
+    const input = await readJson(req, 40_000);
+    const sources = normalizeSources(input.sources);
+    if (!sources.length) return send(res, 400, { error:'Add at least one valid Greenhouse or Lever board identifier in Settings.' });
+    discoveryInProgress = true;
+    try {
+      const result = await discoverJobs({
+        greenhouse:sources.filter(x => x.provider === 'greenhouse').map(x => ({ slug:x.board })),
+        lever:sources.filter(x => x.provider === 'lever').map(x => ({ slug:x.board })),
+      });
+      const data = await readState();
+      if (data) { data.jobs = mergeJobs(data.jobs, result.jobs, data); data.lastSync = new Date().toISOString(); await writeState(data); }
+      return send(res, 200, { jobs:result.jobs, errors:result.boards.filter(x => x.error).map(x => ({ board:x.board, provider:x.provider, ...x.error })), syncedAt:new Date().toISOString() });
+    } finally { discoveryInProgress = false; }
+  }
+  if (url.pathname === '/api/jobs/search' && req.method === 'POST') {
+    if (discoveryInProgress) return send(res, 409, { error:'Another job search is already running.' });
+    const input=await readJson(req,8_000),prompt=String(input.prompt||'').trim().slice(0,1000);
+    if(prompt.length<3)return send(res,400,{error:'Describe a role, skill, or location to search.'});
+    const data=await readState();if(!data)return send(res,404,{error:'Save your local profile first by refreshing Northstar.'});
+    const providers=['remotive','arbeitnow'].filter(provider=>Array.isArray(input.providers)&&input.providers.includes(provider));
+    const boards=normalizeSources(data.settings?.sources||[]);
+    if(!providers.length&&!boards.length)return send(res,400,{error:'Enable a public no-key source in Settings before using the search agent.'});
+    discoveryInProgress=true;
+    try {
+      const result=await searchPublicJobs({prompt,providers,boards});
+      if(!result.jobs.length&&result.sources.every(source=>source.error))return send(res,502,{error:`All enabled sources failed: ${result.sources.map(source=>`${source.source}: ${source.error}`).join(' · ')}`,sources:result.sources});
+      data.jobs=mergeJobs((data.jobs||[]).filter(job=>!job.demo),result.jobs,data);
+      data.lastAgentSearch={prompt,at:new Date().toISOString(),sources:result.sources};
+      data.lastSync=new Date().toISOString();await writeState(data);
+      return send(res,200,{jobs:data.jobs,matches:result.jobs.length,sources:result.sources,terms:result.terms,search:data.lastAgentSearch});
+    } finally {discoveryInProgress=false;}
+  }
+  return send(res, 404, { error:'API route not found.' });
+}
+async function serveStatic(req, res, url) {
+  const pathname = decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname);
+  const file = path.resolve(ROOT, `.${pathname}`);
+  if (!file.startsWith(`${ROOT}${path.sep}`) && file !== path.join(ROOT, 'index.html')) { res.writeHead(403); return res.end('Forbidden'); }
+  if (file === DATA_DIR || file.startsWith(`${DATA_DIR}${path.sep}`)) { res.writeHead(404); return res.end('Not found'); }
+  let content;
+  try { content = await fs.readFile(file); } catch { res.writeHead(404); return res.end('Not found'); }
+  res.writeHead(200, { 'Content-Type':MIME[path.extname(file)] || 'application/octet-stream', 'X-Content-Type-Options':'nosniff', 'Referrer-Policy':'strict-origin-when-cross-origin', 'Cross-Origin-Opener-Policy':'same-origin-allow-popups', 'Content-Security-Policy':"default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' https://accounts.google.com/gsi/; connect-src 'self' https://accounts.google.com https://gmail.googleapis.com; frame-src https://accounts.google.com; form-action 'self'; base-uri 'self'; frame-ancestors 'none'" });
+  res.end(content);
+}
+const server = http.createServer(async (req, res) => {
+  try {
+    const requestHost = String(req.headers.host || '').split(':')[0].toLowerCase();
+    if (!['127.0.0.1','localhost'].includes(requestHost)) return send(res, 400, { error:'Use the local address printed by Northstar.' });
+    const url = new URL(req.url, `http://${req.headers.host || `${HOST}:${PORT}`}`);
+    if (url.pathname.startsWith('/api/')) await handleApi(req, res, url);
+    else if (req.method === 'GET' || req.method === 'HEAD') await serveStatic(req, res, url);
+    else send(res, 405, { error:'Method not allowed.' });
+  } catch (error) { send(res, 500, { error:error.message || 'Unexpected local server error.' }); }
+});
+server.on('error', error => {
+  if (error.code === 'EADDRINUSE') console.error(`Port ${PORT} is already in use. Close the other Northstar window or set PORT to another free port.`);
+  else console.error('Northstar could not start:', error.message);
+  process.exitCode = 1;
+});
+server.listen(PORT, HOST, () => console.log(`Northstar is running at http://localhost:${PORT}`));
+
+function dateKeyForTimeZone(date, timezone) {
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone:timezone || 'Asia/Kolkata', year:'numeric', month:'2-digit', day:'2-digit', weekday:'short', hour:'2-digit', minute:'2-digit', hourCycle:'h23' }).formatToParts(date);
+  return Object.fromEntries(parts.filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
+}
+async function scheduledSweep() {
+  if (discoveryInProgress) return;
+  const data = await readState(); if (!data?.settings?.scheduleEnabled) return;
+  const s = data.settings, now = dateKeyForTimeZone(new Date(), s.timezone);
+  const [hour, minute] = String(s.time || '08:00').split(':').map(Number);
+  if (Number(now.hour) !== hour || Number(now.minute) !== minute) return;
+  if (s.frequency === 'weekdays' && ['Sat','Sun'].includes(now.weekday)) return;
+  if (s.frequency === 'weekly' && now.weekday !== 'Mon') return;
+  const key = `${now.year}-${now.month}-${now.day}`;
+  if (scheduledKey === key) return;
+  const sources = normalizeSources(s.sources || []); if (!sources.length) return;
+  scheduledKey = key; discoveryInProgress = true;
+  try { const result = await discoverJobs({ greenhouse:sources.filter(x=>x.provider==='greenhouse').map(x=>({slug:x.board})), lever:sources.filter(x=>x.provider==='lever').map(x=>({slug:x.board})) }); data.jobs = mergeJobs(data.jobs, result.jobs, data); data.lastSync = new Date().toISOString(); data.lastSyncErrors = result.boards.filter(x=>x.error).map(x=>({board:x.board,provider:x.provider,...x.error})); await writeState(data); console.log(`Scheduled sync added/updated ${result.jobs.length} source postings.`); }
+  catch (error) { console.error('Scheduled discovery failed:', error.message); }
+  finally { discoveryInProgress = false; }
+}
+setInterval(() => scheduledSweep().catch(error => console.error(error)), 60_000).unref();

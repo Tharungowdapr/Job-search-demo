@@ -1,0 +1,79 @@
+# Northstar — Next Steps
+
+This plan takes the current local prototype toward a usable, dependable job-search assistant. The first active implementation item is **Step 1** below. Steps that need account configuration are identified explicitly; Northstar must not silently invent profile facts or bypass an employer's access controls.
+
+## Current state
+
+- **Built:** local Node app; editable profile, resume storage and reviewable extraction; Greenhouse/Lever board discovery, opt-in Remotive/Arbeitnow public feeds, prompt-based search and ranking, and native Google Jobs/LinkedIn Jobs search links; eligibility evidence; job shortlist and tracker; supported Greenhouse/Lever form preparation; per-application review and explicit submit approval; recorded submission evidence; optional Gmail read-only sync with session-only auto-checks that proposes status changes.
+- **Still illustrative:** the starter job rows are examples. Configure real Greenhouse/Lever board IDs and sync before treating listings as live vacancies.
+- **Not integrated:** Google Jobs/LinkedIn result import or application API, Ollama/Groq/OpenAI inference, voice input, automatic background workers, SQLite, and installer packaging. Google/LinkedIn buttons only open native searches.
+- **User setup needed for Gmail:** enable Gmail API in a Google Cloud project, configure OAuth consent and test users as needed, create a Web OAuth client, authorize `http://localhost:8765`, paste its client ID into Settings, and choose Connect Gmail.
+- **Accuracy constraint:** the employer/title/dates of the Vehicle Re-ID internship remain unknown. Keep those fields blank until supplied. Overseas roles must explicitly accept applications from India and state sponsorship; remote roles must allow an India-based worker.
+
+## Ordered completion plan
+
+### 1. Add opt-in inbox monitoring for an open session — implemented; requires OAuth setup
+
+- Off-by-default setting checks Gmail every 15 minutes after the user connects.
+- Reuses Gmail's read-only OAuth token; never stores it or attempts a background refresh.
+- Stops monitoring when the token expires, the app disconnects Gmail, or the user turns the option off.
+- Continue to show all email-derived status changes as pending suggestions. The user confirms or dismisses each one.
+- Keep the search limited to recent inbox mail and the existing low message cap; save only deduplication IDs and relevant message metadata/snippets.
+- Still requires the Google OAuth client setup in Step 2; no mailbox has been connected or read during this implementation.
+
+### 2. Finish Google OAuth activation
+
+- Enable the Gmail API and create the OAuth Web client described above.
+- Connect the user's own account, confirm the requested scope is read-only, and review sample suggestions for false matches.
+- Improve company/role matching only with explicit evidence; keep ambiguous matches unmatched for manual entry.
+- Decide later whether an authorized-code server flow with refresh tokens is warranted. That requires secure local credential storage and a separate privacy review; it is not part of session monitoring.
+
+### 3. Make job discovery useful with real postings
+
+- Use the prompt search for Remotive/Arbeitnow or add the target Greenhouse and Lever board IDs in Settings. Google Jobs and LinkedIn searches open native platform pages; import interesting postings by URL/manual entry.
+- Add more first-party ATS/career-site connectors where their public feeds or APIs permit it.
+- Research Google Jobs and other source terms/access before implementation; use official or permitted sources, not anti-bot workarounds.
+- Add deduplication, expired-posting handling, source links, and a visible “last checked” time.
+- Keep LinkedIn/Indeed integration out until a compliant, authorized interface is available.
+
+### 4. Tighten eligibility and ranking
+
+- Preserve source excerpts for seniority, location, remote-from-India eligibility, visa sponsorship, salary currency, pay period, and base versus total compensation.
+- Treat missing or unclear facts as **needs review**, never as a pass.
+- Add editable preference settings and explain every pass/fail/unknown decision on each job card.
+- Confirm the application's location/sponsorship answers from the user's supplied facts before any real submission.
+
+### 5. Complete candidate profile and resume workflow
+
+- Let the user confirm missing personal facts and the Vehicle Re-ID internship employer/title/dates when available.
+- Keep multiple resume versions, associate a tailored version with each job, and preserve the source resume.
+- Generate tailored resume and cover-letter drafts only from confirmed facts; show a diff and require review before saving or attaching.
+- Improve backup/restore and structured-data export so the user can move or recover the local workspace.
+
+### 6. Complete application workflow coverage
+
+- Expand form adapters only for employer sites that permit the interaction and whose fields can be inspected reliably.
+- Verify every filled field against the exact application revision and keep unknown answers blank.
+- Preserve the per-application final review and approval gate. Never auto-submit jobs the user has not selected and approved.
+- Pause for CAPTCHA, MFA, login, unclear questions, unsupported forms, or uncertain submission outcomes; prevent duplicate retries until checked.
+- Add a clear receipt/evidence timeline and manual status correction with timestamps.
+
+### 7. Add optional model and voice providers
+
+- Implement Ollama locally behind a provider interface first; keep deterministic eligibility and workflow rules outside the model.
+- Add Groq/OpenAI-compatible options only with explicit key entry, secure local storage, a provider-data notice, and per-request cost controls.
+- Add optional voice input only after text flows are stable; preview the transcription before applying profile edits or actions.
+
+### 8. Improve reliability, privacy, and packaging
+
+- Move the local workspace from a single JSON file to SQLite with schema migrations, safe writes, and backup/restore.
+- Add structured local logs, retry limits, idempotency, recovery after restart, and user-visible failure messages.
+- Review local server security, file permissions, OAuth/token handling, CSP, and data deletion behavior.
+- A simple Windows launcher (`open-northstar.cmd`) and first-run instructions are now included; a full Windows installer remains.
+- Perform component, integration, security, and real-browser checks only after the relevant external credentials and test postings are configured. Do not submit test applications to employers.
+
+## Completion criteria
+
+Northstar is ready for routine use when it can discover current eligible listings from configured permitted sources; explain each eligibility decision with evidence; prepare a selected application from confirmed facts; show and validate the exact form before requiring per-job approval; record verified submission outcomes; suggest relevant email updates without changing status unless confirmed; recover its local data safely; and report unsupported or uncertain cases clearly.
+
+Fully unattended application submission is **not** the target safety behavior: job discovery and form preparation may run automatically, but each final submission remains tied to a job the user selected and reviewed.
