@@ -1,0 +1,1062 @@
+{
+  "source": {
+    "name": "LastRound AI ATS Company Directory",
+    "url": "https://github.com/fyrosofttech/lastroundai-hiring-data/tree/main/ats-directory",
+    "license": "CC-BY-4.0",
+    "datasetDate": "2026-08",
+    "importedAt": "2026-12-15",
+    "note": "Board slugs were live-checked in the source dataset in July-August 2026. They are candidates and must be checked again by the user sync."
+  },
+  "companies": [
+    {
+      "provider": "greenhouse",
+      "company": "Anthropic",
+      "board": "anthropic",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "OpenAI",
+      "board": "openai",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Databricks",
+      "board": "databricks",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Cohere",
+      "board": "cohere",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "lever",
+      "company": "Mistral AI",
+      "board": "mistral",
+      "lastCrawled": "2026-08-01",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Sierra",
+      "board": "sierra",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "WRITER",
+      "board": "writer",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Runway",
+      "board": "runway-ml",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Together AI",
+      "board": "togetherai",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Replit",
+      "board": "replit",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "lever",
+      "company": "Anyscale",
+      "board": "anyscale",
+      "lastCrawled": "2026-08-01",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Arize AI",
+      "board": "arizeai",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Modal",
+      "board": "modal",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Pinecone",
+      "board": "pinecone",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "LangChain",
+      "board": "langchain",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "LlamaIndex",
+      "board": "llamaindex",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "DeepL",
+      "board": "deepl",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "ElevenLabs",
+      "board": "elevenlabs",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Synthesia",
+      "board": "synthesia",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Harvey",
+      "board": "harvey",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "cursor",
+      "board": "cursor",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "xAI",
+      "board": "xai",
+      "lastCrawled": "2026-08-01",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Thinking Machines Lab",
+      "board": "thinkingmachines",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Poolside",
+      "board": "poolside",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Abridge",
+      "board": "abridge",
+      "lastCrawled": "2026-07-12",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Cognition",
+      "board": "cognition",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Lovable",
+      "board": "lovable",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Cloudflare",
+      "board": "cloudflare",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Datadog",
+      "board": "datadog",
+      "lastCrawled": "2026-08-01",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Grafana Labs",
+      "board": "grafanalabs",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Elastic",
+      "board": "elastic",
+      "lastCrawled": "2026-08-01",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Snyk",
+      "board": "snyk",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Wiz",
+      "board": "wiz",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Chainguard",
+      "board": "chainguard",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Harness",
+      "board": "harnessinc",
+      "lastCrawled": "2026-08-01",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Pulumi",
+      "board": "pulumicorporation",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Chronosphere",
+      "board": "chronospherejobs",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "LaunchDarkly",
+      "board": "launchdarkly",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Temporal",
+      "board": "temporal",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Neon",
+      "board": "neon",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Render",
+      "board": "render",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Cockroach Labs",
+      "board": "cockroachlabs",
+      "lastCrawled": "2026-08-01",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Confluent",
+      "board": "confluent",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "mongodb",
+      "board": "mongodb",
+      "lastCrawled": "2026-08-01",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Redis",
+      "board": "redis",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "ClickHouse",
+      "board": "clickhouse",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Snowflake",
+      "board": "snowflake",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "dbt Labs",
+      "board": "dbtlabsinc",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Prefect",
+      "board": "prefect",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "PhonePe",
+      "board": "phonepe",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "lever",
+      "company": "Meesho",
+      "board": "meesho",
+      "lastCrawled": "2026-07-12",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "lever",
+      "company": "CRED",
+      "board": "cred",
+      "lastCrawled": "2026-07-12",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Groww",
+      "board": "groww",
+      "lastCrawled": "2026-08-01",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Postman",
+      "board": "postman",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "lever",
+      "company": "Freshworks",
+      "board": "freshworks",
+      "lastCrawled": "2026-08-01",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "InMobi",
+      "board": "inmobi",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "lever",
+      "company": "Paytm",
+      "board": "paytm",
+      "lastCrawled": "2026-07-12",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "remote",
+      "board": "remote",
+      "lastCrawled": "2026-08-01",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "GitLab",
+      "board": "gitlab",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Canonical",
+      "board": "canonical",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "lever",
+      "company": "Spotify",
+      "board": "spotify",
+      "lastCrawled": "2026-07-11",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Bolt",
+      "board": "bolt",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "n26",
+      "board": "n26",
+      "lastCrawled": "2026-08-01",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Adyen",
+      "board": "adyen",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Celonis",
+      "board": "celonis",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "lever",
+      "company": "Contentsquare",
+      "board": "contentsquare",
+      "lastCrawled": "2026-08-01",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Alan",
+      "board": "alan",
+      "lastCrawled": "2026-07-12",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "lever",
+      "company": "Qonto",
+      "board": "qonto",
+      "lastCrawled": "2026-08-01",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Doctolib",
+      "board": "doctolib",
+      "lastCrawled": "2026-08-01",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Dataiku",
+      "board": "dataiku",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Notion",
+      "board": "notion",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Discord",
+      "board": "discord",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Reddit",
+      "board": "reddit",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Patreon",
+      "board": "patreon",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Stripe",
+      "board": "stripe",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Block",
+      "board": "block",
+      "lastCrawled": "2026-08-01",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Marqeta",
+      "board": "marqeta",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Affirm",
+      "board": "affirm",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Fivetran",
+      "board": "fivetran",
+      "lastCrawled": "2026-08-01",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Tailscale",
+      "board": "tailscale",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Lightning AI",
+      "board": "lightningai",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Algolia",
+      "board": "algolia",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Amplitude",
+      "board": "amplitude",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "observeai",
+      "board": "observeai",
+      "lastCrawled": "2026-08-01",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Typeface",
+      "board": "typeface",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Descript",
+      "board": "descript",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "PlanetScale",
+      "board": "planetscale",
+      "lastCrawled": "2026-08-01",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Labelbox",
+      "board": "labelbox",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Galileo",
+      "board": "galileo",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Comet",
+      "board": "comet",
+      "lastCrawled": "2026-08-01",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Netlify",
+      "board": "netlify",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Glean",
+      "board": "gleanwork",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Cresta",
+      "board": "cresta",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Duolingo",
+      "board": "duolingo",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "peloton",
+      "board": "peloton",
+      "lastCrawled": "2026-08-01",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Airbnb",
+      "board": "airbnb",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "lyft",
+      "board": "lyft",
+      "lastCrawled": "2026-08-01",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "lever",
+      "company": "Kraken",
+      "board": "kraken123",
+      "lastCrawled": "2026-08-01",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Robinhood",
+      "board": "robinhood",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Plaid",
+      "board": "plaid",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Deel",
+      "board": "deel",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Brex",
+      "board": "brex",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Applied Intuition",
+      "board": "appliedintuition",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Astronomer",
+      "board": "astronomer",
+      "lastCrawled": "2026-07-12",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Airtable",
+      "board": "airtable",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "AirOps",
+      "board": "airops",
+      "lastCrawled": "2026-07-12",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Airwallex",
+      "board": "airwallex",
+      "lastCrawled": "2026-07-12",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Alma",
+      "board": "tryalma",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Andela",
+      "board": "andela",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Anrok",
+      "board": "anrok",
+      "lastCrawled": "2026-07-12",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Atlan",
+      "board": "atlan",
+      "lastCrawled": "2026-07-12",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Attio",
+      "board": "attio",
+      "lastCrawled": "2026-07-12",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Benchling",
+      "board": "benchling",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "BetterUp",
+      "board": "betterup",
+      "lastCrawled": "2026-07-12",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Baseten",
+      "board": "baseten",
+      "lastCrawled": "2026-07-12",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "lever",
+      "company": "Coda",
+      "board": "Coda",
+      "lastCrawled": "2026-08-01",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Faire",
+      "board": "faire",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Figma",
+      "board": "figma",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "lever",
+      "company": "Highspot",
+      "board": "highspot",
+      "lastCrawled": "2026-07-12",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Hinge Health",
+      "board": "hinge-health",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "instacart",
+      "board": "instacart",
+      "lastCrawled": "2026-08-01",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "klaviyo",
+      "board": "klaviyo",
+      "lastCrawled": "2026-08-01",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "lattice",
+      "board": "lattice",
+      "lastCrawled": "2026-08-01",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Linear",
+      "board": "linear",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Loom",
+      "board": "loom",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Maven",
+      "board": "maven",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Mercury",
+      "board": "mercury",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "motive",
+      "board": "motive",
+      "lastCrawled": "2026-08-01",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Mural",
+      "board": "mural",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "nuro",
+      "board": "nuro",
+      "lastCrawled": "2026-08-01",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "okta",
+      "board": "okta",
+      "lastCrawled": "2026-08-01",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Ramp",
+      "board": "ramp",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Scale AI",
+      "board": "scaleai",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Sentry",
+      "board": "sentry",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Sourcegraph",
+      "board": "sourcegraph91",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Sprig",
+      "board": "sprig",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Supabase",
+      "board": "supabase",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Talkdesk",
+      "board": "talkdesk",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Tonal",
+      "board": "tonal",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Turing",
+      "board": "turing",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Vanta",
+      "board": "vanta",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Vercel",
+      "board": "vercel",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Webflow",
+      "board": "webflow",
+      "lastCrawled": "2026-08-01",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Whatnot",
+      "board": "whatnot",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "WorkOS",
+      "board": "workos",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Zapier",
+      "board": "zapier",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Zscaler",
+      "board": "zscaler",
+      "lastCrawled": "2026-08-01",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Zocdoc",
+      "board": "zocdoc",
+      "lastCrawled": "2026-08-01",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "ashby",
+      "company": "Zowie",
+      "board": "zowie",
+      "lastCrawled": "2026-07-17",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Zynga",
+      "board": "zyngacareers",
+      "lastCrawled": "2026-08-01",
+      "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    }
+  ]
+}

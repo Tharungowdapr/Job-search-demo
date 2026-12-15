@@ -3,7 +3,11 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { discoverJobs, searchPublicJobs } from "./sources.mjs";
+import {
+  discoverJobs,
+  removeDeadBoards,
+  searchPublicJobs,
+} from "./sources.mjs";
 import { evaluateEligibility } from "./eligibility.mjs";
 import {
   saveResume,
@@ -147,6 +151,9 @@ function normalizeSources(sources) {
     .map((item) => ({
       provider: String(item.provider || "").toLowerCase(),
       board: String(item.board || "").trim(),
+      company: String(item.company || "")
+        .trim()
+        .slice(0, 120),
     }))
     .filter(
       (x) =>
@@ -947,21 +954,32 @@ async function handleApi(req, res, url) {
       const result = await discoverJobs({
         greenhouse: sources
           .filter((x) => x.provider === "greenhouse")
-          .map((x) => ({ slug: x.board })),
+          .map((x) => ({ slug: x.board, company: x.company })),
         lever: sources
           .filter((x) => x.provider === "lever")
-          .map((x) => ({ slug: x.board })),
+          .map((x) => ({ slug: x.board, company: x.company })),
         ashby: sources
           .filter((x) => x.provider === "ashby")
-          .map((x) => ({ slug: x.board })),
+          .map((x) => ({ slug: x.board, company: x.company })),
         smartrecruiters: sources
           .filter((x) => x.provider === "smartrecruiters")
-          .map((x) => ({ slug: x.board })),
+          .map((x) => ({ slug: x.board, company: x.company })),
       });
       const data = await readState();
       if (data) {
         data.jobs = mergeJobs(data.jobs, result.jobs, data);
+        data.settings.sources = removeDeadBoards(
+          data.settings?.sources,
+          result.boards,
+        );
         data.lastSync = new Date().toISOString();
+        data.lastSyncErrors = result.boards
+          .filter((item) => item.error)
+          .map((item) => ({
+            board: item.board,
+            provider: item.provider,
+            ...item.error,
+          }));
         await writeState(data);
       }
       return send(res, 200, {
@@ -1161,18 +1179,22 @@ async function scheduledSweep() {
     const result = await discoverJobs({
       greenhouse: sources
         .filter((x) => x.provider === "greenhouse")
-        .map((x) => ({ slug: x.board })),
+        .map((x) => ({ slug: x.board, company: x.company })),
       lever: sources
         .filter((x) => x.provider === "lever")
-        .map((x) => ({ slug: x.board })),
+        .map((x) => ({ slug: x.board, company: x.company })),
       ashby: sources
         .filter((x) => x.provider === "ashby")
-        .map((x) => ({ slug: x.board })),
+        .map((x) => ({ slug: x.board, company: x.company })),
       smartrecruiters: sources
         .filter((x) => x.provider === "smartrecruiters")
-        .map((x) => ({ slug: x.board })),
+        .map((x) => ({ slug: x.board, company: x.company })),
     });
     data.jobs = mergeJobs(data.jobs, result.jobs, data);
+    data.settings.sources = removeDeadBoards(
+      data.settings?.sources,
+      result.boards,
+    );
     data.lastSync = new Date().toISOString();
     data.lastSyncErrors = result.boards
       .filter((x) => x.error)

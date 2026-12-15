@@ -82,6 +82,17 @@ export function parseBoardInput(value) {
   return null;
 }
 
+export function removeDeadBoards(sources, boardResults = []) {
+  const dead = new Set(
+    boardResults
+      .filter((result) => [404, 410].includes(Number(result.error?.status)))
+      .map((result) => `${result.provider}:${result.board}`),
+  );
+  return (Array.isArray(sources) ? sources : []).filter(
+    (source) => !dead.has(`${source.provider}:${source.board}`),
+  );
+}
+
 function safeText(value) {
   if (value == null) return "";
   return String(value)
@@ -710,16 +721,16 @@ export async function searchPublicJobs(
         {
           greenhouse: firstParty
             .filter((x) => x.provider === "greenhouse")
-            .map((x) => ({ slug: x.board })),
+            .map((x) => ({ slug: x.board, company: x.company })),
           lever: firstParty
             .filter((x) => x.provider === "lever")
-            .map((x) => ({ slug: x.board })),
+            .map((x) => ({ slug: x.board, company: x.company })),
           ashby: firstParty
             .filter((x) => x.provider === "ashby")
-            .map((x) => ({ slug: x.board })),
+            .map((x) => ({ slug: x.board, company: x.company })),
           smartrecruiters: firstParty
             .filter((x) => x.provider === "smartrecruiters")
-            .map((x) => ({ slug: x.board })),
+            .map((x) => ({ slug: x.board, company: x.company })),
         },
         options,
       ).then((result) => ({

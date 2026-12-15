@@ -108,6 +108,8 @@ const defaultSettings = {
   freeJobSources: ["remotive", "arbeitnow", "weworkremotely", "hackernews"],
 };
 let state = loadState();
+let companyCatalog = null;
+let companyCatalogLoading = false;
 let localServiceAvailable = false;
 let localSaveQueue = Promise.resolve();
 let gmailAccessToken = null;
@@ -1171,13 +1173,101 @@ function populateSettings() {
       ? `Last sync: ${new Date(state.lastSync).toLocaleString()}${(state.lastSyncErrors || []).length ? ` · ${(state.lastSyncErrors || []).length} source error(s)` : ""}`
       : "No source sync has run from this app yet.";
   updateProviderInfo();
+  loadCompanyCatalog();
+}
+
+async function loadCompanyCatalog() {
+  if (companyCatalog || companyCatalogLoading) return;
+  companyCatalogLoading = true;
+  const status = document.getElementById("company-seed-status");
+  try {
+    const response = await fetch("/seed/companies.json", { cache: "no-store" });
+    if (!response.ok) throw new Error("Company catalog is unavailable.");
+    companyCatalog = await response.json();
+    renderCompanyCatalog();
+  } catch (error) {
+    if (status) status.textContent = error.message;
+  } finally {
+    companyCatalogLoading = false;
+  }
+}
+
+function renderCompanyCatalog() {
+  const results = document.getElementById("company-seed-results");
+  const search = document.getElementById("company-seed-search");
+  const status = document.getElementById("company-seed-status");
+  if (!results || !companyCatalog) return;
+  const query = String(search?.value || "")
+    .trim()
+    .toLowerCase();
+  const companies = (companyCatalog.companies || []).filter((company) =>
+    `${company.company} ${company.provider} ${company.board}`
+      .toLowerCase()
+      .includes(query),
+  );
+  const selected = new Set(
+    (state.settings.sources || []).map(
+      (source) => `${source.provider}:${source.board}`,
+    ),
+  );
+  results.innerHTML = companies
+    .slice(0, 40)
+    .map((company) => {
+      const key = `${company.provider}:${company.board}`;
+      return `<label class="source-option"><input type="checkbox" data-company-seed="${escapeHtml(key)}" ${selected.has(key) ? "checked" : ""}><span><strong>${escapeHtml(company.company)}</strong><small>${escapeHtml(company.provider)} · ${escapeHtml(company.board)} · checked ${escapeHtml(company.lastCrawled)}</small></span><em>Candidate</em></label>`;
+    })
+    .join("");
+  if (status)
+    status.textContent = `Showing ${Math.min(companies.length, 40)} of ${companies.length} matching candidates from ${companyCatalog.companies.length}. Sync a selected board to check whether it is still active.`;
+}
+
+function addSelectedCompanyBoards() {
+  const checked = [
+    ...document.querySelectorAll("[data-company-seed]:checked"),
+  ].slice(0, 10);
+  if (!checked.length) return showToast("Select one or more companies first");
+  readSettingsForm();
+  const sources = new Map(
+    (state.settings.sources || []).map((source) => [
+      `${source.provider}:${source.board}`,
+      source,
+    ]),
+  );
+  for (const input of checked) {
+    const [provider, board] = input.dataset.companySeed.split(":");
+    const company =
+      companyCatalog.companies.find(
+        (item) => item.provider === provider && item.board === board,
+      )?.company || "";
+    sources.set(`${provider}:${board}`, { provider, board, company });
+  }
+  state.settings.sources = [...sources.values()];
+  document.getElementById("source-boards").value = state.settings.sources
+    .map((source) => `${source.provider}:${source.board}`)
+    .join("\n");
+  persist();
+  renderCompanyCatalog();
+  showToast(
+    `Added ${checked.length} company board${checked.length === 1 ? "" : "s"}; sync to verify current availability`,
+  );
 }
 function readSettingsForm() {
+  const knownSources = new Map(
+    (state.settings.sources || []).map((source) => [
+      `${source.provider}:${source.board}`,
+      source,
+    ]),
+  );
   const sources = document
     .getElementById("source-boards")
     .value.split(/[\r\n,]+/)
     .map(parseBoardInput)
-    .filter(Boolean);
+    .filter(Boolean)
+    .map((source) => ({
+      ...source,
+      company:
+        knownSources.get(`${source.provider}:${source.board}`)?.company || "",
+    }));
   state.settings = {
     ...state.settings,
     scheduleEnabled: document.getElementById("schedule-enabled").checked,
@@ -2643,6 +2733,12 @@ function wireEvents() {
   document
     .getElementById("sync-jobs-btn")
     .addEventListener("click", syncPublicBoards);
+  document
+    .getElementById("company-seed-search")
+    .addEventListener("input", renderCompanyCatalog);
+  document
+    .getElementById("company-seed-add")
+    .addEventListener("click", addSelectedCompanyBoards);
   document
     .getElementById("agent-search-form")
     .addEventListener("submit", searchJobsByPrompt);

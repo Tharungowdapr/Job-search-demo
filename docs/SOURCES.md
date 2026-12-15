@@ -13,8 +13,10 @@
 
 ATS boards are added by a user-provided board slug in Settings, for example `ashby:company-board`. The fetcher reads public JSON endpoints only; it does not log into job sites or submit applications.
 
-## Still to implement
+The searchable starter list includes 150 role-relevant companies from [LastRound AI's ATS Company Directory](https://github.com/fyrosofttech/lastroundai-hiring-data/tree/main/ats-directory), used under CC BY 4.0. The underlying directory was last crawled in July–August 2026. These entries are historical candidates, not a claim that a board still exists today. Select only the companies you want; a sync checks their current public endpoints and removes a saved board only when its endpoint returns 404 or 410. Transient failures remain configured.
 
-Workable's public job endpoint availability varies by company/account; the documented `/spi/v3/jobs` route is not treated as an unauthenticated feed here. Add it only after confirming a supported public endpoint or user-provided API access. A verified company seed list remains pending. LinkedIn, Naukri, Indeed, Glassdoor, and similar login sites remain email-alert/manual-link sources, not crawlers.
+## Limits and deployment follow-up
 
-The HTTP cache and circuit-breaker state currently lives in process memory. A restart clears it; the later worker/Neon phase must persist source cache validators and rate counters before scheduled cloud runs.
+Workable's documented [jobs API](https://workable.readme.io/reference/jobs) requires company API access and is not an unauthenticated public feed in this app; use a Workable alert email or add its posting URL manually. LinkedIn, Naukri, Indeed, Glassdoor, and similar login sites remain email-alert/manual-link sources, not crawlers.
+
+The HTTP cache and circuit-breaker state currently lives in process memory. A restart clears it; scheduled cloud runs should persist source cache validators and rate counters.

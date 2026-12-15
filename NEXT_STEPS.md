@@ -4,9 +4,9 @@ This plan takes the current local prototype toward a usable, dependable job-sear
 
 ## Current state
 
-- **Built:** local Node app; editable profile, resume storage and reviewable extraction; Greenhouse/Lever board discovery, opt-in Remotive/Arbeitnow public feeds, prompt-based search and ranking, and native Google Jobs/LinkedIn Jobs search links; eligibility evidence; job shortlist and tracker; supported Greenhouse/Lever form preparation; per-application review and explicit submit approval; recorded submission evidence; optional Gmail read-only sync with session-only auto-checks that proposes status changes.
-- **Still illustrative:** the starter job rows are examples. Configure real Greenhouse/Lever board IDs and sync before treating listings as live vacancies.
-- **Not integrated:** Google Jobs/LinkedIn result import or application API, Ollama/Groq/OpenAI inference, voice input, automatic background workers, SQLite, and installer packaging. Google/LinkedIn buttons only open native searches.
+- **Built:** local Node app; editable profile, resume storage and reviewable extraction; Greenhouse, Lever, Ashby, and SmartRecruiters boards; no-key public feeds; a searchable 150-company ATS starter catalog; labeled Gmail job-alert import; prompt-based search; native Google Jobs/LinkedIn Jobs search links; eligibility evidence; shortlist/tracker; supported Greenhouse/Lever form preparation; per-application submit approval; SQLite/Neon schema foundation; and `make worker-once`.
+- **Still illustrative:** starter job rows are examples. Catalog board slugs were checked in July–August 2026; select preferred companies and sync to recheck live availability before treating listings as open vacancies.
+- **Not integrated:** Google Jobs/LinkedIn result import or application API, Ollama/Groq/OpenAI inference, voice input, hosted recurring workers, Neon migration from the JSON workspace, and installer packaging. Google/LinkedIn buttons only open native searches.
 - **User setup needed for Gmail:** enable Gmail API in a Google Cloud project, configure OAuth consent and test users as needed, create a Web OAuth client, authorize `http://localhost:8765`, paste its client ID into Settings, and choose Connect Gmail.
 - **Accuracy constraint:** the employer/title/dates of the Vehicle Re-ID internship remain unknown. Keep those fields blank until supplied. Overseas roles must explicitly accept applications from India and state sponsorship; remote roles must allow an India-based worker.
 

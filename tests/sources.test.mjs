@@ -9,6 +9,7 @@ import {
   JOB_SOURCE_NAMES,
   JobSource,
   parseBoardInput,
+  removeDeadBoards,
 } from "../sources.mjs";
 
 test("source registry exposes supported read-only job board sources", () => {
@@ -32,6 +33,21 @@ test("board input detects supported public ATS career URLs without accepting arb
   });
   assert.equal(parseBoardInput("https://unknown.example/careers"), null);
   assert.equal(parseBoardInput("http://jobs.lever.co/example"), null);
+});
+
+test("only permanently missing public boards are removed from the saved list", () => {
+  const sources = [
+    { provider: "greenhouse", board: "closed" },
+    { provider: "lever", board: "temporarily-down" },
+    { provider: "ashby", board: "active" },
+  ];
+  assert.deepEqual(
+    removeDeadBoards(sources, [
+      { provider: "greenhouse", board: "closed", error: { status: 404 } },
+      { provider: "lever", board: "temporarily-down", error: { status: 503 } },
+    ]),
+    [sources[1], sources[2]],
+  );
 });
 
 test("Ashby adapter normalizes public jobs and excludes unlisted jobs", async () => {

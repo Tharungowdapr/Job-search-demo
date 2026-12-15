@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { discoverJobs } from "../sources.mjs";
+import { discoverJobs, removeDeadBoards } from "../sources.mjs";
 import { evaluateEligibility } from "../eligibility.mjs";
 
 const SUPPORTED = ["greenhouse", "lever", "ashby", "smartrecruiters"];
@@ -16,7 +16,10 @@ function asBoards(sources) {
             item.provider === provider &&
             /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(item.board || ""),
         )
-        .map((item) => ({ slug: item.board })),
+        .map((item) => ({
+          slug: item.board,
+          ...(item.company ? { company: item.company } : {}),
+        })),
     ]),
   );
 }
@@ -73,6 +76,10 @@ export async function runOnce({
         "Configure at least one public ATS board in Settings before running the source worker.",
       );
     const result = await discover(boards);
+    data.settings.sources = removeDeadBoards(
+      data.settings.sources,
+      result.boards,
+    );
     const byUrl = new Map(
       (data.jobs || []).filter((job) => job.url).map((job) => [job.url, job]),
     );

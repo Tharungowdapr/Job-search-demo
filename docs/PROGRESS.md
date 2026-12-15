@@ -16,8 +16,8 @@ Added a Drizzle-backed database opener: local Node SQLite by default, or Neon Po
 Added idempotent schema creation, SQLite foreign-key/WAL setup, PostgreSQL transaction setup, environment documentation, and a database readiness command.
 Validation: SQLite schema and uniqueness constraints are exercised by automated tests; full test, lint, format, and dependency checks recorded with this phase commit.
 
-Phase 3 — Public job-source reliability (in progress)
+Phase 3 — Public job-source reliability (complete; Workable uses alert/manual fallback)
 Added public Greenhouse, Lever, Ashby, and SmartRecruiters company-board adapters plus existing Remotive and Arbeitnow feeds behind a common source interface.
 Added request timeouts, transient retry with jitter/Retry-After, ETag/Last-Modified caching, six-hour Remotive cache to respect its published request cadence, and per-host circuit breaking.
 Wired supported ATS board identifiers into Settings, manual sync, search, local scheduled sync, and a lock-protected `make worker-once` CLI; verified public Ashby and SmartRecruiters endpoint contracts against vendor docs.
-Validation: provider normalization, public-only query, RSS/Algolia, Gmail alert, retry/cache/circuit, worker dedupe, and safe status preservation are tested; Workable access and a verified ATS seed catalog remain before Phase 3 is complete.
+Validation: provider normalization, URL detection, public-only query, RSS/Algolia, Gmail alert, retry/cache/circuit, expired-board removal, worker dedupe, safe status preservation, and the 150-row attributed catalog are covered by 37 passing tests; Workable remains on its documented alert/manual path because its API requires company access.
