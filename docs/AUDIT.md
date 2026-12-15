@@ -5,8 +5,10 @@ Audit date: 2026-12-15
 ## Current system
 
 - Runtime: Node.js native HTTP server and static HTML/CSS/JavaScript; this is not React, Vite, or Tailwind.
+- Entrypoints: `server.mjs` (API/static host), `open-northstar.cmd` and `start.ps1` (Windows startup), `app.js` (browser UI).
+- Environment: `PORT` and optional public `GMAIL_CLIENT_ID`; `.env.example` documents both. No client secret is used.
 - Persistence: browser storage plus a local JSON workspace and resume files under ignored `data/`.
-- Discovery: public Remotive/Arbeitnow feeds and configured Greenhouse/Lever boards; Google Jobs and LinkedIn are browser search links only.
+- Features: local workspace/profile — working; structured profile contract/API — partial; PDF/DOCX fact extraction — partial (no OCR); job feeds — working for configured feeds; Google Jobs/LinkedIn — browser links only; Ollama/Groq — stub preference controls; supported ATS form preparation/submission — partial and approval-gated; Gmail read-only tracking — partial; local scheduling — partial (process timer only); MCP connectors, queue worker, hosted deployment/auth — not implemented.
 - Model providers: Ollama and Groq controls are preferences only; no inference requests or key vault are wired.
 - Applying: visible Playwright form preparation for supported Greenhouse/Lever pages. Each application has a separate user review and submit approval gate. Unknown required answers, CAPTCHA/MFA, and unsupported forms pause.
 - Email: optional Gmail read-only browser token flow; no background mail service.
@@ -16,12 +18,19 @@ Audit date: 2026-12-15
 ## Risks and actions
 
 - Replaced personal profile defaults in the current source tree with blank values; reviewed current tracked files for common credential patterns. `.env`, `data/`, and dependencies are ignored.
-- The previously pushed initial Git commit contains personal profile information. This audit does not rewrite published history; removing historical data requires a coordinated history rewrite and credential/session review.
+- No credential pattern was found in current tracked files. Gitleaks and TruffleHog are not installed, so history scanning was not performed. The previously pushed initial Git commit contains personal profile information. This audit does not rewrite published history; removing historical data requires a coordinated history rewrite and credential/session review.
 - Google OAuth client ID is a public identifier, not a client secret. Keep it in local ignored `.env`; do not add a client secret to this browser app.
 - Upgraded `pdfjs-dist` to 6.5.438 after the prior version was identified with a high severity advisory. Confirm with `npm audit` for the installed dependency tree.
 - CSP remains enabled and restricts scripts, connections, frames, forms, and embedding. No inline styles or event handlers were found in `index.html`.
 - Localhost has no authentication. Keep the server bound to loopback and do not expose it to a LAN or public network.
 - Do not scrape LinkedIn, Naukri, Indeed, or Glassdoor. Use supported public feeds, official APIs, or user-provided links/imports.
+
+## Maintenance findings
+
+- No TODO/FIXME markers were found. Remaining `console.log` statements were replaced with structured server events.
+- No committed build output or `node_modules` directory was found. `.env`, local workspace data, and installed dependencies are ignored.
+- The dependency audit is clean after the PDF.js update. ESLint, Prettier (new modules/tests/docs), and Node's built-in test runner are configured.
+- A `worker-once` command is not present because the queue worker belongs to Phase 3; deployment, MCP, and authentication work are not part of this increment.
 
 ## Phase order
 

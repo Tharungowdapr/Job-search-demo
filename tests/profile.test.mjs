@@ -1,0 +1,93 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import {
+  emptyStructuredProfile,
+  markProfileFieldEdited,
+  selectResumeBullets,
+  validateStructuredProfile,
+} from "../profile.mjs";
+
+test("profile schema file is valid JSON and documents the versioned profile", async () => {
+  const schema = JSON.parse(
+    await readFile(new URL("../profile.schema.json", import.meta.url), "utf8"),
+  );
+  assert.equal(schema.properties.schemaVersion.const, 1);
+  assert.ok(schema.required.includes("factSources"));
+});
+
+test("empty structured profile validates without inventing candidate facts", () => {
+  const profile = emptyStructuredProfile();
+  assert.equal(validateStructuredProfile(profile), profile);
+  assert.deepEqual(profile.projects, []);
+  assert.deepEqual(profile.experience, []);
+});
+
+test("resume template selects only existing evidence bullet IDs", () => {
+  const profile = emptyStructuredProfile();
+  profile.projects.push({
+    id: "project-1",
+    name: "Sample project",
+    oneLiner: "Test fixture only",
+    tags: ["software"],
+    bullets: [{ id: "bullet-1", text: "Fixture evidence", tags: ["backend"] }],
+  });
+  const selected = selectResumeBullets(profile, "sde", ["backend"]);
+  assert.deepEqual(
+    selected.find((item) => item.entryId === "project-1").bulletIds,
+    ["bullet-1"],
+  );
+  assert.equal(Object.hasOwn(selected[0], "text"), false);
+});
+
+test("profile validator rejects duplicate evidence IDs and unsupported provenance", () => {
+  const duplicate = emptyStructuredProfile();
+  duplicate.projects.push({
+    id: "p",
+    name: "Fixture",
+    oneLiner: "Fixture",
+    tags: [],
+    bullets: [
+      { id: "b", text: "One", tags: [] },
+      { id: "b", text: "Two", tags: [] },
+    ],
+  });
+  assert.throws(
+    () => validateStructuredProfile(duplicate),
+    /duplicate bullet id/,
+  );
+
+  const unsupportedSource = emptyStructuredProfile();
+  unsupportedSource.factSources.name = {
+    type: "model",
+    confirmedAt: new Date().toISOString(),
+  };
+  assert.throws(
+    () => validateStructuredProfile(unsupportedSource),
+    /type is invalid/,
+  );
+});
+
+test("editing a resume-derived field records the user as its new source", () => {
+  const profile = {
+    fullname: "Candidate",
+    factProvenance: {
+      fullname: {
+        sourceType: "resume",
+        confirmedAt: "2026-01-01T00:00:00.000Z",
+      },
+    },
+  };
+  const updated = markProfileFieldEdited(
+    profile,
+    "fullname",
+    "Updated Candidate",
+    "2026-02-01T00:00:00.000Z",
+  );
+  assert.equal(updated.factProvenance.fullname.sourceType, "user");
+  assert.equal(
+    updated.factProvenance.fullname.confirmedAt,
+    "2026-02-01T00:00:00.000Z",
+  );
+  assert.equal(profile.factProvenance.fullname.sourceType, "resume");
+});

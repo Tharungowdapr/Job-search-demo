@@ -9,6 +9,7 @@ import { saveResume, listResumes, deleteResume, readResume, RESUME_LIMITS } from
 import { extractResumeFacts } from './resume-parser.mjs';
 import { prepareApplicationForm, refreshApplicationForm, updateApplicationForm, submitApplicationForm, hasApplicationSession, closeApplicationBrowser } from './browser-agent.mjs';
 import { APPLICATION_STATES, createApplication, transitionApplication, editApplication, addHumanBarrier, resolveHumanBarrier, assessReadiness } from './workflow.mjs';
+import { emptyStructuredProfile, validateStructuredProfile } from './profile.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(ROOT, 'data');
@@ -107,12 +108,51 @@ async function handleApi(req, res, url) {
   if (!validLocalRequest(req)) return send(res, 403, { error:'Cross-origin requests are not allowed.' });
   if (url.pathname === '/api/health' && req.method === 'GET') return send(res, 200, { ok:true, app:'Northstar', version:1, host:HOST, gmailConfigured:Boolean(GMAIL_CLIENT_ID) });
   if (url.pathname === '/api/config' && req.method === 'GET') return send(res, 200, { gmailConfigured:Boolean(GMAIL_CLIENT_ID), gmailClientId:GMAIL_CLIENT_ID });
-  if (url.pathname === '/api/data' && req.method === 'GET') return send(res, 200, { data:await recoverInterruptedSubmissions(await readState()) });
+  if (url.pathname === '/api/profile' && req.method === 'GET') {
+    const data = await readState();
+    const profile = data?.structuredProfile || emptyStructuredProfile();
+    validateStructuredProfile(profile);
+    return send(res, 200, { profile, revision:data?.profileRevision || 0 });
+  }
+  if (url.pathname === '/api/profile' && req.method === 'PUT') {
+    const input = await readJson(req, 500_000);
+    try { validateStructuredProfile(input.profile); }
+    catch (error) { return send(res, 400, { error:`Structured profile is invalid: ${error.message}` }); }
+    const data = await readState();
+    if (!data) return send(res, 404, { error:'Save the workspace before updating the structured profile.' });
+    const previous = data.structuredProfile || emptyStructuredProfile();
+    if (JSON.stringify(previous) !== JSON.stringify(input.profile)) {
+      const history = Array.isArray(data.profileHistory) ? data.profileHistory : [];
+      const revision = Number(data.profileRevision || 0) + 1;
+      const current = { ...input.profile, updatedAt:new Date().toISOString() };
+      validateStructuredProfile(current);
+      data.profileHistory = [...history, { revision, profile:previous }].slice(-20);
+      data.profileRevision = revision;
+      data.structuredProfile = current;
+      await writeState(data);
+    }
+    return send(res, 200, { profile:data.structuredProfile, revision:data.profileRevision || 0 });
+  }
+  if (url.pathname === '/api/profile/history' && req.method === 'GET') {
+    const data = await readState();
+    return send(res, 200, { revisions:(data?.profileHistory || []).map(({ revision, profile }) => ({ revision, updatedAt:profile.updatedAt })) });
+  }
+  if (url.pathname === '/api/data' && req.method === 'GET') {
+    const data = await recoverInterruptedSubmissions(await readState());
+    if (data) {
+      data.structuredProfile ||= emptyStructuredProfile();
+      validateStructuredProfile(data.structuredProfile);
+    }
+    return send(res, 200, { data });
+  }
   if (url.pathname === '/api/data' && req.method === 'PUT') {
     const data = await readJson(req);
     if (!data || typeof data !== 'object' || !Array.isArray(data.jobs) || !data.profile || !data.settings) return send(res, 400, { error:'Workspace data shape is invalid.' });
+    data.structuredProfile ||= emptyStructuredProfile();
+    try { validateStructuredProfile(data.structuredProfile); }
+    catch (error) { return send(res, 400, { error:`Structured profile is invalid: ${error.message}` }); }
     data.jobs = data.jobs.map(job => reviewJob(job, data));
-    await writeState(data); return send(res, 200, { ok:true, jobs:data.jobs, savedAt:new Date().toISOString() });
+    await writeState(data); return send(res, 200, { ok:true, jobs:data.jobs, structuredProfile:data.structuredProfile, savedAt:new Date().toISOString() });
   }
   if (url.pathname === '/api/applications/prepare' && req.method === 'POST') {
     const input = await readJson(req, 20_000);

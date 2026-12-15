@@ -1,0 +1,177 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://northstar.local/schemas/profile-v1.json",
+  "title": "Northstar candidate profile",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "identity",
+    "links",
+    "education",
+    "skills",
+    "projects",
+    "experience",
+    "achievements",
+    "preferences",
+    "factSources",
+    "updatedAt"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "identity": { "$ref": "#/$defs/identity" },
+    "links": { "$ref": "#/$defs/links" },
+    "education": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "degree",
+          "institution",
+          "university",
+          "graduationYear",
+          "score"
+        ],
+        "properties": {
+          "degree": { "type": "string" },
+          "institution": { "type": "string" },
+          "university": { "type": "string" },
+          "graduationYear": { "type": "string", "maxLength": 4 },
+          "score": { "type": "string" }
+        },
+        "additionalProperties": true
+      }
+    },
+    "skills": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "group", "proficiency"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "group": { "type": "string" },
+          "proficiency": {
+            "enum": [
+              "beginner",
+              "intermediate",
+              "advanced",
+              "expert",
+              "unspecified"
+            ]
+          }
+        }
+      }
+    },
+    "projects": { "$ref": "#/$defs/evidenceItems" },
+    "experience": { "$ref": "#/$defs/evidenceItems" },
+    "achievements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "evidence"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "evidence": { "type": "string" }
+        }
+      }
+    },
+    "preferences": {
+      "type": "object",
+      "required": [
+        "roleFamilies",
+        "locations",
+        "remoteFromIndia",
+        "relocation",
+        "batchYear",
+        "blacklistCompanies",
+        "mustHaveKeywords",
+        "avoidKeywords"
+      ],
+      "properties": {
+        "roleFamilies": { "type": "array", "items": { "type": "string" } },
+        "locations": { "type": "array", "items": { "type": "string" } },
+        "minimumCompensation": { "type": ["object", "null"] },
+        "remoteFromIndia": { "type": "boolean" },
+        "relocation": { "type": "boolean" },
+        "batchYear": { "type": "string", "maxLength": 4 },
+        "blacklistCompanies": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "mustHaveKeywords": { "type": "array", "items": { "type": "string" } },
+        "avoidKeywords": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "factSources": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["type", "confirmedAt"],
+        "properties": {
+          "type": { "enum": ["user", "resume", "source_url"] },
+          "confirmedAt": { "type": "string" },
+          "reference": { "type": "string" }
+        }
+      }
+    },
+    "updatedAt": { "type": "string", "format": "date-time" }
+  },
+  "$defs": {
+    "identity": {
+      "type": "object",
+      "required": [
+        "fullName",
+        "email",
+        "phone",
+        "city",
+        "country",
+        "workAuthorization"
+      ],
+      "properties": {
+        "fullName": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "city": { "type": "string" },
+        "country": { "type": "string" },
+        "workAuthorization": { "type": "string" }
+      }
+    },
+    "links": {
+      "type": "object",
+      "required": ["github", "linkedin", "portfolio"],
+      "properties": {
+        "github": { "type": "string" },
+        "linkedin": { "type": "string" },
+        "portfolio": { "type": "string" }
+      }
+    },
+    "evidenceItems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "tags", "bullets"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "organization": { "type": "string" },
+          "title": { "type": "string" },
+          "oneLiner": { "type": "string" },
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "bullets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "text", "tags"],
+              "properties": {
+                "id": { "type": "string" },
+                "text": { "type": "string", "maxLength": 1200 },
+                "tags": { "type": "array", "items": { "type": "string" } }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

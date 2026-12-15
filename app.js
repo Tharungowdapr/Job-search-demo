@@ -1,3 +1,5 @@
+import { markProfileFieldEdited } from './profile.mjs';
+
 const STORAGE_KEY = 'northstar-job-workspace-v1';
 
 const seedJobs = [
@@ -30,8 +32,8 @@ let toastTimer;
 function loadState() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-    return { profile: { ...defaultProfile, ...(saved.profile || {}) }, settings: { ...defaultSettings, ...(saved.settings || {}) }, jobs: Array.isArray(saved.jobs) ? saved.jobs : seedJobs.map(x => ({ ...x })), activity: Array.isArray(saved.activity) ? saved.activity : [], resumes:Array.isArray(saved.resumes)?saved.resumes:[], applications:Array.isArray(saved.applications)?saved.applications:[], pendingEmailUpdates:Array.isArray(saved.pendingEmailUpdates)?saved.pendingEmailUpdates:[], lastAgentSearch:saved.lastAgentSearch||null };
-  } catch { return { profile: { ...defaultProfile }, settings: { ...defaultSettings }, jobs: seedJobs.map(x => ({ ...x })), activity: [], resumes:[], applications:[], pendingEmailUpdates:[], lastAgentSearch:null }; }
+    return { profile: { ...defaultProfile, ...(saved.profile || {}) }, structuredProfile:saved.structuredProfile||null, settings: { ...defaultSettings, ...(saved.settings || {}) }, jobs: Array.isArray(saved.jobs) ? saved.jobs : seedJobs.map(x => ({ ...x })), activity: Array.isArray(saved.activity) ? saved.activity : [], resumes:Array.isArray(saved.resumes)?saved.resumes:[], applications:Array.isArray(saved.applications)?saved.applications:[], pendingEmailUpdates:Array.isArray(saved.pendingEmailUpdates)?saved.pendingEmailUpdates:[], lastAgentSearch:saved.lastAgentSearch||null };
+  } catch { return { profile: { ...defaultProfile }, structuredProfile:null, settings: { ...defaultSettings }, jobs: seedJobs.map(x => ({ ...x })), activity: [], resumes:[], applications:[], pendingEmailUpdates:[], lastAgentSearch:null }; }
 }
 function persist() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -40,7 +42,7 @@ function persist() {
       const response = await fetch('/api/data', { method:'PUT', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(state) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Local save failed');
-      if (Array.isArray(result.jobs)) { state.jobs = result.jobs; localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); renderAll(); }
+      if (Array.isArray(result.jobs)) { state.jobs = result.jobs; state.structuredProfile=result.structuredProfile||state.structuredProfile; localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); renderAll(); }
     }).catch(() => {});
   }
   renderAll();
@@ -93,7 +95,7 @@ function populateProfile() {
 }
 function readProfileForm() {
   const keys = ['fullname', 'firstname', 'email', 'phone', 'city', 'country', 'linkedin', 'github', 'portfolio', 'degree', 'college', 'grad', 'cgpa', 'resume', 'roles', 'skills', 'experience', 'projects'];
-  keys.forEach(k => { const el = document.getElementById(`profile-${k}`); if (el) state.profile[k] = el.value.trim(); });
+  keys.forEach(k => { const el = document.getElementById(`profile-${k}`); if (el) { const value = el.value.trim(); if (value !== state.profile[k]) state.profile = markProfileFieldEdited(state.profile, k, value); else state.profile[k] = value; } });
   state.profile.remoteIndia = document.getElementById('profile-remote-india').checked;
   state.profile.relocation = document.getElementById('profile-relocation').checked;
 }

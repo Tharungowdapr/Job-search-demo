@@ -6,7 +6,8 @@
     "start": "node server.mjs",
     "test": "node --test",
     "lint": "eslint .",
-    "format:check": "prettier . --check"
+    "format": "prettier --write eslint.config.js profile.mjs profile.schema.json tests/*.mjs docs/*.md",
+    "format:check": "prettier --check eslint.config.js profile.mjs profile.schema.json tests/*.mjs docs/*.md"
   },
   "dependencies": {
     "mammoth": "1.13.0",
