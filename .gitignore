@@ -1,3 +1,12 @@
 data/
 node_modules/
 .env
+.env.*
+!.env.example
+dist/
+coverage/
+test-results/
+playwright-report/
+__pycache__/
+.DS_Store
+*.log

@@ -1,14 +1,14 @@
 # Northstar — local job-search workspace
 
-Northstar is a local-first job-search assistant shaped around Tharun's confirmed search preferences. It can search public no-key Remotive and Arbeitnow feeds, configured Greenhouse and Lever boards, and open native Google Jobs and LinkedIn Jobs searches. It can prepare, review, and submit supported application forms after the user approves each exact application.
+Northstar is a local-first job-search assistant. It can search public no-key Remotive and Arbeitnow feeds, configured Greenhouse and Lever boards, and open native Google Jobs and LinkedIn Jobs searches. It can prepare, review, and submit supported application forms after the user approves each exact application.
 
 ## Run the preview
 
-Install Node.js 20.19 or newer and Google Chrome or Microsoft Edge. Run `npm install` once for the local parsers and browser driver, then double-click `open-northstar.cmd` to start the local server and open Northstar automatically at **http://localhost:8765**. Port 8765 is the local web port; no port 53 setup is needed. Keep the PowerShell window open while using the app; close it to stop the server. No API key is needed for job discovery. Opening `index.html` directly shows the offline preview; resume extraction, source sync, and durable local-file storage require the server.
+Install Node.js 22 or newer and Google Chrome or Microsoft Edge. If `.env` does not exist, copy `.env.example` to `.env`; run `npm install` once for the local parsers and browser driver, then double-click `open-northstar.cmd` to start the local server and open Northstar automatically at **http://localhost:8765**. Port 8765 is the local web port; no port 53 setup is needed. Keep the PowerShell window open while using the app; close it to stop the server. No API key is needed for job discovery. Opening `index.html` directly shows the offline preview; resume extraction, source sync, and durable local-file storage require the server.
 
 ### Gmail setup (one-time)
 
-The local `.env` file is already configured with your Google OAuth client ID. That value is an identifier, not a client secret; browser-based Google sign-in requires it to be sent to Google's sign-in library, but it is no longer shown or saved in Northstar's page settings. Keep any Google client secret out of this local browser app. The `.env` file is excluded from Git. Start `open-northstar.cmd`, keep its window open, then select **Connect Gmail** in Settings. If the page does not open, the window will show the server error. If it says port 8765 is already in use, close the other Northstar server window first. Add `http://localhost:8765` as an authorized JavaScript origin in Google Cloud OAuth settings.
+The `.env` file is local and excluded from Git. Copy `.env.example` to `.env`, then set `GMAIL_CLIENT_ID` to the Web OAuth client ID from your Google Cloud project. This is a public identifier, not a client secret; it must be available to the browser sign-in library. Never put a Google client secret in this local browser app. Start `open-northstar.cmd`, keep its window open, then select **Connect Gmail** in Settings. Add `http://localhost:8765` as an authorized JavaScript origin in Google Cloud OAuth settings.
 
 Open Northstar in Chrome or Edge running on the same Windows computer as the server. The ChatGPT in-app browser has its own isolated `localhost` and cannot connect to this Windows server.
 

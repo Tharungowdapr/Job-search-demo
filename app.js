@@ -7,13 +7,9 @@ const seedJobs = [
 ];
 
 const defaultProfile = {
-  fullname: 'Tharun Gowda P R', firstname: 'Tharun', email: 'tharungowdapr@gmail.com', phone: '+91 7411504315', city: 'Bengaluru', country: 'India',
-  linkedin: 'https://linkedin.com/in/tharun-gowda-p-r-836696382', github: 'https://github.com/Tharungowdapr', portfolio: 'https://tharun-gowda-pr.vercel.app',
-  degree: 'B.E. Artificial Intelligence & Machine Learning', college: 'RV College of Engineering, Bengaluru', grad: '2027', cgpa: '8.16 / 10', resume: 'Tharun_Gowda_P_R_Resume ats.pdf',
-  roles: 'Software Development Engineer, Backend Engineering, DevOps / SRE, AI / ML Engineering, Generative AI / LLM',
-  skills: 'Python, SQL, C, JavaScript, PyTorch, TensorFlow, scikit-learn, LightGBM, Transformers, LangChain, LangGraph, RAG, FAISS, ChromaDB, Ollama, FastAPI, Next.js, Docker, GitHub Actions, MLflow, Linux, OpenCV',
-  experience: 'Computer Vision internship: Vehicle Re-ID project. Employer, official title, and dates have not been provided yet; do not invent them in applications.',
-  projects: 'Research-IDE: AI research assistant using Zotero/arXiv retrieval and FastAPI. AaharAI NutriSync: hybrid RAG nutrition assistant with ChromaDB, Ollama and Groq. AegisClick: ad-fraud detection with FastAPI, LightGBM, PyTorch, Kafka and monitoring. Vehicle Re-ID Uncertainty Platform: multi-camera computer vision system using PyTorch, FastAPI, FAISS, OpenCV, Docker and CI/CD.',
+  fullname: '', firstname: '', email: '', phone: '', city: '', country: '',
+  linkedin: '', github: '', portfolio: '', degree: '', college: '', grad: '', cgpa: '', resume: '',
+  roles: '', skills: '', experience: '', projects: '',
   remoteIndia: true, relocation: true, photo: ''
 };
 const defaultSettings = { scheduleEnabled: false, frequency: 'daily', time: '08:00', timezone: 'Asia/Kolkata', limit: 100, provider: 'ollama', model: '', indiaTotal: 20, indiaBase: 15, indiaBaseTarget: 18, usd: 90000, eur: 90000, sources: [], gmailAutoSync: false, freeJobSources:['remotive','arbeitnow'] };
@@ -50,7 +46,7 @@ function persist() {
   renderAll();
 }
 function escapeHtml(s = '') { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-function initials(name) { return (name || 'TG').trim().split(/\s+/).slice(0, 2).map(p => p[0]).join('').toUpperCase() || 'TG'; }
+function initials(name) { return (name || 'YP').trim().split(/\s+/).slice(0, 2).map(p => p[0]).join('').toUpperCase() || 'YP'; }
 function scoreJob(job) {
   if (job.demo) return job.score;
   let score = 42;
@@ -151,7 +147,7 @@ async function extractResume(id) {
     pendingResumeExtraction = result;
     document.getElementById('resume-review-title').textContent = `Review details from ${resume.name}`;
     document.getElementById('resume-review-meta').textContent = `${result.facts.length} possible facts found · ${result.textCharacters.toLocaleString()} characters read on this computer`;
-    document.getElementById('resume-review-content').innerHTML = result.facts.map((fact,index)=>`<article class="fact-review-row"><label class="checkbox-field"><input type="checkbox" data-confirm-resume-fact="${escapeHtml(fact.key)}"><span>Use this value</span></label><label>${escapeHtml(fact.label)}<input data-resume-fact-value="${escapeHtml(fact.key)}" value="${escapeHtml(fact.value)}"></label><small>Source excerpt · ${escapeHtml(fact.evidence)} · ${escapeHtml(fact.confidence)} confidence</small></article>`).join('');
+    document.getElementById('resume-review-content').innerHTML = result.facts.map(fact=>`<article class="fact-review-row"><label class="checkbox-field"><input type="checkbox" data-confirm-resume-fact="${escapeHtml(fact.key)}"><span>Use this value</span></label><label>${escapeHtml(fact.label)}<input data-resume-fact-value="${escapeHtml(fact.key)}" value="${escapeHtml(fact.value)}"></label><small>Source excerpt · ${escapeHtml(fact.evidence)} · ${escapeHtml(fact.confidence)} confidence</small></article>`).join('');
     const dialog = document.getElementById('resume-review-dialog');
     if (!dialog.open) dialog.showModal();
     status.textContent = 'Review each suggestion. Only checked facts will be added to your profile.';

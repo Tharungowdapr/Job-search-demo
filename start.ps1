@@ -13,11 +13,11 @@ if (Test-Path -LiteralPath $envFile) {
 }
 $node = Get-Command node -ErrorAction SilentlyContinue
 if (-not $node) {
-  Write-Error 'Node.js 20.19 or newer is required. Install it from https://nodejs.org/ and run this script again.'
+  Write-Error 'Node.js 22 or newer is required. Install it from https://nodejs.org/ and run this script again.'
 }
 $nodeVersion = (& $node.Source --version).Trim().TrimStart('v')
-if ([version]$nodeVersion -lt [version]'20.19') {
-  Write-Error "Node.js 20.19 or newer is required. Detected $nodeVersion."
+if ([version]$nodeVersion -lt [version]'22.0') {
+  Write-Error "Node.js 22 or newer is required. Detected $nodeVersion."
 }
 Set-Location -LiteralPath $PSScriptRoot
 & $node.Source server.mjs

@@ -17,10 +17,15 @@ const PORT = Number(process.env.PORT || 8765);
 // Bind to the same loopback family browsers resolve first for "localhost" on Windows (IPv6 ::1).
 const HOST = 'localhost';
 const GMAIL_CLIENT_ID = String(process.env.GMAIL_CLIENT_ID || '').trim();
+if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) throw new Error('PORT must be an integer from 1 to 65535.');
+if (GMAIL_CLIENT_ID && !/^[0-9]+-[a-z0-9-]+\.apps\.googleusercontent\.com$/i.test(GMAIL_CLIENT_ID)) throw new Error('GMAIL_CLIENT_ID is not a valid Google OAuth web client identifier.');
 const MIME = { '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.json':'application/json; charset=utf-8', '.svg':'image/svg+xml', '.png':'image/png', '.ico':'image/x-icon' };
 let scheduledKey = '';
 let discoveryInProgress = false;
 const applicationBusy = new Set();
+function logEvent(level, event, details = {}) {
+  process.stdout.write(`${JSON.stringify({ time:new Date().toISOString(), level, event, ...details })}\n`);
+}
 
 async function readState() {
   try { return JSON.parse(await fs.readFile(STATE_FILE, 'utf8')); }
@@ -309,6 +314,10 @@ async function handleApi(req, res, url) {
   }
   return send(res, 404, { error:'API route not found.' });
 }
+function handleHealth(req, res) {
+  if (!validLocalRequest(req)) return send(res, 403, { error:'Cross-origin requests are not allowed.' });
+  return send(res, 200, { ok:true, app:'Northstar', version:1, host:HOST, gmailConfigured:Boolean(GMAIL_CLIENT_ID) });
+}
 async function serveStatic(req, res, url) {
   const pathname = decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname);
   const file = path.resolve(ROOT, `.${pathname}`);
@@ -324,17 +333,18 @@ const server = http.createServer(async (req, res) => {
     const requestHost = String(req.headers.host || '').split(':')[0].toLowerCase();
     if (!['127.0.0.1','localhost'].includes(requestHost)) return send(res, 400, { error:'Use the local address printed by Northstar.' });
     const url = new URL(req.url, `http://${req.headers.host || `${HOST}:${PORT}`}`);
-    if (url.pathname.startsWith('/api/')) await handleApi(req, res, url);
+    if (url.pathname === '/healthz' && req.method === 'GET') handleHealth(req, res);
+    else if (url.pathname.startsWith('/api/')) await handleApi(req, res, url);
     else if (req.method === 'GET' || req.method === 'HEAD') await serveStatic(req, res, url);
     else send(res, 405, { error:'Method not allowed.' });
   } catch (error) { send(res, 500, { error:error.message || 'Unexpected local server error.' }); }
 });
 server.on('error', error => {
-  if (error.code === 'EADDRINUSE') console.error(`Port ${PORT} is already in use. Close the other Northstar window or set PORT to another free port.`);
-  else console.error('Northstar could not start:', error.message);
+  if (error.code === 'EADDRINUSE') logEvent('error', 'server_port_in_use', { port:PORT });
+  else logEvent('error', 'server_start_failed', { message:error.message });
   process.exitCode = 1;
 });
-server.listen(PORT, HOST, () => console.log(`Northstar is running at http://localhost:${PORT}`));
+server.listen(PORT, HOST, () => logEvent('info', 'server_started', { url:`http://localhost:${PORT}`, port:PORT }));
 
 function dateKeyForTimeZone(date, timezone) {
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone:timezone || 'Asia/Kolkata', year:'numeric', month:'2-digit', day:'2-digit', weekday:'short', hour:'2-digit', minute:'2-digit', hourCycle:'h23' }).formatToParts(date);
@@ -352,8 +362,30 @@ async function scheduledSweep() {
   if (scheduledKey === key) return;
   const sources = normalizeSources(s.sources || []); if (!sources.length) return;
   scheduledKey = key; discoveryInProgress = true;
-  try { const result = await discoverJobs({ greenhouse:sources.filter(x=>x.provider==='greenhouse').map(x=>({slug:x.board})), lever:sources.filter(x=>x.provider==='lever').map(x=>({slug:x.board})) }); data.jobs = mergeJobs(data.jobs, result.jobs, data); data.lastSync = new Date().toISOString(); data.lastSyncErrors = result.boards.filter(x=>x.error).map(x=>({board:x.board,provider:x.provider,...x.error})); await writeState(data); console.log(`Scheduled sync added/updated ${result.jobs.length} source postings.`); }
-  catch (error) { console.error('Scheduled discovery failed:', error.message); }
+  try { const result = await discoverJobs({ greenhouse:sources.filter(x=>x.provider==='greenhouse').map(x=>({slug:x.board})), lever:sources.filter(x=>x.provider==='lever').map(x=>({slug:x.board})) }); data.jobs = mergeJobs(data.jobs, result.jobs, data); data.lastSync = new Date().toISOString(); data.lastSyncErrors = result.boards.filter(x=>x.error).map(x=>({board:x.board,provider:x.provider,...x.error})); await writeState(data); logEvent('info', 'scheduled_sync_complete', { count:result.jobs.length }); }
+  catch (error) { logEvent('error', 'scheduled_sync_failed', { message:error.message }); }
   finally { discoveryInProgress = false; }
 }
-setInterval(() => scheduledSweep().catch(error => console.error(error)), 60_000).unref();
+setInterval(() => scheduledSweep().catch(error => logEvent('error', 'scheduled_sweep_failed', { message:error.message })), 60_000).unref();
+
+let shuttingDown = false;
+async function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  logEvent('info', 'server_shutdown_started', { signal });
+  const forceExit = setTimeout(() => { logEvent('error', 'server_shutdown_timeout'); process.exit(1); }, 10_000);
+  forceExit.unref();
+  server.close(async () => {
+    try {
+      const data = await readState();
+      for (const application of data?.applications || []) if (application.sessionId) await closeApplicationBrowser(application.sessionId);
+      logEvent('info', 'server_shutdown_complete');
+      process.exitCode = 0;
+    } catch (error) {
+      logEvent('error', 'server_shutdown_failed', { message:error.message });
+      process.exitCode = 1;
+    }
+  });
+}
+process.on('SIGINT', () => void shutdown('SIGINT'));
+process.on('SIGTERM', () => void shutdown('SIGTERM'));
