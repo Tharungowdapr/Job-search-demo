@@ -49,7 +49,8 @@ This plan takes the current local prototype toward a usable, dependable job-sear
 - Let the user confirm missing personal facts and the Vehicle Re-ID internship employer/title/dates when available.
 - Keep multiple resume versions, associate a tailored version with each job, and preserve the source resume.
 - Generate tailored resume and cover-letter drafts only from confirmed facts; show a diff and require review before saving or attaching.
-- Improve backup/restore and structured-data export so the user can move or recover the local workspace.
+- Versioned local workspace backup and validated restore are implemented, including compatibility with legacy backups and a confirmation step before replacement.
+- Remaining: the Vehicle Re-ID internship employer/title/dates are not in the repository; keep them blank until the user supplies them. Real browser review of generated exports remains a manual validation step.
 
 ### 6. Complete application workflow coverage
 

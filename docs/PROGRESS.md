@@ -57,3 +57,8 @@ Added editable target locations, remote-from-India and sponsored-relocation opti
 Recorded whether each preference is a default, legacy saved value, or explicitly confirmed by the user, plus bounded history of changed values.
 Attached the preference snapshot to each eligibility review and CSV export so the user can see the criteria behind a decision.
 Validation: preference provenance, invalid input, zero thresholds, location relevance, and export snapshot tests are included; final regression, lint, format, and audit checks pending.
+
+Phase 10 — Workspace backup and restore (complete)
+Versioned local JSON backups and added a restore picker in Settings, while retaining compatibility with previously downloaded workspace JSON backups.
+Validated backup size, required workspace shape, arrays, and structured profile before allowing replacement; restore always requires explicit user confirmation and persists to the local server when available.
+Validation: backup round-trip, legacy format, malformed JSON, missing fields, invalid profile schema, and oversized file checks pass; full regression, lint, format, and audit checks recorded for this phase commit.

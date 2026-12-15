@@ -12,6 +12,10 @@ import {
   applyPreferenceEdits,
   withPreferenceProvenance,
 } from "./preferences.mjs";
+import {
+  createWorkspaceBackup,
+  parseWorkspaceBackup,
+} from "./workspace-backup.mjs";
 
 const STORAGE_KEY = "northstar-job-workspace-v1";
 
@@ -1118,6 +1122,52 @@ async function downloadStructuredResume(format) {
     showToast(`${format.toUpperCase()} resume downloaded`);
   } catch (error) {
     showToast(error.message);
+  }
+}
+async function restoreWorkspaceBackup(file) {
+  if (!file) return;
+  try {
+    const restored = parseWorkspaceBackup(await file.text());
+    if (
+      !confirm(
+        `Restore backup from ${file.name}? This replaces the current local workspace. Download a backup of the current data first if you may need it.`,
+      )
+    )
+      return;
+    if (localServiceAvailable) {
+      const response = await fetch("/api/data", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(restored),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Restore failed.");
+      restored.jobs = result.jobs || restored.jobs;
+      restored.structuredProfile =
+        result.structuredProfile || restored.structuredProfile;
+      restored.coverLetterDrafts = result.coverLetterDrafts || {};
+    }
+    state = {
+      ...restored,
+      settings: withPreferenceProvenance(
+        restored.settings,
+        Object.keys(restored.settings),
+      ),
+      profile: { ...defaultProfile, ...restored.profile },
+      jobs: restored.jobs,
+      applications: restored.applications || [],
+      resumes: restored.resumes || [],
+      activity: restored.activity || [],
+      coverLetterDrafts: restored.coverLetterDrafts || {},
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    populateProfile();
+    populateSettings();
+    renderAll();
+    renderStructuredProfileEditor();
+    showToast("Workspace backup restored");
+  } catch (error) {
+    showToast(error.message || "Could not restore this backup.");
   }
 }
 function createCoverLetterDraft() {
@@ -3355,10 +3405,21 @@ function wireEvents() {
     .addEventListener("click", () =>
       downloadFile(
         "northstar-backup.json",
-        JSON.stringify(state, null, 2),
+        createWorkspaceBackup(state),
         "application/json",
       ),
     );
+  document
+    .getElementById("restore-backup")
+    .addEventListener("click", () =>
+      document.getElementById("restore-backup-file").click(),
+    );
+  document
+    .getElementById("restore-backup-file")
+    .addEventListener("change", (event) => {
+      restoreWorkspaceBackup(event.currentTarget.files?.[0]);
+      event.currentTarget.value = "";
+    });
   document.getElementById("clear-data").addEventListener("click", () => {
     if (
       confirm(
