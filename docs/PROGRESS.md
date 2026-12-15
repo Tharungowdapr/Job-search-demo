@@ -15,3 +15,9 @@ Added a shared SQLite/Neon-compatible SQL schema for companies, jobs, scores, di
 Added a Drizzle-backed database opener: local Node SQLite by default, or Neon PostgreSQL when `DATABASE_URL` is configured; the legacy workspace JSON remains active until a separately validated migration.
 Added idempotent schema creation, SQLite foreign-key/WAL setup, PostgreSQL transaction setup, environment documentation, and a database readiness command.
 Validation: SQLite schema and uniqueness constraints are exercised by automated tests; full test, lint, format, and dependency checks recorded with this phase commit.
+
+Phase 3 — Public job-source reliability (in progress)
+Added public Greenhouse, Lever, Ashby, and SmartRecruiters company-board adapters plus existing Remotive and Arbeitnow feeds behind a common source interface.
+Added request timeouts, transient retry with jitter/Retry-After, ETag/Last-Modified caching, six-hour Remotive cache to respect its published request cadence, and per-host circuit breaking.
+Wired supported ATS board identifiers into Settings, manual sync, search, local scheduled sync, and a lock-protected `make worker-once` CLI; verified public Ashby and SmartRecruiters endpoint contracts against vendor docs.
+Validation: provider normalization, public-only query, RSS/Algolia fixtures, retry/cache/circuit, worker dedupe, and safe status preservation are tested; legal alert ingestion and a verified ATS seed catalog remain before Phase 3 is complete.

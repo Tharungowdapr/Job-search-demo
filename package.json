@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
+    "worker:once": "node worker/run_once.mjs",
     "test": "node --test",
     "lint": "eslint .",
     "format": "prettier --write eslint.config.js profile.mjs profile.schema.json tests/*.mjs docs/*.md",

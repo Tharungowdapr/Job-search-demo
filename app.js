@@ -103,7 +103,7 @@ const defaultSettings = {
   eur: 90000,
   sources: [],
   gmailAutoSync: false,
-  freeJobSources: ["remotive", "arbeitnow"],
+  freeJobSources: ["remotive", "arbeitnow", "weworkremotely", "hackernews"],
 };
 let state = loadState();
 let localServiceAvailable = false;
@@ -1147,6 +1147,22 @@ function populateSettings() {
   document.getElementById("source-arbeitnow").checked = (
     s.freeJobSources || ["remotive", "arbeitnow"]
   ).includes("arbeitnow");
+  document.getElementById("source-weworkremotely").checked = (
+    s.freeJobSources || [
+      "remotive",
+      "arbeitnow",
+      "weworkremotely",
+      "hackernews",
+    ]
+  ).includes("weworkremotely");
+  document.getElementById("source-hackernews").checked = (
+    s.freeJobSources || [
+      "remotive",
+      "arbeitnow",
+      "weworkremotely",
+      "hackernews",
+    ]
+  ).includes("hackernews");
   const sync = document.getElementById("sync-status");
   if (sync)
     sync.textContent = state.lastSync
@@ -1165,7 +1181,12 @@ function readSettingsForm() {
         board: rest.join(":").trim(),
       };
     })
-    .filter((x) => ["greenhouse", "lever"].includes(x.provider) && x.board);
+    .filter(
+      (x) =>
+        ["greenhouse", "lever", "ashby", "smartrecruiters"].includes(
+          x.provider,
+        ) && x.board,
+    );
   state.settings = {
     ...state.settings,
     scheduleEnabled: document.getElementById("schedule-enabled").checked,
@@ -1182,7 +1203,12 @@ function readSettingsForm() {
     usd: +document.getElementById("target-usd").value || 90000,
     eur: +document.getElementById("target-eur").value || 90000,
     gmailAutoSync: document.getElementById("gmail-auto-sync").checked,
-    freeJobSources: ["remotive", "arbeitnow"].filter(
+    freeJobSources: [
+      "remotive",
+      "arbeitnow",
+      "weworkremotely",
+      "hackernews",
+    ].filter(
       (provider) => document.getElementById("source-" + provider).checked,
     ),
     sources,
@@ -2117,7 +2143,7 @@ async function syncPublicBoards() {
     );
   const sources = state.settings.sources || [];
   if (!sources.length) {
-    showToast("Add Greenhouse or Lever board IDs in Settings first");
+    showToast("Add a supported public ATS board ID in Settings first");
     return go("settings");
   }
   button.disabled = true;

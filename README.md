@@ -1,6 +1,6 @@
 # Northstar — local job-search workspace
 
-Northstar is a local-first job-search assistant. It can search public no-key Remotive and Arbeitnow feeds, configured Greenhouse and Lever boards, and open native Google Jobs and LinkedIn Jobs searches. It can prepare, review, and submit supported application forms after the user approves each exact application.
+Northstar is a local-first job-search assistant. It can search public no-key Remotive, Arbeitnow, We Work Remotely, and Hacker News feeds, configured Greenhouse, Lever, Ashby, and SmartRecruiters boards, and open native Google Jobs and LinkedIn Jobs searches. It can prepare, review, and submit supported application forms after the user approves each exact application.
 
 ## Run the preview
 
@@ -14,7 +14,7 @@ Open Northstar in Chrome or Edge running on the same Windows computer as the ser
 
 ## What is ready today
 
-Job discovery, eligibility scoring, source links, tracker updates, supported Greenhouse/Lever form preparation, and the per-application review/approval gate are available. Remotive and Arbeitnow can be searched without credentials. Google Jobs and LinkedIn buttons open their native search pages; they are not imported or auto-applied through an unofficial scraper.
+Job discovery, eligibility scoring, source links, tracker updates, supported Greenhouse/Lever form preparation, and the per-application review/approval gate are available. Public ATS board sync supports Greenhouse, Lever, Ashby, and SmartRecruiters; no-key feeds include Remotive, Arbeitnow, We Work Remotely RSS, and Hacker News Who is Hiring. Google Jobs and LinkedIn buttons open their native search pages; they are not imported or auto-applied through an unofficial scraper.
 
 ## What is not wired yet
 
@@ -28,7 +28,7 @@ The UI includes:
 - Editable candidate profile, resume filename, optional profile picture, skills, project evidence, and user-confirmed computer-vision internship note.
 - Job table with CSV import/export, search, filters, eligibility labels, fit estimate, and an application tracker with status history and observed submission evidence.
 - Optional Gmail read-only sync: a user-triggered retrieval of up to 30 inbox messages from the past 30 days, with optional 15-minute checks while the app is open and the token remains valid. Seen message IDs are retained for deduplication; subjects, short snippets, dates, and links are saved only for matched suggestions. Every status update waits for your confirmation.
-- Search agent: enter a plain-language request to query enabled Remotive/Arbeitnow public feeds and configured Greenhouse/Lever company boards, rank locally by prompt terms, and add matching listings to the tracker. Each listing retains a source link. Remotive asks clients to attribute/link back and limits recommended refresh cadence; its public data may be delayed.
+- Search agent: enter a plain-language request to query enabled no-key feeds and configured public ATS company boards, rank locally by prompt terms, and add matching listings to the tracker. Each listing retains a source link. Remotive asks clients to attribute/link back and limits recommended refresh cadence; its public data may be delayed.
 - Google Jobs and LinkedIn Jobs buttons open native searches in your browser using the search prompt. They do not import listings or automate LinkedIn applications; copy a posting URL into Add a job. LinkedIn does not provide a general public job-search/apply API for this local app.
 - Configurable Greenhouse/Lever public board feeds, manual sync, and a local schedule preference. Model-provider selection is still a preference only; no model API connection is active.
 - Per-role application checklist showing the available profile facts and a clear review boundary.
