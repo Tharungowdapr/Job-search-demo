@@ -7,6 +7,7 @@ import {
 } from "./profile.mjs";
 import { decodeGmailBody, parseJobAlert } from "./job-alerts.mjs";
 import { parseBoardInput } from "./sources.mjs";
+import { exportJobsCsv } from "./job-export.mjs";
 
 const STORAGE_KEY = "northstar-job-workspace-v1";
 
@@ -2407,10 +2408,6 @@ function parseCSV(text) {
     })
     .filter(Boolean);
 }
-function csvCell(value) {
-  const s = String(value ?? "");
-  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
 function downloadFile(filename, content, type = "text/plain") {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([content], { type }));
@@ -2419,24 +2416,11 @@ function downloadFile(filename, content, type = "text/plain") {
   setTimeout(() => URL.revokeObjectURL(a.href), 500);
 }
 function exportJobs(list) {
-  const keys = [
-    "title",
-    "company",
-    "role",
-    "location",
-    "compensation",
-    "eligibility",
-    "source",
-    "url",
-    "description",
-    "status",
-    "score",
-  ];
-  const lines = [
-    keys.join(","),
-    ...list.map((j) => keys.map((k) => csvCell(j[k])).join(",")),
-  ];
-  downloadFile("northstar-jobs.csv", lines.join("\r\n"), "text/csv");
+  downloadFile(
+    "northstar-jobs.csv",
+    exportJobsCsv(list),
+    "text/csv;charset=utf-8",
+  );
 }
 function handlePhoto(file) {
   if (!file) return;

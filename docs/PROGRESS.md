@@ -45,3 +45,9 @@ Added explainable prompt ranking that weights job-title matches above descriptio
 Added profile relevance scoring from the saved role targets and skills, including per-match reasons that are persisted with job records.
 Updated job results and review panels to show relevance separately from eligibility; fit filters now use relevance thresholds while eligibility filters use the independent pass/review/fail decision.
 Validation: all 50 unit tests pass; ESLint, repository formatting, targeted source formatting, offline npm audit (0 vulnerabilities), and `git diff --check` pass.
+
+Phase 8 — Evidence-rich job export (complete)
+Expanded CSV export with source platform and links, posting/check dates, profile relevance reasons, search match reasons, independent eligibility decision, summaries, and each role/seniority/location/sponsorship/compensation gate's status, reason, and excerpt.
+Added UTF-8 BOM and spreadsheet-formula neutralization for imported cell content while retaining CSV quoting for commas, quotes, and line breaks.
+Kept export based on the current shortlist and preserved the existing user-driven export action.
+Validation: export tests cover eligibility evidence, source links, relevance reasons, quoting, and formula neutralization; full regression, lint, format, and audit checks pending this phase.
