@@ -76,6 +76,19 @@
         }
       }
     },
+    "workAuthorizationAnswers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["country", "authorized", "requiresSponsorship"],
+        "properties": {
+          "country": { "type": "string", "maxLength": 100 },
+          "authorized": { "type": "boolean" },
+          "requiresSponsorship": { "type": "boolean" },
+          "details": { "type": "string", "maxLength": 1000 }
+        }
+      }
+    },
     "preferences": {
       "type": "object",
       "required": [
@@ -108,7 +121,8 @@
           "items": { "type": "string" }
         },
         "mustHaveKeywords": { "type": "array", "items": { "type": "string" } },
-        "avoidKeywords": { "type": "array", "items": { "type": "string" } }
+        "avoidKeywords": { "type": "array", "items": { "type": "string" } },
+        "noticePeriod": { "type": "string", "maxLength": 120 }
       }
     },
     "factSources": {
@@ -166,6 +180,12 @@
           "title": { "type": "string" },
           "oneLiner": { "type": "string" },
           "tags": { "type": "array", "items": { "type": "string" } },
+          "stack": { "type": "array", "items": { "type": "string" } },
+          "metrics": { "type": "array", "items": { "type": "string" } },
+          "links": {
+            "type": "array",
+            "items": { "type": "string", "format": "uri" }
+          },
           "bullets": {
             "type": "array",
             "items": {

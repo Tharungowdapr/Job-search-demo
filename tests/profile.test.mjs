@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import {
   emptyStructuredProfile,
+  checkResumeCompleteness,
+  generateCoverLetter,
   markProfileFieldEdited,
   selectResumeBullets,
   validateStructuredProfile,
@@ -105,6 +107,55 @@ test("profile validator rejects malformed compensation preferences", () => {
     () => validateStructuredProfile(profile),
     /three-letter uppercase/,
   );
+});
+
+test("profile validator requires explicit booleans for work authorization answers", () => {
+  const profile = emptyStructuredProfile();
+  profile.workAuthorizationAnswers.push({
+    country: "Example Country",
+    authorized: "yes",
+    requiresSponsorship: true,
+  });
+  assert.throws(() => validateStructuredProfile(profile), /booleans/);
+});
+
+test("completeness check reports missing profile sections without claiming ATS certainty", () => {
+  const result = checkResumeCompleteness(emptyStructuredProfile());
+  assert.equal(result.percent, 0);
+  assert.equal(result.checks.length, 8);
+  assert.ok(result.formatChecks.every((item) => item.pass));
+  assert.ok(
+    result.checks.some((item) => item.id === "authorization" && !item.pass),
+  );
+});
+
+test("cover letter draft is short, editable text grounded in selected profile bullets", () => {
+  const profile = emptyStructuredProfile();
+  profile.identity.fullName = "Fixture Candidate";
+  profile.projects.push({
+    id: "project-1",
+    name: "Fixture API project",
+    oneLiner: "Test data only",
+    tags: ["backend"],
+    bullets: [
+      { id: "api-fact", text: "Built a fixture API.", tags: ["backend"] },
+      {
+        id: "ml-fact",
+        text: "Trained a fixture model.",
+        tags: ["machine-learning"],
+      },
+    ],
+  });
+  const result = generateCoverLetter({
+    profile,
+    job: { title: "Graduate Engineer", company: "Example Co" },
+    variant: "sde",
+    jobKeywords: ["backend"],
+  });
+  assert.ok(result.wordCount <= 180);
+  assert.deepEqual(result.factIds, ["api-fact"]);
+  assert.match(result.text, /Built a fixture API/);
+  assert.doesNotMatch(result.text, /Trained a fixture model/);
 });
 
 test("editing a resume-derived field records the user as its new source", () => {

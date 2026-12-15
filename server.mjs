@@ -10,7 +10,7 @@ import { extractResumeFacts } from './resume-parser.mjs';
 import { prepareApplicationForm, refreshApplicationForm, updateApplicationForm, submitApplicationForm, hasApplicationSession, closeApplicationBrowser } from './browser-agent.mjs';
 import { APPLICATION_STATES, createApplication, transitionApplication, editApplication, addHumanBarrier, resolveHumanBarrier, assessReadiness } from './workflow.mjs';
 import { emptyStructuredProfile, validateStructuredProfile } from './profile.mjs';
-import { generateResumeDocx } from './resume-export.mjs';
+import { buildResumeCacheKey, generateResumeDocx, generateResumePdf } from './resume-export.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(ROOT, 'data');
@@ -152,15 +152,32 @@ async function handleApi(req, res, url) {
     await writeState(data);
     return send(res, 200, { profile:data.structuredProfile, revision:data.profileRevision });
   }
-  if (url.pathname === '/api/profile/resume.docx' && req.method === 'POST') {
+  const resumeExportRoute = url.pathname.match(/^\/api\/profile\/resume\.(docx|pdf)$/i);
+  if (resumeExportRoute && req.method === 'POST') {
+    const format = resumeExportRoute[1].toLowerCase();
     const input = await readJson(req, 10_000);
     if (!['sde', 'ml'].includes(input.variant)) return send(res, 400, { error:'Choose the SDE or ML resume template.' });
     const keywords = Array.isArray(input.jobKeywords) ? input.jobKeywords.slice(0, 50).map(value=>String(value).slice(0, 80)) : [];
     const data = await readState();
     if (!data?.structuredProfile) return send(res, 404, { error:'Save your structured profile before exporting a resume.' });
+    const job = input.jobId ? data.jobs.find(item=>item.id === input.jobId && !item.demo) : null;
+    if (input.jobId && !job) return send(res, 404, { error:'Selected real job was not found in the workspace.' });
     try {
-      const bytes = await generateResumeDocx({ profile:data.structuredProfile, variant:input.variant, jobKeywords:keywords });
-      res.writeHead(200, { 'Content-Type':'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'Content-Length':bytes.length, 'Content-Disposition':`attachment; filename="northstar-${input.variant}-resume.docx"`, 'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff' });
+      const revision = Number(data.profileRevision || 0);
+      const cacheKey = buildResumeCacheKey({ profileRevision:revision, jobId:job?.id, jobUpdatedAt:job?.updatedAt || '', variant:input.variant, jobKeywords:keywords, profile:data.structuredProfile });
+      const cacheDirectory = path.join(DATA_DIR, 'resume-exports');
+      const cachePath = path.join(cacheDirectory, `${cacheKey}.${format}`);
+      await fs.mkdir(cacheDirectory, { recursive:true, mode:0o700 });
+      let bytes;
+      try { bytes = await fs.readFile(cachePath); }
+      catch (error) {
+        if (error.code !== 'ENOENT') throw error;
+        const generator = format === 'pdf' ? generateResumePdf : generateResumeDocx;
+        bytes = await generator({ profile:data.structuredProfile, variant:input.variant, jobKeywords:keywords });
+        await fs.writeFile(cachePath, bytes, { mode:0o600, flag:'wx' }).catch(async writeError => { if (writeError.code !== 'EEXIST') throw writeError; bytes = await fs.readFile(cachePath); });
+      }
+      const mediaType = format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+      res.writeHead(200, { 'Content-Type':mediaType, 'Content-Length':bytes.length, 'Content-Disposition':`attachment; filename="northstar-${input.variant}-resume.${format}"`, 'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff' });
       return res.end(bytes);
     } catch (error) { return send(res, 400, { error:`Resume export failed: ${error.message}` }); }
   }
@@ -178,8 +195,10 @@ async function handleApi(req, res, url) {
     data.structuredProfile ||= emptyStructuredProfile();
     try { validateStructuredProfile(data.structuredProfile); }
     catch (error) { return send(res, 400, { error:`Structured profile is invalid: ${error.message}` }); }
+    if (data.coverLetterDrafts !== undefined && (!data.coverLetterDrafts || typeof data.coverLetterDrafts !== 'object' || Array.isArray(data.coverLetterDrafts))) return send(res, 400, { error:'Cover letter drafts must be an object keyed by job ID.' });
+    data.coverLetterDrafts ||= {};
     data.jobs = data.jobs.map(job => reviewJob(job, data));
-    await writeState(data); return send(res, 200, { ok:true, jobs:data.jobs, structuredProfile:data.structuredProfile, savedAt:new Date().toISOString() });
+    await writeState(data); return send(res, 200, { ok:true, jobs:data.jobs, structuredProfile:data.structuredProfile, coverLetterDrafts:data.coverLetterDrafts, savedAt:new Date().toISOString() });
   }
   if (url.pathname === '/api/applications/prepare' && req.method === 'POST') {
     const input = await readJson(req, 20_000);

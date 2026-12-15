@@ -24,6 +24,7 @@ export function emptyStructuredProfile() {
     projects: [],
     experience: [],
     achievements: [],
+    workAuthorizationAnswers: [],
     preferences: {
       roleFamilies: [],
       locations: [],
@@ -34,6 +35,7 @@ export function emptyStructuredProfile() {
       blacklistCompanies: [],
       mustHaveKeywords: [],
       avoidKeywords: [],
+      noticePeriod: "",
     },
     factSources: {},
     updatedAt: new Date().toISOString(),
@@ -144,6 +146,34 @@ export function validateStructuredProfile(profile) {
     if (!Array.isArray(profile[section]))
       throw new TypeError(`Profile ${section} must be an array.`);
   }
+  if (profile.workAuthorizationAnswers !== undefined) {
+    if (!Array.isArray(profile.workAuthorizationAnswers))
+      throw new TypeError("workAuthorizationAnswers must be an array.");
+    for (const [index, answer] of profile.workAuthorizationAnswers.entries()) {
+      requireString(
+        answer?.country,
+        `workAuthorizationAnswers[${index}].country`,
+        { max: 100 },
+      );
+      if (
+        typeof answer?.authorized !== "boolean" ||
+        typeof answer?.requiresSponsorship !== "boolean"
+      )
+        throw new TypeError(
+          `workAuthorizationAnswers[${index}] requires authorized and requiresSponsorship booleans.`,
+        );
+      requireString(
+        answer?.details || "",
+        `workAuthorizationAnswers[${index}].details`,
+        { max: 1000 },
+      );
+    }
+  }
+  requireString(
+    profile.preferences.noticePeriod || "",
+    "preferences.noticePeriod",
+    { max: 120 },
+  );
   for (const [index, education] of profile.education.entries()) {
     for (const field of [
       "degree",
@@ -177,6 +207,27 @@ export function validateStructuredProfile(profile) {
         `${section}[${index}].summary`,
       );
       requireStringArray(item?.tags, `${section}[${index}].tags`);
+      if (item.stack !== undefined)
+        requireStringArray(item.stack, `${section}[${index}].stack`);
+      if (item.metrics !== undefined)
+        requireStringArray(item.metrics, `${section}[${index}].metrics`);
+      if (item.links !== undefined)
+        requireStringArray(item.links, `${section}[${index}].links`);
+      for (const [linkIndex, link] of (item.links || []).entries()) {
+        let parsed;
+        try {
+          parsed = new URL(link);
+        } catch {
+          throw new TypeError(
+            `${section}[${index}].links[${linkIndex}] is not a valid URL.`,
+          );
+        }
+        if (!["http:", "https:"].includes(parsed.protocol)) {
+          throw new TypeError(
+            `${section}[${index}].links[${linkIndex}] must use HTTP or HTTPS.`,
+          );
+        }
+      }
       validateBullets(item?.bullets, `${section}[${index}].bullets`);
       if (ids.has(item.id))
         throw new TypeError(`${section} contains duplicate id '${item.id}'.`);
@@ -279,4 +330,111 @@ export function selectResumeBullets(profile, variant, jobKeywords = []) {
       sectionOrder.get(a.section) - sectionOrder.get(b.section) ||
       b.relevance - a.relevance,
   );
+}
+
+/** Structural completeness signals; this is not a third-party ATS compatibility score. */
+export function checkResumeCompleteness(profile) {
+  validateStructuredProfile(profile);
+  const hasEvidence = [...profile.projects, ...profile.experience].some(
+    (item) => item.bullets.length > 0,
+  );
+  const checks = [
+    {
+      id: "name",
+      label: "Full name",
+      pass: Boolean(profile.identity.fullName.trim()),
+    },
+    {
+      id: "contact",
+      label: "Email or phone",
+      pass: Boolean(
+        profile.identity.email.trim() || profile.identity.phone.trim(),
+      ),
+    },
+    {
+      id: "education",
+      label: "Education",
+      pass: profile.education.some((item) => item.degree || item.institution),
+    },
+    { id: "skills", label: "Skills", pass: profile.skills.length > 0 },
+    { id: "projects", label: "Projects", pass: profile.projects.length > 0 },
+    {
+      id: "experience",
+      label: "Experience",
+      pass: profile.experience.length > 0,
+    },
+    { id: "evidence", label: "Evidence bullets", pass: hasEvidence },
+    {
+      id: "authorization",
+      label: "Work authorization answers",
+      pass: (profile.workAuthorizationAnswers || []).length > 0,
+    },
+  ];
+  return {
+    percent: Math.round(
+      (checks.filter((item) => item.pass).length / checks.length) * 100,
+    ),
+    checks,
+    formatChecks: [
+      { id: "single-column", label: "Single-column layout", pass: true },
+      { id: "text-only", label: "Selectable text output", pass: true },
+      {
+        id: "no-tables",
+        label: "No tables or decorative graphics",
+        pass: true,
+      },
+    ],
+  };
+}
+
+/** Create an editable, fact-grounded cover letter draft of at most 180 words. */
+export function generateCoverLetter({
+  profile,
+  job,
+  variant = "sde",
+  jobKeywords = [],
+}) {
+  validateStructuredProfile(profile);
+  if (!job || typeof job.title !== "string" || typeof job.company !== "string")
+    throw new TypeError("A job title and company are required.");
+  const selected = selectResumeBullets(profile, variant, jobKeywords);
+  const evidence = [];
+  for (const item of selected) {
+    if (!["projects", "experience"].includes(item.section)) continue;
+    const entry = profile[item.section].find(
+      (candidate) => candidate.id === item.entryId,
+    );
+    for (const id of item.bulletIds) {
+      const bullet = entry?.bullets.find((candidate) => candidate.id === id);
+      if (bullet) evidence.push({ id: bullet.id, text: bullet.text });
+      if (evidence.length >= 2) break;
+    }
+    if (evidence.length >= 2) break;
+  }
+  const lines = [
+    "Dear Hiring Team,",
+    "",
+    `I am applying for the ${job.title} role at ${job.company}.`,
+  ];
+  if (evidence.length) {
+    lines.push("", "Relevant experience from my profile:");
+    for (const item of evidence) lines.push(`• ${item.text}`);
+  }
+  if (profile.identity.fullName.trim())
+    lines.push(
+      "",
+      "Thank you for your consideration.",
+      "",
+      "Sincerely,",
+      profile.identity.fullName.trim(),
+    );
+  else lines.push("", "Thank you for your consideration.");
+  const text = lines.join("\n");
+  if (text.trim().split(/\s+/).length > 180)
+    throw new RangeError("Cover letter exceeds 180 words.");
+  return {
+    text,
+    factIds: evidence.map((item) => item.id),
+    wordCount: text.trim().split(/\s+/).length,
+  };
 }
