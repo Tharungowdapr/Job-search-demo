@@ -9,3 +9,9 @@ Added a versioned profile schema, validated profile/history/restore APIs, fact p
 Added tagged SDE/ML selection, completeness/format checks, cached single-column selectable-text PDF/DOCX exports, and editable cover letters capped at 180 words.
 PDF/DOCX text is post-checked against profile facts; resume parsing stays local and suggestions require user confirmation.
 Validation: 18 unit tests pass, including exported text provenance; ESLint, targeted Prettier, syntax checks, and npm audit pass.
+
+Phase 2 — Relational data foundation (complete)
+Added a shared SQLite/Neon-compatible SQL schema for companies, jobs, scores, digests, approvals, applications, audit history, outreach, model usage, encrypted-secret fields, connectors, settings, and parsed alerts.
+Added a Drizzle-backed database opener: local Node SQLite by default, or Neon PostgreSQL when `DATABASE_URL` is configured; the legacy workspace JSON remains active until a separately validated migration.
+Added idempotent schema creation, SQLite foreign-key/WAL setup, PostgreSQL transaction setup, environment documentation, and a database readiness command.
+Validation: SQLite schema and uniqueness constraints are exercised by automated tests; full test, lint, format, and dependency checks recorded with this phase commit.
