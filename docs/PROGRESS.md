@@ -33,3 +33,9 @@ Added confirmed-fact selection and exclusion rules for personal identifiers, com
 Added an application-specific LLM endpoint that requires per-answer confirmed fact IDs, validates question mapping and citations, retries one malformed response, and falls back through configured routes.
 Added editable AI suggestions in the application review; answers remain separate until explicitly selected and saved into the live form, creating a new revision before the existing approval gate.
 Validation: all 44 unit tests pass; ESLint, formatting, targeted source formatting, offline npm audit (0 vulnerabilities), and `git diff --check` pass. Real-provider and permitted employer-form checks still require user-configured credentials and a safe test form.
+
+Phase 6 — ATS form support expansion (complete)
+Added visible-browser application preparation for public Ashby job UUID URLs on the exact `jobs.ashbyhq.com` hostname, with existing field review and submission gates.
+Kept SmartRecruiters as discovery-only pending a clearer candidate-facing automation permission review; did not broaden browser access to arbitrary hosts.
+Added allowlist tests for supported Greenhouse, Lever, and Ashby URLs and rejection tests for malformed Ashby paths, HTTP, and lookalike hosts.
+Validation: all 46 unit tests pass; ESLint, formatting, targeted source formatting, offline npm audit (0 vulnerabilities), and `git diff --check` pass. A real Ashby form and live employer submission were not exercised.

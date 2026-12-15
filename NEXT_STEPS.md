@@ -4,7 +4,7 @@ This plan takes the current local prototype toward a usable, dependable job-sear
 
 ## Current state
 
-- **Built:** local Node app; editable profile, resume storage and reviewable extraction; Greenhouse, Lever, Ashby, and SmartRecruiters boards; no-key public feeds; a searchable 150-company ATS starter catalog; labeled Gmail job-alert import; prompt-based search; native Google Jobs/LinkedIn Jobs search links; eligibility evidence; shortlist/tracker; supported Greenhouse/Lever form preparation; per-application submit approval; SQLite/Neon schema foundation; and `make worker-once`.
+- **Built:** local Node app; editable profile, resume storage and reviewable extraction; Greenhouse, Lever, Ashby, and SmartRecruiters boards; no-key public feeds; a searchable 150-company ATS starter catalog; labeled Gmail job-alert import; prompt-based search; native Google Jobs/LinkedIn Jobs search links; eligibility evidence; shortlist/tracker; supported Greenhouse/Lever/Ashby form preparation; per-application submit approval; SQLite/Neon schema foundation; and `make worker-once`.
 - **Still illustrative:** starter job rows are examples. Catalog board slugs were checked in July–August 2026; select preferred companies and sync to recheck live availability before treating listings as open vacancies.
 - **Not integrated:** Google Jobs/LinkedIn result import or application API, voice input, hosted recurring workers, Neon migration from the JSON workspace, and installer packaging. Google/LinkedIn buttons only open native searches. Model inference and optional grounded application answer drafts are integrated; live-provider and employer-form verification still needs user configuration.
 - **User setup needed for Gmail:** enable Gmail API in a Google Cloud project, configure OAuth consent and test users as needed, create a Web OAuth client, authorize `http://localhost:8765`, paste its client ID into Settings, and choose Connect Gmail.
@@ -53,6 +53,7 @@ This plan takes the current local prototype toward a usable, dependable job-sear
 ### 6. Complete application workflow coverage
 
 - Expand form adapters only for employer sites that permit the interaction and whose fields can be inspected reliably.
+- Ashby visible-form preparation is now supported for the exact jobs.ashbyhq.com host and UUID paths; SmartRecruiters remains discovery-only pending a candidate-facing automation review.
 - Verify every filled field against the exact application revision and keep unknown answers blank.
 - Preserve the per-application final review and approval gate. Never auto-submit jobs the user has not selected and approved.
 - Pause for CAPTCHA, MFA, login, unclear questions, unsupported forms, or uncertain submission outcomes; prevent duplicate retries until checked.

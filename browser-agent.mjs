@@ -5,6 +5,7 @@ const sessions = new Map();
 const ATS_HOSTS = Object.freeze({
   greenhouse: new Set(['boards.greenhouse.io', 'job-boards.greenhouse.io', 'boards.eu.greenhouse.io']),
   lever: new Set(['jobs.lever.co', 'jobs.eu.lever.co']),
+  ashby: new Set(['jobs.ashbyhq.com']),
 });
 
 export function supportedPosting(urlValue) {
@@ -13,7 +14,11 @@ export function supportedPosting(urlValue) {
   if (url.protocol !== 'https:') return null;
   const ats = Object.entries(ATS_HOSTS).find(([, hosts]) => hosts.has(url.hostname))?.[0];
   if (!ats) return null;
-  const validPath = ats === 'greenhouse' ? /\/jobs\/\d+(?:\?|$)/i.test(url.pathname + url.search) : /^\/[^/]+\/[^/?#]+/.test(url.pathname);
+  const validPath = ats === 'greenhouse'
+    ? /\/jobs\/\d+(?:\?|$)/i.test(url.pathname + url.search)
+    : ats === 'ashby'
+      ? /^\/[^/]+\/[0-9a-f-]{36}(?:\/application)?\/?$/i.test(url.pathname)
+      : /^\/[^/]+\/[^/?#]+/.test(url.pathname);
   return validPath ? { ats, url:url.href } : null;
 }
 

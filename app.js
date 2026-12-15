@@ -262,7 +262,9 @@ function supportedApplyUrl(value) {
       ].includes(url.hostname) &&
         /\/jobs\/\d+/i.test(url.pathname)) ||
         (["jobs.lever.co", "jobs.eu.lever.co"].includes(url.hostname) &&
-          /^\/[^/]+\/[^/?#]+/.test(url.pathname)))
+          /^\/[^/]+\/[^/?#]+/.test(url.pathname)) ||
+        (url.hostname === "jobs.ashbyhq.com" &&
+          /^\/[^/]+\/[0-9a-f-]{36}(?:\/application)?\/?$/i.test(url.pathname)))
     );
   } catch {
     return false;

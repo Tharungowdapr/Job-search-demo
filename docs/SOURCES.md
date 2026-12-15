@@ -4,6 +4,7 @@
 
 - Greenhouse and Lever public company job boards.
 - Ashby public job postings endpoint: [vendor API guide](https://developers.ashbyhq.com/docs/public-job-posting-api).
+- Visible-browser application preparation for public Ashby job URLs is restricted to `jobs.ashbyhq.com` and UUID-shaped job paths. Ashby documents that published job postings have associated application forms: [job postings](https://docs.ashbyhq.com/job-postings) and [application forms](https://docs.ashbyhq.com/application-forms). The form adapter pauses on CAPTCHA, login, and verification barriers and requires per-application review and approval.
 - SmartRecruiters public postings endpoint, explicitly constrained with `destination=PUBLIC`: [vendor API reference](https://developers.smartrecruiters.com/reference/v1listpostings).
 - Remotive public remote jobs API. Responses retain Remotive as the source and link to its posting; requests are cached for six hours in-process. Remotive asks consumers to link back, attribute listings, and generally fetch at most four times daily: [API usage and terms](https://github.com/remotive-com/remote-jobs-api/blob/main/README.md).
 - Arbeitnow public job board API.
