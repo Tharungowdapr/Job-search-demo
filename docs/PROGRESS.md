@@ -114,3 +114,8 @@ Phase 19 (task Phase 8 core) — Email intelligence, calendar, tracker and outre
 - Added Google OAuth loopback+PKCE helpers (state store, auth URL, code exchange, refresh), rules-first mail classifier with local-LLM fallback, date/link/duration extraction, application matching, auto status updates + suggestion queue.
 - Added calendar event builder with thread de-dupe/reschedule updates, ICS export and Google Calendar API helper; tracker filters/multi-sort/CSV export with formula neutralization and saved views/timeline; outreach deep links (owner-opened), <=90-word fact-grounded drafts and 7-day follow-up reminders.
 - Tests cover interview-invite fixture -> status+calendar+prep notes, reschedule/de-dupe, classifier/fallback, OAuth PKCE mock flow, outreach limits and tracker CSV.
+
+Phase 20 (task Phase 9) — MCP connector manager (core complete)
+
+- Added `mcp/security.mjs` (HTTPS-only SSRF guard blocking localhost/private/link-local targets), `mcp/oauth.mjs` (OAuth 2.1 discovery, dynamic client registration, Auth Code+PKCE, state check, token exchange, refresh rotation), `mcp/presets.mjs` (Indeed, Dice, ZipRecruiter, Upwork, Slack, GitHub, Notion verified HTTPS presets; Google presets disabled until public URLs exist), and `mcp/manager.mjs` (add/list/connect/disconnect, tool allow-list, gated send/delete/apply tools requiring explicit approval, full audit logging).
+- Tests cover SSRF guard, presets, OAuth discovery/registration/PKCE/state/refresh with mock server, and manager connect/list/allow-list/gated calls/audit.

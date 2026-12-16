@@ -13,6 +13,7 @@
     "daemon:once": "node agent/daemon.mjs --once"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@napi-rs/canvas": "^1.2.1",
     "better-sqlite3": "^13.2.0",
     "docx": "^9.16.2",
