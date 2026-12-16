@@ -27,6 +27,7 @@ import { handleDiscovery } from "./routes/discovery.mjs";
 import { handleAgent } from "./routes/agent.mjs";
 import { handleAuth } from "./routes/auth.mjs";
 import { handleApprovals } from "./routes/approvals.mjs";
+import { handleAssist } from "./routes/assist.mjs";
 import { createAuth } from "./services/auth.mjs";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -61,6 +62,22 @@ const MIME = {
   ".ico": "image/x-icon",
 };
 const applicationBusy = new Set();
+let assistTokenCache = null;
+async function getAssistToken() {
+  if (assistTokenCache) return assistTokenCache;
+  const tokenPath = path.join(DATA_DIR, "assist-token");
+  try {
+    assistTokenCache = (await fs.readFile(tokenPath, "utf8")).trim();
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    assistTokenCache = (await import("node:crypto"))
+      .randomBytes(24)
+      .toString("hex");
+    await fs.mkdir(DATA_DIR, { recursive: true });
+    await fs.writeFile(tokenPath, assistTokenCache, { mode: 0o600 });
+  }
+  return assistTokenCache;
+}
 const secretVault = createSecretVault({ directory: DATA_DIR });
 let usageWriteQueue = Promise.resolve();
 const modelRouter = createModelRouter({
@@ -155,6 +172,7 @@ async function readJson(req, maxBytes = 2_000_000) {
 export { reviewJob };
 
 const ROUTES = [
+  handleAssist,
   handleAuth,
   handleApprovals,
   handleSystem,
@@ -187,9 +205,33 @@ const context = {
 };
 
 async function handleApi(req, res, url) {
+  const assistRequest =
+    url.pathname === "/api/assist/plan" && req.method === "POST"
+      ? await (async () => {
+          const expected = await getAssistToken();
+          const provided = String(
+            req.headers["x-northstar-assist-token"] || "",
+          ).trim();
+          return Boolean(
+            expected &&
+            provided &&
+            expected.length === provided.length &&
+            Buffer.from(expected).equals(Buffer.from(provided)),
+          );
+        })()
+      : false;
+  if (
+    url.pathname === "/api/assist/plan" &&
+    req.method === "POST" &&
+    !assistRequest
+  )
+    return respond(res, 403, {
+      error: "Assist token is missing or invalid. Copy data/assist-token.",
+    });
   const check = validateRequest(req, {
     port: PORT,
     allowedHosts: PUBLIC_HOSTS,
+    skipLocalChecks: assistRequest,
   });
   if (!check.ok) return respond(res, check.status, { error: check.error });
   const cookie = issueCsrfCookie(req);

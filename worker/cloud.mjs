@@ -8,6 +8,7 @@ import { createNotifier } from "../notify/index.mjs";
 import { appendAudit } from "../core/audit.mjs";
 import { zonedParts } from "../services/scheduler.mjs";
 import { discoverJobs, removeDeadBoards } from "../sources.mjs";
+import { createApplyHandlers } from "../apply/runner.mjs";
 
 export const CLOUD_CHAINS = Object.freeze({
   daily: DAILY_CHAIN,
@@ -57,12 +58,22 @@ export async function runCloudJob(
     if (!acquired) return { skipped: "lease", occurrenceKey: key };
     const settings = data.settings?.notifications || {};
     const send = notifier || createNotifier({ settings, now: () => now });
+    const applyHandlers = createApplyHandlers({
+      workspace,
+      dataDir,
+      now: () => now,
+    });
+    const mergedHandlers = {
+      prepare: applyHandlers.prepare,
+      apply: applyHandlers.apply,
+      ...handlers,
+    };
     const steps = createSteps({
       workspace,
-      discoverJobs: handlers.discoverJobs || discoverJobs,
+      discoverJobs: mergedHandlers.discoverJobs || discoverJobs,
       removeDeadBoards,
       notifier: send,
-      handlers,
+      handlers: mergedHandlers,
       now: () => now,
     });
     const daemon = createDaemon({
@@ -72,7 +83,7 @@ export async function runCloudJob(
       clock: () => now,
       notifier: send,
       steps,
-      handlers,
+      handlers: mergedHandlers,
     });
     const runId = queue.createRun({
       kind,

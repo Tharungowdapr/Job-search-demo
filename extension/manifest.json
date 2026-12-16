@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Northstar Assist",
+  "version": "1.0.0",
+  "description": "One-click autofill on your own logged-in job site tab. You press Submit.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["http://127.0.0.1/*", "http://localhost/*"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Northstar Assist"
+  }
+}

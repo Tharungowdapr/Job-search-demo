@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Northstar Assist</title>
+    <style>
+      body {
+        font-family: system-ui;
+        width: 320px;
+        margin: 12px;
+      }
+      label {
+        display: block;
+        margin: 8px 0 4px;
+        font-size: 12px;
+      }
+      input {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 6px;
+      }
+      button {
+        margin-top: 10px;
+        padding: 8px 12px;
+        cursor: pointer;
+      }
+      pre {
+        white-space: pre-wrap;
+        font-size: 12px;
+        background: #f4f4f4;
+        padding: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <h3>Northstar Assist</h3>
+    <p>Fills the form on your current tab. You press Submit.</p>
+    <label>Local API URL<input id="api" value="http://127.0.0.1:8765" /></label>
+    <label
+      >Assist token (data/assist-token)<input id="token" type="password"
+    /></label>
+    <button id="fill" type="button">Fill this page</button>
+    <pre id="status">Ready.</pre>
+    <script src="popup.js"></script>
+  </body>
+</html>

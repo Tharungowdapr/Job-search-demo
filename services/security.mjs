@@ -64,13 +64,17 @@ export function csrfTokenEquals(a, b) {
  * Validate a local API request. Host must be loopback on our port, Origin (when
  * present) must match, and mutating calls need the double-submit CSRF token.
  */
-export function validateRequest(req, { port, allowedHosts = null } = {}) {
+export function validateRequest(
+  req,
+  { port, allowedHosts = null, skipLocalChecks = false } = {},
+) {
   if (!isAllowedHost(req.headers?.host, port, allowedHosts))
     return {
       ok: false,
       status: 400,
       error: "Unknown Host header is not allowed.",
     };
+  if (skipLocalChecks) return { ok: true };
   const origin = req.headers?.origin;
   if (origin && !allowedHosts?.length && !isAllowedOrigin(origin, port))
     return {

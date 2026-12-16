@@ -92,3 +92,9 @@ Phase 15 (task Phase 4) — Notifications, digest approval and help requests (co
 - Added signed single-use approval links (HMAC, 72h expiry) with approve/skip/delete decisions, ntfy action buttons, bulk UI digest panel, test-notification endpoint, and audit records for every decision.
 - Added Answer Bank storage/fuzzy matching with one-time confirm flag and profile-based suggested answers; needs_help tasks notify the owner with the question and suggested answer, and owner replies save to the Answer Bank and resume the task.
 - Added tests for token expiry/tamper/single-use decisions and Answer Bank exact/fuzzy/scope/profile suggestions.
+
+Phase 16 (task Phase 5) — Auto-apply guardrails, Answer Bank reuse and assist mode (complete)
+
+- Added `apply/policy.mjs` (digest approval required, autoSubmitApproved OFF default, 15/day cap, 30-day company+role duplicate block, max 2 attempts, quiet hours, CAPTCHA/MFA and unknown-field needs_help routing), `apply/adapters.mjs` (Greenhouse/Lever/Ashby auto; Workable + generic heuristic fill-only behind flags; SmartRecruiters/LinkedIn unsupported), and `apply/runner.mjs` dry-run prepare/apply with preview artifacts and audit logs.
+- Wired prepare/apply handlers into local daemon and cloud worker; added extension/ MV3 assist extension (loopback token endpoint `/api/assist/plan`, owner clicks Submit) and assist planner for Naukri/LinkedIn/Indeed/Glassdoor/Instahyre only.
+- Tests cover guardrails/caps/duplicates/needs_help, adapter flags, dry-run/live submission and duplicate blocking.

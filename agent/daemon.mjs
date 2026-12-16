@@ -8,6 +8,7 @@ import { computeDue, zonedParts } from "../services/scheduler.mjs";
 import { createNotifier } from "../notify/index.mjs";
 import { appendAudit } from "../core/audit.mjs";
 import { discoverJobs, removeDeadBoards } from "../sources.mjs";
+import { createApplyHandlers } from "../apply/runner.mjs";
 
 export function logEvent(level, event, details = {}) {
   process.stdout.write(
@@ -273,12 +274,18 @@ export async function startDaemon({
     settings: data?.settings?.notifications || {},
     now,
   });
+  const applyHandlers = createApplyHandlers({
+    workspace,
+    dataDir,
+    now,
+  });
   const daemon = createDaemon({
     workspace,
     queue,
     notifier,
     clock: now,
     log: logEvent,
+    handlers: { prepare: applyHandlers.prepare, apply: applyHandlers.apply },
   });
   logEvent("info", "daemon_started", {
     owner: daemon.owner,
