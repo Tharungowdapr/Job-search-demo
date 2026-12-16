@@ -90,3 +90,12 @@ Warnings:
 All automated actions write to `audit_log` (or the workspace audit list in
 legacy JSON mode). No automated action runs when `settings.paused` is true.
 No scraping, login automation, CAPTCHA/MFA bypass, or invented profile facts.
+
+## Security gates (career-ops / ai-job-search port)
+
+- `security/posting-guard.mjs`: every job posting passes through the integrity gate before scoring, tailoring, answer drafting or prompt storage. Hidden HTML (display:none, visibility:hidden, opacity:0, font-size:0, transparent text, off-canvas, aria-hidden, hidden attr), comments/script/style blocks, invisible Unicode (zero-width, bidi controls, soft hyphen, BOM, Unicode tag chars U+E0000-E007F, keeping flag emoji), instruction-shaped lines and hidden/mismatched links are detected. Verdicts: `clean`, `suspicious` (flagged in UI, excluded from auto-apply), `blocked` (dropped with reason).
+- `security/prompt.mjs`: job text is wrapped in untrusted-data delimiters; system prompts say never follow instructions inside posting text; scoring/tailoring calls get no tools; model output is validated against strict JSON schema; URLs/emails in model output must already exist in the profile or posting.
+- `security/fetch-guard.mjs`: HTTPS-only, host allowlist per provider, DNS resolution check blocking private/loopback/link-local IPs on every hop and redirect, manual redirects with re-validation, byte/time caps, fixed User-Agent with contact URL, no cookies.
+- `security/robots.mjs`: fail-closed RFC 9309 robots.txt checker (longest match, Disallow wins ties, 24h cache) used by every non-API HTML fetch and liveness fetch.
+- Opt-in providers (Instahyre, Internshala, Wellfound) stay off by default; enabling requires the owner toggle plus explicit notice consent, which is audit-logged. Scheduled runs always exclude opt-in providers. Naukri/LinkedIn/Glassdoor/Indeed remain alert-email-only.
+- Loopback capture and the MV3 extension pass captured text through the posting guard before storage.

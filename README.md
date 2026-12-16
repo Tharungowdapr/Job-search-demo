@@ -2,6 +2,17 @@
 
 Northstar is a local-first job-search assistant. It can search public no-key Remotive, Arbeitnow, We Work Remotely, and Hacker News feeds, configured Greenhouse, Lever, Ashby, and SmartRecruiters boards, and open native Google Jobs and LinkedIn Jobs searches. It can prepare, review, and submit supported application forms after the user approves each exact application.
 
+## Job sources, scanning and quality gates
+
+- `npm run probe -- <provider>` / `npm run probe:all` — test live public endpoints and save trimmed fixtures.
+- `npm run scan` — zero-token scan of enabled providers (`-- --since 7 --company X --dry-run --verify --resume --limit N`).
+- `npm run catalog:verify` — resolve catalog slugs and mark dead entries.
+- `npm run eval:golden` — 20-JD golden evaluation (mock model; `--local` uses Ollama).
+- `npm run license:check` — verify attribution headers and NOTICE/ATTRIBUTION docs.
+- `scripts/schedule-scan.ps1` — Windows Task Scheduler fallback for the daily scan.
+
+See `docs/SOURCES.md`, `docs/PROVIDERS.md`, `docs/ATTRIBUTION.md` and `NOTICE.md`.
+
 ## Run the preview
 
 Install Node.js 22 or newer and Google Chrome or Microsoft Edge. If `.env` does not exist, copy `.env.example` to `.env`; run `npm install` once for the local parsers and browser driver, then double-click `open-northstar.cmd` to start the local server and open Northstar automatically at **http://127.0.0.1:8765**. Port 8765 is the local web port; no port 53 setup is needed. Keep the PowerShell window open while using the app; close it to stop the server. No API key is needed for job discovery. Opening `index.html` directly shows the offline preview; resume extraction, source sync, and durable local-file storage require the server.

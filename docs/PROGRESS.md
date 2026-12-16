@@ -143,3 +143,46 @@ level only; the existing panels do not render every new field yet.
 - **Phase H** (`llm/model-routing.mjs`, `tests/llm-router.test.mjs`): task-level model map defaults (local for classify/parse/score/extract, strong for tailoring/letter/outreach/prep), key pool with cooldowns/backoff, per-key/per-task token + estimated cost counters, warn/block budgets, estimated CSV export, batch scoring (10-20/call, truncated descriptions, temperature 0, strict JSON + one repair retry, concurrency 1 for local). Stubbed: not connected to existing model providers' call sites yet.
 - **Settings toggles** (`core/feature-defaults.mjs`, `routes/features.mjs`, `tests/feature-defaults.test.mjs`): every feature has an on/off setting with label and honest status note; backend uses `featureEnabled()`. Stubbed: no Settings UI checkboxes yet (API only).
 - **Demo**: `npm run demo:improvements` runs 23 offline fixture checks for acceptance items 1-7.
+
+## Port of career-ops and ai-job-search (Phases 1-6)
+
+Attribution: see `NOTICE.md` and `docs/ATTRIBUTION.md`. Reference clones were kept outside the repo in a temp directory and never committed.
+
+### Phase 1 - Security gates
+
+Added `security/posting-guard.mjs`, `security/prompt.mjs`, `security/fetch-guard.mjs`, `security/robots.mjs`, poisoned fixture `tests/fixtures/poisoned-posting.html`, and `tests/security-gates.test.mjs` (hidden text, tag chars, prompt injection, SSRF/DNS rebinding/redirect to 127.0.0.1, robots edge cases). All job descriptions pass the guard before scoring/storage; capture path also guards.
+
+### Phase 2 - Providers and scanner
+
+Added provider contract and 41 provider files under `sources/providers/`, shared HTTP/cache/pacing/retry/normalizers, registry with circuit breaker and `provider_health`/`provider_runs` SQLite tables, scanner with posting guard + India-aware normalization + 3-source dedupe + blacklist + `scan_runs` summary + 10-minute budget checkpoint/resume, liveness checker, upkeep detectors, `scripts/probe.mjs`, `scripts/scan.mjs`, `scripts/catalog-verify.mjs`, `scripts/schedule-scan.ps1`, daemon `scan` step (enabled by `settings.scanEnabled`), `/api/sources` and `/api/companies` routes, and catalog extension to 430 entries (150 original attributed + 280 India-focused candidates marked unverified until `catalog:verify`).
+
+Live probe (`npm run probe:all`, 2026-12-16): **20/22 providers OK** — greenhouse 720, lever 10, ashby 32, smartrecruiters 2, rippling 773, teamtailor 11, remotive 11, remoteok 100, jobicy 50, himalayas 20, workingnomads 43, arbeitnow 300, landingjobs 50, weworkremotely 100, jobspresso 10, nodesk 10, pythonorg 20, wordpressjobs 8, hackernews 120, a16z-speedrun-talent 50. **workable EMPTY** (0 jobs for probe slug `talently`); **recruitee BROKEN** (HTTP 404 for probe slug `probe-unverified`). Config-required stubs (darwinbox, keka, zoho-recruit, turbohire, ripplehire, workday, bamboohr, breezy, eightfold, oraclecloud, successfactors, getro, consider, builtin, techinasia) ship disabled with honest status labels. Opt-in providers instahyre/internshala/wellfound ship OFF with the required notice and consent rule.
+
+Live scan sample (`npm run scan -- --limit 100 --since 7`): 37 boards checked in 87 seconds (<10 min), **2489 new jobs**, **0 LLM tokens**, 19 failed providers listed with errors, **97 jobs merged from 2+ sources and 18 from 3+ sources**, `scan_runs` summary written to `data/workspace.json` and `data/scan-runs.json`. Sleep/resume is covered by the checkpoint test in `tests/scan.test.mjs` (pauses at budget, resumes without repeating providers).
+
+### Phase 3 - Triage, scoring, cost control
+
+Added `sources/triage.mjs` (jd-years extraction, zero-token 0-100 triage, pre-score gate, evaluation cache keyed by job hash + profile version + model + prompt version, spend tiers economy/standard/premium, advisory calibration after 30 resolved applications) and `sources/evaluator.mjs` (strict JSON schema, one repair retry, rules fallback, estimated weights capped below the top band, link/email provenance validation, batch evaluation, per-model invalid-output stats with >10% warning). Golden set: `tests/fixtures/golden-jds.json` (20 JDs) and `scripts/eval-golden.mjs` (`npm run eval:golden` -> 20/20 with mock model; `--local` uses Ollama). Acceptance: triage + pre-score + cache cut LLM calls by >=70% on a 200-job fixture (test asserts savedPercent >=70; batch cache re-run makes 0 calls).
+
+### Phase 4 - Application quality gates
+
+Added `core/application-quality.mjs`: CV fact check (numbers, dates, degrees, tools must exist in confirmed profile/Answer Bank/story bank; override logs warning), title check against master CV, reviewer pass (fresh-context critique, one revision, word diff), ATS text check (literal contact details, reading order, garbled glyphs, keyword coverage, keyword-stuffing detection), story bank provenance, immutable per-application archive folder + DB rows, ICS export, loopback capture with posting guard. Quick-capture route now guards captured text.
+
+### Phase 5 - Mail, tracking, analytics, networking, interview
+
+Added `core/tracking.mjs`: rules-first reply classification with local-LLM fallback, application matching (ambiguous stays unmatched), approval proposals with source email shown (never auto-marks offer/rejection; high-confidence auto-apply only when setting on), follow-up cadence, close-stale, funnel normalization, dedupe tracker, velocity/rejection-latency stats, pattern analysis, weekly digest + offline HTML report, LinkedIn `Connections.csv` import with fuzzy company matching (never auto-messages), outreach drafts, gambit lane (draft-only), interview prep/practice/debrief/red flags, offer clause walk with "not legal advice" banner, salary gap, total comp, negotiation draft, upskill heatmap + study plan. Gmail fixture: 20 labelled emails, >=90% classification in tests; LinkedIn CSV fixture shows warm contacts for Acme and Beta.
+
+### Phase 6 - Verification and docs
+
+Docs: `docs/SOURCES.md`, `docs/PROVIDERS.md`, `docs/ATTRIBUTION.md`, `NOTICE.md`, `docs/SECURITY.md` updated. `npm run license:check` verifies 54 ported files have attribution headers and required docs exist. Endpoint drift, rate limits, Cloudflare/blocked detection, dedupe, UTC/Asia-Kolkata display, India salary/city/remote handling, Windows path/CRLF/SQLite handling, response caps/timeouts/scan budget, LLM failure fallbacks, idempotent scans, privacy (no CV/profile sent to boards; scans send no personal data) are covered by tests or documented mitigations.
+
+### Acceptance results (2026-12-16)
+
+1. `npm run probe:all`: 20/22 OK (workable EMPTY, recruitee BROKEN; reasons above).
+2. `npm run scan -- --limit 100 --since 7`: 37 boards, 2489 new, 0 LLM tokens, 97 multi-source / 18 three-source merges, 87s, scan_runs summary; resume test passes.
+3. Poisoned fixtures neutralized and flagged; blocked posts dropped; prompt wrapping tested; no un-wrapped job text reaches the evaluator.
+4. Fabricated CV metric blocked; clean CV passes ATS text check (tests in `tests/application-quality.test.mjs`).
+5. Triage + pre-score + cache >=70% call reduction on 200-job fixture; economy tier mock end-to-end with invalid JSON repair/fallback.
+6. Gmail fixture >=90% classification with approval proposals; LinkedIn CSV import shows warm contacts for two target companies.
+7. Instahyre/Internshala/Wellfound remain OFF on fresh install, with toggle on without consent, and on scheduled runs; enabling with consent logs it.
+8. `node --test`: 197 tests pass; ESLint 0 errors (warnings only); Prettier clean; `npm run typecheck` clean; `npm audit --audit-level=high` 0 vulnerabilities; `npm run license:check` passes; no secrets committed.
