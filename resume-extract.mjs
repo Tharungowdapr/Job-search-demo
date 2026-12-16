@@ -37,44 +37,54 @@ async function defaultOcr({ bytes }) {
 
 async function extractPdfText(bytes, { ocr }) {
   const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
-  const doc = await getDocument({
+  const task = getDocument({
     data: new Uint8Array(bytes),
     useWorkerFetch: false,
     isEvalSupported: false,
-  }).promise;
-  let text = "";
-  const pages = [];
-  for (let index = 1; index <= doc.numPages; index += 1) {
-    const page = await doc.getPage(index);
-    const content = await page.getTextContent();
-    const pageText = (content.items || [])
-      .map((item) => ("str" in item ? item.str : ""))
-      .join(" ");
-    text += `${pageText}\n`;
-    pages.push(page);
-  }
-  if (text.trim().length >= MIN_PDF_TEXT) return { text, ocrUsed: false };
-  // Scanned/image-only PDF: rasterize pages and OCR them.
-  let ocrText = "";
+  });
+  let doc;
   try {
-    const canvasModule = await import("@napi-rs/canvas");
-    for (const page of pages) {
-      const viewport = page.getViewport({ scale: 1.5 });
-      const canvas = canvasModule.createCanvas(viewport.width, viewport.height);
-      const context = canvas.getContext("2d");
-      await page.render({ canvasContext: context, viewport }).promise;
-      const png = canvas.toBuffer("image/png");
-      ocrText += `${await ocr({ bytes: png, mediaType: "image/png" })}\n`;
+    doc = await task.promise;
+    let text = "";
+    const pages = [];
+    for (let index = 1; index <= doc.numPages; index += 1) {
+      const page = await doc.getPage(index);
+      const content = await page.getTextContent();
+      const pageText = (content.items || [])
+        .map((item) => ("str" in item ? item.str : ""))
+        .join(" ");
+      text += `${pageText}\n`;
+      pages.push(page);
     }
-  } catch (error) {
-    if (text.trim().length === 0)
-      return {
-        text: "",
-        ocrUsed: false,
-        warning: `PDF OCR unavailable: ${error.message}`,
-      };
+    if (text.trim().length >= MIN_PDF_TEXT) return { text, ocrUsed: false };
+    // Scanned/image-only PDF: rasterize pages and OCR them.
+    let ocrText = "";
+    try {
+      const canvasModule = await import("@napi-rs/canvas");
+      for (const page of pages) {
+        const viewport = page.getViewport({ scale: 1.5 });
+        const canvas = canvasModule.createCanvas(
+          viewport.width,
+          viewport.height,
+        );
+        const context = canvas.getContext("2d");
+        await page.render({ canvasContext: context, viewport }).promise;
+        const png = canvas.toBuffer("image/png");
+        ocrText += `${await ocr({ bytes: png, mediaType: "image/png" })}\n`;
+      }
+    } catch (error) {
+      if (text.trim().length === 0)
+        return {
+          text: "",
+          ocrUsed: false,
+          warning: `PDF OCR unavailable: ${error.message}`,
+        };
+    }
+    return { text: `${text}\n${ocrText}`.trim(), ocrUsed: ocrText.length > 0 };
+  } finally {
+    // Destroy the loading task (the document proxy has no public destroy()).
+    await task.destroy().catch(() => {});
   }
-  return { text: `${text}\n${ocrText}`.trim(), ocrUsed: ocrText.length > 0 };
 }
 
 export async function extractResumeText({

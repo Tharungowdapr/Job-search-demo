@@ -39,6 +39,10 @@ function extractSection(lines, sectionPattern, nextSectionPattern) {
   return entries.join("\n").slice(0, 1800).trim();
 }
 
+export function extractFactsFromText(text) {
+  return extractCandidates(text);
+}
+
 function extractCandidates(text) {
   const lines = normalizedLines(text);
   const fullText = lines.join("\n");
@@ -213,10 +217,10 @@ async function extractPdf(bytes) {
     useSystemFonts: true,
     isEvalSupported: false,
   });
-  const pdf = await documentTask.promise;
   const pages = [];
   let charCount = 0;
   try {
+    const pdf = await documentTask.promise;
     for (
       let pageNumber = 1;
       pageNumber <= pdf.numPages &&
@@ -234,7 +238,8 @@ async function extractPdf(bytes) {
       page.cleanup();
     }
   } finally {
-    await pdf.destroy();
+    // pdfjs-dist 6.x exposes destroy() on the loading task, not the document.
+    await documentTask.destroy();
   }
   return pages.join("\n");
 }

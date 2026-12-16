@@ -73,11 +73,16 @@ test("queue retries failed tasks up to max attempts, then needs_help resumes", (
     queue.needsHelp({
       taskId: helpTask,
       question: "What is your notice period?",
+      now,
     });
     assert.equal(queue.getStatus().counts.needs_help, 1);
     assert.equal(queue.runInfo(helpRun).status, "running");
     assert.equal(
-      queue.resumeTask({ taskId: helpTask, answer: "30 days" }),
+      queue.resumeTask({
+        taskId: helpTask,
+        answer: "30 days",
+        now: new Date("2026-12-16T08:30:00Z"),
+      }),
       true,
     );
     const resumed = queue.claimNext({
