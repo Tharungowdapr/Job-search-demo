@@ -108,3 +108,9 @@ Phase 18 (task Phase 7) — Resume text extraction, OCR and LLM structured profi
 
 - Added `resume-extract.mjs`: PDF/DOCX/text extraction, OCR fallback (`tesseract.js` + `@napi-rs/canvas` rasterization for scanned PDFs, injectable OCR hook), strict-JSON LLM extraction with one repair retry, per-field source quote/confidence validation, conflict-safe merge with provenance and history, and missing-fact questions (work authorization, notice period, expected CTC, relocation).
 - Tests cover quote validation/unsupported-quote rejection, JSON repair retry, conflict preservation, DOCX + OCR fallback paths, and missing-fact detection.
+
+Phase 19 (task Phase 8 core) — Email intelligence, calendar, tracker and outreach (core complete)
+
+- Added Google OAuth loopback+PKCE helpers (state store, auth URL, code exchange, refresh), rules-first mail classifier with local-LLM fallback, date/link/duration extraction, application matching, auto status updates + suggestion queue.
+- Added calendar event builder with thread de-dupe/reschedule updates, ICS export and Google Calendar API helper; tracker filters/multi-sort/CSV export with formula neutralization and saved views/timeline; outreach deep links (owner-opened), <=90-word fact-grounded drafts and 7-day follow-up reminders.
+- Tests cover interview-invite fixture -> status+calendar+prep notes, reschedule/de-dupe, classifier/fallback, OAuth PKCE mock flow, outreach limits and tracker CSV.
