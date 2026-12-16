@@ -9,7 +9,11 @@ test("queue lease prevents double claim and recovers expired leases", () => {
       kind: "daily",
       occurrenceKey: "2026-12-16",
     });
-    queue.enqueueChain({ runId, kinds: ["fetch", "score"] });
+    queue.enqueueChain({
+      runId,
+      kinds: ["fetch", "score"],
+      at: "2026-12-16T07:59:00Z",
+    });
     const now = new Date("2026-12-16T08:00:00Z");
     const first = queue.claimNext({ owner: "a", now, leaseMs: 60_000 });
     assert.equal(first.kind, "fetch");
@@ -33,7 +37,12 @@ test("queue retries failed tasks up to max attempts, then needs_help resumes", (
   const queue = createTaskQueue({ databasePath: ":memory:" });
   try {
     const runId = queue.createRun({ kind: "daily", occurrenceKey: "k" });
-    const id = queue.enqueue({ runId, kind: "fetch", maxAttempts: 2 });
+    const id = queue.enqueue({
+      runId,
+      kind: "fetch",
+      maxAttempts: 2,
+      nextRunAt: "2026-12-16T07:59:00Z",
+    });
     const now = new Date("2026-12-16T08:00:00Z");
     let task = queue.claimNext({ owner: "a", now });
     assert.equal(task.id, id);
@@ -55,7 +64,11 @@ test("queue retries failed tasks up to max attempts, then needs_help resumes", (
     assert.equal(queue.runInfo(runId).status, "completed_with_errors");
 
     const helpRun = queue.createRun({ kind: "manual" });
-    const helpTask = queue.enqueue({ runId: helpRun, kind: "apply" });
+    const helpTask = queue.enqueue({
+      runId: helpRun,
+      kind: "apply",
+      nextRunAt: "2026-12-16T07:59:00Z",
+    });
     queue.claimNext({ owner: "a", now });
     queue.needsHelp({
       taskId: helpTask,
@@ -67,7 +80,10 @@ test("queue retries failed tasks up to max attempts, then needs_help resumes", (
       queue.resumeTask({ taskId: helpTask, answer: "30 days" }),
       true,
     );
-    const resumed = queue.claimNext({ owner: "a", now });
+    const resumed = queue.claimNext({
+      owner: "a",
+      now: new Date("2026-12-16T09:00:00Z"),
+    });
     assert.equal(resumed.id, helpTask);
     assert.match(resumed.payload_json, /30 days/);
   } finally {

@@ -1,0 +1,46 @@
+{
+  "provider": "workingnomads",
+  "recordedAt": "2026-12-16T08:09:21.627Z",
+  "fixtureNote": "Trimmed live public response for offline tests. Do not add personal data.",
+  "jobs": [
+    {
+      "externalId": "https://www.workingnomads.com/job/go/2101778/",
+      "title": "Protocol Review Specialist",
+      "company": "Sun Coast Sciences",
+      "location": "Latin America (excluding Costa Rica), Dominican Republic, Philippines, South Afr",
+      "remote": true,
+      "url": "https://www.workingnomads.com/job/go/2101778/",
+      "applyUrl": "https://www.workingnomads.com/job/go/2101778/",
+      "postedAt": "2026-12-16T02:51:56-05:00",
+      "salaryText": "",
+      "employmentType": "Customer Success",
+      "description": "Transform Lives. Earn Unlimited. Work Remote. \n\n As a Protocol Review Specialist, you'll conduct 20-minute consultative appointments with customers who've purchased our skin care and wellness products. Your mission? Guide them through personalized protocols that optimize their results, and their lives.\n\n The Role: \n\n You'll walk customers step-by-step through science-backed wellness protocols tailored to the products they've purchased. Using our proven permission-based selling approach, you'll i"
+    },
+    {
+      "externalId": "https://www.workingnomads.com/job/go/2101776/",
+      "title": "Appointment Setting Representative",
+      "company": "Sun Coast Sciences",
+      "location": "Latin America (excluding Costa Rica), Dominican Republic, Philippines, South Afr",
+      "remote": true,
+      "url": "https://www.workingnomads.com/job/go/2101776/",
+      "applyUrl": "https://www.workingnomads.com/job/go/2101776/",
+      "postedAt": "2026-12-16T02:51:33-05:00",
+      "salaryText": "",
+      "employmentType": "Customer Success",
+      "description": "Join the Frontline of Health Innovation at Sun Coast Sciences \n\n At  Sun Coast Sciences , we’re on a mission to help people feel, think, and live better — through science. As an  Appointment Setting Representative , you’ll be the first point of contact for individuals exploring our wellness solutions. Your voice will spark interest, build trust, and set the stage for impactful conversations with our senior sales team.\n\n If you’re proactive, personable, and excited about connecting people to life"
+    },
+    {
+      "externalId": "https://www.workingnomads.com/job/go/2101774/",
+      "title": "Phone Sales Recovery Agent",
+      "company": "Sun Coast Sciences",
+      "location": "Latin America (excluding Costa Rica), Dominican Republic, Philippines, South Afr",
+      "remote": true,
+      "url": "https://www.workingnomads.com/job/go/2101774/",
+      "applyUrl": "https://www.workingnomads.com/job/go/2101774/",
+      "postedAt": "2026-12-16T02:50:47-05:00",
+      "salaryText": "",
+      "employmentType": "Customer Success",
+      "description": "Phone Sales Recovery Agent: \n\n We are seeking a motivated and dedicated Phone Sales Recovery Agent to join our team. In this role, you will be responsible for reaching out to customers whose order did not get processed using phone calls, emails, and text messages to recover incomplete sales. This is a base pay + commission position with unlimited earning potential, making it perfect for individuals who thrive in a performance-driven environment.\n\n What You’ll Do: \n\n  \n\n \n- \n Call, email, and tex"
+    }
+  ]
+}

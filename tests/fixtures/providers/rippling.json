@@ -1,0 +1,46 @@
+{
+  "provider": "rippling",
+  "recordedAt": "2026-12-16T08:09:16.466Z",
+  "fixtureNote": "Trimmed live public response for offline tests. Do not add personal data.",
+  "jobs": [
+    {
+      "externalId": "96601a74-e7b6-469d-8c69-6fdfd1c83bc0",
+      "title": "Account Executive, Accountant Channel (East Coast)",
+      "company": "Rippling",
+      "location": "",
+      "remote": false,
+      "url": "https://ats.rippling.com/rippling/jobs/96601a74-e7b6-469d-8c69-6fdfd1c83bc0",
+      "applyUrl": "https://ats.rippling.com/rippling/jobs/96601a74-e7b6-469d-8c69-6fdfd1c83bc0",
+      "postedAt": null,
+      "salaryText": "",
+      "employmentType": "",
+      "description": ""
+    },
+    {
+      "externalId": "96601a74-e7b6-469d-8c69-6fdfd1c83bc0",
+      "title": "Account Executive, Accountant Channel (East Coast)",
+      "company": "Rippling",
+      "location": "",
+      "remote": false,
+      "url": "https://ats.rippling.com/rippling/jobs/96601a74-e7b6-469d-8c69-6fdfd1c83bc0",
+      "applyUrl": "https://ats.rippling.com/rippling/jobs/96601a74-e7b6-469d-8c69-6fdfd1c83bc0",
+      "postedAt": null,
+      "salaryText": "",
+      "employmentType": "",
+      "description": ""
+    },
+    {
+      "externalId": "96601a74-e7b6-469d-8c69-6fdfd1c83bc0",
+      "title": "Account Executive, Accountant Channel (East Coast)",
+      "company": "Rippling",
+      "location": "",
+      "remote": false,
+      "url": "https://ats.rippling.com/rippling/jobs/96601a74-e7b6-469d-8c69-6fdfd1c83bc0",
+      "applyUrl": "https://ats.rippling.com/rippling/jobs/96601a74-e7b6-469d-8c69-6fdfd1c83bc0",
+      "postedAt": null,
+      "salaryText": "",
+      "employmentType": "",
+      "description": ""
+    }
+  ]
+}

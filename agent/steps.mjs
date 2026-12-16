@@ -8,6 +8,7 @@ import { appendAudit } from "../core/audit.mjs";
 
 export const DAILY_CHAIN = Object.freeze([
   "fetch",
+  "scan",
   "dedupe",
   "eligibility",
   "score",
@@ -46,6 +47,7 @@ export function createSteps({
   workspace,
   discoverJobs = null,
   removeDeadBoards = null,
+  scanProviders = null,
   notifier = null,
   handlers = {},
   now = () => new Date(),
@@ -59,6 +61,20 @@ export function createSteps({
   }
 
   const defaults = {
+    scan: () =>
+      mutate(async (data) => {
+        if (!scanProviders || data.settings?.scanEnabled !== true)
+          return { write: false, summary: { skipped: "scan-disabled" } };
+        const result = await scanProviders({ data, now: now() });
+        return {
+          summary: {
+            checkedBoards: result?.summary?.checkedBoards || 0,
+            newJobs: result?.summary?.newJobs || 0,
+            failed: result?.summary?.failed || 0,
+            tokensUsed: 0,
+          },
+        };
+      }),
     fetch: () =>
       mutate(async (data) => {
         const sources = normalizeSources(data.settings?.sources || []);

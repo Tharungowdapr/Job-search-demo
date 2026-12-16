@@ -1,0 +1,46 @@
+{
+  "provider": "weworkremotely",
+  "recordedAt": "2026-12-16T08:09:23.192Z",
+  "fixtureNote": "Trimmed live public response for offline tests. Do not add personal data.",
+  "jobs": [
+    {
+      "externalId": "https://weworkremotely.com/remote-jobs/oasis-marketing-solutions-healthcare-sales-specialist",
+      "title": "Oasis Marketing Solutions: Healthcare Sales Specialist",
+      "company": "We Work Remotely",
+      "location": "Remote",
+      "remote": true,
+      "url": "https://weworkremotely.com/remote-jobs/oasis-marketing-solutions-healthcare-sales-specialist?utm_source=rss&utm_medium=feed&utm_campaign=all-other-remote-jobs",
+      "applyUrl": "https://weworkremotely.com/remote-jobs/oasis-marketing-solutions-healthcare-sales-specialist?utm_source=rss&utm_medium=feed&utm_campaign=all-other-remote-jobs",
+      "postedAt": "2026-12-15T16:00:29.000Z",
+      "salaryText": "",
+      "employmentType": "",
+      "description": "<img src=\"https://we-work-remotely.imgix.net/logos/0171/7697/logo.gif?ixlib=rails-4.0.0&w=50&h=50&dpr=2&fit=fill&auto=compress\" />\n\n<p>\n <strong>Headquarters:</strong> Pearland, TX\n <br /><strong>URL:</strong> <a href=\"https://oasismarketingsolutions.com/\">https://oasismarketingsolutions.com/</a>\n</p>\n\n<p>Oasis Marketing Solutions is a nationwide call center with 17 years of strong client relationships. Our sales team is growing, and we're looking for friendly, motivated people to join us!<br><b"
+    },
+    {
+      "externalId": "https://weworkremotely.com/remote-jobs/formidable-general-counsel",
+      "title": "Formidable: General Counsel",
+      "company": "We Work Remotely",
+      "location": "Remote",
+      "remote": true,
+      "url": "https://weworkremotely.com/remote-jobs/formidable-general-counsel?utm_source=rss&utm_medium=feed&utm_campaign=all-other-remote-jobs",
+      "applyUrl": "https://weworkremotely.com/remote-jobs/formidable-general-counsel?utm_source=rss&utm_medium=feed&utm_campaign=all-other-remote-jobs",
+      "postedAt": "2026-12-09T15:54:32.000Z",
+      "salaryText": "$200",
+      "employmentType": "",
+      "description": "<img src=\"https://we-work-remotely.imgix.net/logos/0171/7379/logo.gif?ixlib=rails-4.0.0&w=50&h=50&dpr=2&fit=fill&auto=compress\" />\n\n<p>\n <strong>Headquarters:</strong> New York, United States\n <br /><strong>URL:</strong> <a href=\"https://www.formidable.services\">https://www.formidable.services</a>\n</p>\n\n<p>Formidable has been retained to conduct this search on behalf of a client organization.</p>\n<p></p>\n<h3>About the Organization</h3>\n<p>We are a stealth team building an ambitious cross-partisa"
+    },
+    {
+      "externalId": "https://weworkremotely.com/remote-jobs/acera-defi-trader",
+      "title": "Acera: DeFi Trader",
+      "company": "We Work Remotely",
+      "location": "Remote",
+      "remote": true,
+      "url": "https://weworkremotely.com/remote-jobs/acera-defi-trader?utm_source=rss&utm_medium=feed&utm_campaign=all-other-remote-jobs",
+      "applyUrl": "https://weworkremotely.com/remote-jobs/acera-defi-trader?utm_source=rss&utm_medium=feed&utm_campaign=all-other-remote-jobs",
+      "postedAt": "2026-12-08T14:22:08.000Z",
+      "salaryText": "$44,000",
+      "employmentType": "",
+      "description": "<img src=\"https://we-work-remotely.imgix.net/logos/0171/7385/logo.gif?ixlib=rails-4.0.0&w=50&h=50&dpr=2&fit=fill&auto=compress\" />\n\n<p>\n <strong>Headquarters:</strong> Populierestraat 18/A,9550Herzele\n <br /><strong>URL:</strong> <a href=\"https://aceragri.com\">https://aceragri.com</a>\n</p>\n\n<h2>About us</h2>\n<p>ACERA is a company operating in the field of digital assets and financial markets, specializing in decentralized finance (DeFi), blockchain technology, and market analysis.</p>\n<p>We are "
+    }
+  ]
+}

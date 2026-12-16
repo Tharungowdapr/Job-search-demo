@@ -1,0 +1,46 @@
+{
+  "provider": "jobicy",
+  "recordedAt": "2026-12-16T08:09:19.982Z",
+  "fixtureNote": "Trimmed live public response for offline tests. Do not add personal data.",
+  "jobs": [
+    {
+      "externalId": "169266",
+      "title": "Product Manager",
+      "company": "Oddball",
+      "location": "United States",
+      "remote": true,
+      "url": "https://jobicy.com/jobs/169266-product-manager-20",
+      "applyUrl": "https://jobicy.com/jobs/169266-product-manager-20",
+      "postedAt": "2026-12-16T04:11:12+00:00",
+      "salaryText": "",
+      "employmentType": "Full-Time",
+      "description": "Oddball believes that the best products are built when companies understand and value the things they are working on. We value learning and growth and the ability to make a big impact at a small company. We believe that we can make big changes happen and improve the daily lives of millions of people by bringing quality software to the federal space. \n\n We’re looking for a Product Manager to join our CMS team, owning the product direction for the APIs behind Healthcare.gov tools and the third par"
+    },
+    {
+      "externalId": "169265",
+      "title": "Customer Results Manager II",
+      "company": "Tekmetric",
+      "location": "United States",
+      "remote": true,
+      "url": "https://jobicy.com/jobs/169265-customer-results-manager-ii-2",
+      "applyUrl": "https://jobicy.com/jobs/169265-customer-results-manager-ii-2",
+      "postedAt": "2026-12-16T04:11:09+00:00",
+      "salaryText": "",
+      "employmentType": "Full-Time",
+      "description": "About Tekmetric \n\n Tekmetric is the all-in-one, cloud-based software helping auto repair shops run smarter, grow faster, and serve customers better. \n\n Built by a shop owner and shaped by the needs of the industry, Tekmetric brings together innovation, real-world experience, and a thriving community to help shops thrive - not just survive. From running a shop, to securing payments to engaging customers, our platform simplifies operations so shop owners can focus on what really matters: deliverin"
+    },
+    {
+      "externalId": "169264",
+      "title": "Account Executive - Southwest",
+      "company": "StackAdapt",
+      "location": "United States",
+      "remote": true,
+      "url": "https://jobicy.com/jobs/169264-account-executive-southwest-2",
+      "applyUrl": "https://jobicy.com/jobs/169264-account-executive-southwest-2",
+      "postedAt": "2026-12-16T04:11:06+00:00",
+      "salaryText": "",
+      "employmentType": "Full-Time",
+      "description": "StackAdapt is the leading technology company that empowers marketers to reach, engage, and convert audiences with precision. With 465 billion automated optimizations per second, the AI-powered StackAdapt Marketing Platform seamlessly connects brand and performance marketing to drive measurable results across the entire customer journey. The most forward-thinking marketers choose StackAdapt to orchestrate high-impact campaigns across programmatic advertising and marketing channels.\n\n The Account "
+    }
+  ]
+}

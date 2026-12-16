@@ -1,0 +1,46 @@
+{
+  "provider": "greenhouse",
+  "recordedAt": "2026-12-16T08:09:10.233Z",
+  "fixtureNote": "Trimmed live public response for offline tests. Do not add personal data.",
+  "jobs": [
+    {
+      "externalId": "5456619008",
+      "title": "3P Revenue Accounting & Reporting",
+      "company": "Anthropic",
+      "location": "San Francisco, CA | Seattle, WA",
+      "remote": false,
+      "url": "https://job-boards.greenhouse.io/anthropic/jobs/5456619008",
+      "applyUrl": "https://job-boards.greenhouse.io/anthropic/jobs/5456619008",
+      "postedAt": "2026-12-10T15:06:58-05:00",
+      "salaryText": "",
+      "employmentType": "",
+      "description": ""
+    },
+    {
+      "externalId": "4461450008",
+      "title": "Account Executive, AI Native",
+      "company": "Anthropic",
+      "location": "New York City, NY; San Francisco, CA | New York City, NY",
+      "remote": false,
+      "url": "https://job-boards.greenhouse.io/anthropic/jobs/4461450008",
+      "applyUrl": "https://job-boards.greenhouse.io/anthropic/jobs/4461450008",
+      "postedAt": "2026-12-10T15:06:58-05:00",
+      "salaryText": "",
+      "employmentType": "",
+      "description": ""
+    },
+    {
+      "externalId": "5499991008",
+      "title": "Account Executive, Beneficial Deployments ",
+      "company": "Anthropic",
+      "location": "United Kingdom",
+      "remote": false,
+      "url": "https://job-boards.greenhouse.io/anthropic/jobs/5499991008",
+      "applyUrl": "https://job-boards.greenhouse.io/anthropic/jobs/5499991008",
+      "postedAt": "2026-12-10T15:06:58-05:00",
+      "salaryText": "",
+      "employmentType": "",
+      "description": ""
+    }
+  ]
+}

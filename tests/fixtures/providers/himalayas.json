@@ -1,0 +1,46 @@
+{
+  "provider": "himalayas",
+  "recordedAt": "2026-12-16T08:09:20.039Z",
+  "fixtureNote": "Trimmed live public response for offline tests. Do not add personal data.",
+  "jobs": [
+    {
+      "externalId": "https://himalayas.app/companies/clicksign/jobs/desenvolvedor-a-front-end-senior",
+      "title": "Desenvolvedor(a) Front End Sênior",
+      "company": "Clicksign",
+      "location": "Remote",
+      "remote": true,
+      "url": "https://himalayas.app/companies/clicksign/jobs/desenvolvedor-a-front-end-senior?utm_source=api",
+      "applyUrl": "https://himalayas.app/companies/clicksign/jobs/desenvolvedor-a-front-end-senior?utm_source=api",
+      "postedAt": 1797402462,
+      "salaryText": "",
+      "employmentType": "Full Time",
+      "description": "Sobre a Clicksign \n\n Somos uma empresa brasileira líder em assinaturas eletrônicas. Em essência, facilitamos relações entre pessoas e empresas no ambiente digital. Por trás da nossa tecnologia de ponta e foco em segurança, temos a missão de fazer o mundo crescer, tornando as relações digitais cada vez mais inteligentes.\n Como trabalhamos:\n Nossa essência é o Trust. Trabalhamos com foco, ritmo, comunicação clara e dados para nos apoiar. Trabalhamos com capricho; colocamos cuidado e qualidade em t"
+    },
+    {
+      "externalId": "https://himalayas.app/companies/tether-operations-limited/jobs/head-of-ai-expansion",
+      "title": "Head of AI Expansion",
+      "company": "Tether Operations Limited",
+      "location": "Remote",
+      "remote": true,
+      "url": "https://himalayas.app/companies/tether-operations-limited/jobs/head-of-ai-expansion?utm_source=api",
+      "applyUrl": "https://himalayas.app/companies/tether-operations-limited/jobs/head-of-ai-expansion?utm_source=api",
+      "postedAt": 1797402456,
+      "salaryText": "",
+      "employmentType": "Full Time",
+      "description": "Join Tether and Shape the Future of Digital Finance \n At Tether, we’re not just building products, we’re pioneering a global financial revolution. Our cutting-edge solutions empower businesses—from exchanges and wallets to payment processors and ATMs—to seamlessly integrate reserve-backed tokens across blockchains. By harnessing the power of blockchain technology, Tether enables you to store, send, and receive digital tokens instantly, securely, and globally, all at a fraction of the cost. Trans"
+    },
+    {
+      "externalId": "https://himalayas.app/companies/marcus-evans/jobs/freelance-corporate-facilitator-leadership-management",
+      "title": "Freelance Corporate Facilitator — Leadership & Management",
+      "company": "marcus evans",
+      "location": "Remote",
+      "remote": true,
+      "url": "https://himalayas.app/companies/marcus-evans/jobs/freelance-corporate-facilitator-leadership-management?utm_source=api",
+      "applyUrl": "https://himalayas.app/companies/marcus-evans/jobs/freelance-corporate-facilitator-leadership-management?utm_source=api",
+      "postedAt": 1797402455,
+      "salaryText": "",
+      "employmentType": "Contractor",
+      "description": "Marcus Evans is a global leader in business intelligence, helping our clients grow by making connections, sharing knowledge, inspiring people, building relationships and creating new opportunities. With over four decades of experience and teams of highly experienced professionals across 50+ office locations, we deliver impactful strategic insight and business development guidance across all sectors through high-level summits, conferences, online platforms, performance coaching, and curated corpo"
+    }
+  ]
+}

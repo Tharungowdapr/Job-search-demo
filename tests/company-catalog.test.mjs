@@ -6,19 +6,21 @@ const catalog = JSON.parse(
   await fs.readFile(new URL("../seed/companies.json", import.meta.url), "utf8"),
 );
 
-test("starter catalog contains 150 attributed, historically checked public board candidates", () => {
-  assert.equal(catalog.companies.length, 150);
+test("starter catalog keeps 150 attributed candidates and extends to 300+ India-friendly entries", () => {
+  const original = catalog.companies.filter((company) => company.lastCrawled);
+  assert.equal(original.length, 150);
+  assert.ok(catalog.companies.length >= 300);
   assert.equal(catalog.source.license, "CC-BY-4.0");
   assert.match(
     catalog.source.url,
     /github\.com\/fyrosofttech\/lastroundai-hiring-data/,
   );
-  const keys = catalog.companies.map(
+  const keys = original.map(
     (company) => `${company.provider}:${company.board}`,
   );
   assert.equal(new Set(keys).size, keys.length);
   assert.ok(
-    catalog.companies.every(
+    original.every(
       (company) =>
         ["greenhouse", "lever", "ashby"].includes(company.provider) &&
         /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(company.board) &&

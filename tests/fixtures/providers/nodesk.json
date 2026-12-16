@@ -1,0 +1,46 @@
+{
+  "provider": "nodesk",
+  "recordedAt": "2026-12-16T08:09:23.842Z",
+  "fixtureNote": "Trimmed live public response for offline tests. Do not add personal data.",
+  "jobs": [
+    {
+      "externalId": "https://nodesk.co/remote-jobs/syneos-health-associate-director-global-trial-lead-fsp-spain/",
+      "title": "Associate Director, Global Trial Lead. FSP. Spain at Syneos Health",
+      "company": "Syneos Health",
+      "location": "Associate Director, Global Trial Lead. FSP. Spain\nSyneos Health® is a leading fu",
+      "remote": false,
+      "url": "https://nodesk.co/remote-jobs/syneos-health-associate-director-global-trial-lead-fsp-spain/",
+      "applyUrl": "https://nodesk.co/remote-jobs/syneos-health-associate-director-global-trial-lead-fsp-spain/",
+      "postedAt": "2026-12-16T08:00:09.000Z",
+      "salaryText": "",
+      "employmentType": "",
+      "description": "Associate Director, Global Trial Lead. FSP. Spain\nSyneos Health® is a leading fully-integrated life sciences services organization built to accelerate customer success. We partner with innovators at every point across the drug development and commercialization continuum, helping them navigate complexity, anticipate change and accelerate progress.\nOur Clinical Solutions team members act with a drug development mindset, applying their years of experience and deep expertise to truly understand cust"
+    },
+    {
+      "externalId": "https://nodesk.co/remote-jobs/syneos-health-sponsor-dedicated-site-contracts-specialist-ii-sr-hybrid-sofia/",
+      "title": "Sponsor Dedicated Site Contracts Specialist II/Sr - Hybrid Sofia at Syneos Health",
+      "company": "Syneos Health",
+      "location": "Sponsor Dedicated Site Contracts Specialist II/Sr - Hybrid Sofia\nSyneos Health® ",
+      "remote": false,
+      "url": "https://nodesk.co/remote-jobs/syneos-health-sponsor-dedicated-site-contracts-specialist-ii-sr-hybrid-sofia/",
+      "applyUrl": "https://nodesk.co/remote-jobs/syneos-health-sponsor-dedicated-site-contracts-specialist-ii-sr-hybrid-sofia/",
+      "postedAt": "2026-12-16T07:30:08.000Z",
+      "salaryText": "",
+      "employmentType": "",
+      "description": "Sponsor Dedicated Site Contracts Specialist II/Sr - Hybrid Sofia\nSyneos Health® is a leading fully-integrated life sciences services organization built to accelerate customer success. We partner with innovators at every point across the drug development and commercialization continuum, helping them navigate complexity, anticipate change and accelerate progress.\nOur Clinical Solutions team members act with a drug development mindset, applying their years of experience and deep expertise to truly "
+    },
+    {
+      "externalId": "https://nodesk.co/remote-jobs/thomson-reuters-senior-customer-success-manager-e-invoicing/",
+      "title": "Senior Customer Success Manager (e-Invoicing) at Thomson Reuters",
+      "company": "Thomson Reuters",
+      "location": "Job DescriptionIn this opportunity as a Customer Success Manager, you will play ",
+      "remote": false,
+      "url": "https://nodesk.co/remote-jobs/thomson-reuters-senior-customer-success-manager-e-invoicing/",
+      "applyUrl": "https://nodesk.co/remote-jobs/thomson-reuters-senior-customer-success-manager-e-invoicing/",
+      "postedAt": "2026-12-16T07:00:09.000Z",
+      "salaryText": "",
+      "employmentType": "",
+      "description": "Job DescriptionIn this opportunity as a Customer Success Manager, you will play a critical role in driving customer value, adoption, and long-term success. You will serve as the primary trusted advisor for your customer portfolio, ensuring clients fully adopt and leverage our e-invoicing solutions to achieve their business and compliance objectives.\nKey Responsibilities\nCultivate and sustain strong relationships with key customer stakeholders, acting as the primary point of contact for ongoing e"
+    }
+  ]
+}

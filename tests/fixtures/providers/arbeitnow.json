@@ -1,0 +1,46 @@
+{
+  "provider": "arbeitnow",
+  "recordedAt": "2026-12-16T08:09:21.936Z",
+  "fixtureNote": "Trimmed live public response for offline tests. Do not add personal data.",
+  "jobs": [
+    {
+      "externalId": "dach-senior-solution-engineer-munich-bavaria-438184",
+      "title": "DACH Senior Solution Engineer (f/m/d)",
+      "company": "contentful",
+      "location": "Munich, Bavaria",
+      "remote": false,
+      "url": "https://www.arbeitnow.com/jobs/companies/contentful/dach-senior-solution-engineer-munich-bavaria-438184",
+      "applyUrl": "https://www.arbeitnow.com/jobs/companies/contentful/dach-senior-solution-engineer-munich-bavaria-438184",
+      "postedAt": "2026-12-16T06:55:28.000Z",
+      "salaryText": "",
+      "employmentType": "Sales",
+      "description": "<h2>About The Opportunity</h2>\n<p>Our Solution Engineers (f/m/d) are close partners of our sales team and own key components of the sales process, including infrastructural/architectural discovery, collaborative solution design, and technical validation. Solution Engineers may travel up to 50% of the time and will have the opportunity to work with teams worldwide, from visionary brands to innovative digital agencies.</p>\n<h2>What To Expect?&nbsp;</h2>\n<ul>\n<li>Work directly with our Account Exec"
+    },
+    {
+      "externalId": "geo-ai-search-consultant-german-speaking-berlin-berlin-munchen-bavaria-18146",
+      "title": "GEO & AI Search Consultant (f/m/d) German-speaking",
+      "company": "Awin",
+      "location": "Berlin, Berlin; München, Bavaria",
+      "remote": false,
+      "url": "https://www.arbeitnow.com/jobs/companies/awin/geo-ai-search-consultant-german-speaking-berlin-berlin-munchen-bavaria-18146",
+      "applyUrl": "https://www.arbeitnow.com/jobs/companies/awin/geo-ai-search-consultant-german-speaking-berlin-berlin-munchen-bavaria-18146",
+      "postedAt": "2026-12-16T06:55:27.000Z",
+      "salaryText": "",
+      "employmentType": "B2B Sales & Client Services",
+      "description": "<p><strong>Purpose of Position</strong></p>\n<p>This is an exciting opportunity for an analytical and forward-thinking GEO &amp; AI Search Consultant to join Awin's growing Client Services team. In this role, you will help leading brands improve their visibility across AI-powered search environments, Large Language Models (LLMs), search engines, AI assistants, and emerging generative platforms.</p>\n<p>Combining deep SEO expertise with a consultative approach, you will be responsible for developin"
+    },
+    {
+      "externalId": "geo-ai-search-consultant-deutschsprachig-berlin-berlin-munchen-bavaria-290043",
+      "title": "GEO & AI Search Consultant (f/m/d) deutschsprachig",
+      "company": "Awin",
+      "location": "Berlin, Berlin; München, Bavaria",
+      "remote": false,
+      "url": "https://www.arbeitnow.com/jobs/companies/awin/geo-ai-search-consultant-deutschsprachig-berlin-berlin-munchen-bavaria-290043",
+      "applyUrl": "https://www.arbeitnow.com/jobs/companies/awin/geo-ai-search-consultant-deutschsprachig-berlin-berlin-munchen-bavaria-290043",
+      "postedAt": "2026-12-16T06:55:27.000Z",
+      "salaryText": "",
+      "employmentType": "B2B Sales & Client Services",
+      "description": "<p><strong>Deine Rolle</strong></p>\n<p>Du begeisterst dich für die Zukunft von Suche, KI und digitalen Sichtbarkeitsstrategien? Dann könnte dies genau die richtige Herausforderung für dich sein:</p>\n<p>Als GEO &amp; AI Search Consultant (f/m/d) wirst du Teil unseres wachsenden Client Services Teams und unterstützt führende Marken dabei, ihre Sichtbarkeit in KI-gestützten Suchumgebungen, Large Language Models (LLMs), Suchmaschinen, KI-Assistenten und generativen Plattformen zu stärken.</p>\n<p>In "
+    }
+  ]
+}

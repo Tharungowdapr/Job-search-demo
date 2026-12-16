@@ -1,0 +1,46 @@
+{
+  "provider": "wordpressjobs",
+  "recordedAt": "2026-12-16T08:09:25.337Z",
+  "fixtureNote": "Trimmed live public response for offline tests. Do not add personal data.",
+  "jobs": [
+    {
+      "externalId": "https://jobs.wordpress.net/?post_type=job&#038;p=65092",
+      "title": "Senior WordPress Developer &#038; UX/UI Designer (Part-time)",
+      "company": "WordPress Jobs",
+      "location": "Remote",
+      "remote": true,
+      "url": "https://jobs.wordpress.net/job/senior-wordpress-developer-ux-ui-designer-part-time/",
+      "applyUrl": "https://jobs.wordpress.net/job/senior-wordpress-developer-ux-ui-designer-part-time/",
+      "postedAt": "2026-12-14T06:37:47.000Z",
+      "salaryText": "",
+      "employmentType": "",
+      "description": "Hi there! South is hiring a Senior WordPress Developer &#38; UX/UI Designer (Part-time). This is a remote contractor position open to professionals based in Latin America. How to apply Submit your CV in English. Include a short video introduction (2 minutes max) via Loom or a similar platform. Our process South uses AI tools to [&#8230;]"
+    },
+    {
+      "externalId": "https://jobs.wordpress.net/?post_type=job&#038;p=65083",
+      "title": "Brazilian Portuguese (pt_BR) translator: post-edit a plugin readme on translate.WordPress.org",
+      "company": "WordPress Jobs",
+      "location": "Queryra AI Search is a free WooCommerce search plugin on WordPress.org: https&#5",
+      "remote": false,
+      "url": "https://jobs.wordpress.net/job/brazilian-portuguese-pt_br-translator-post-edit-a-plugin-readme-on-translate-wordpress-org/",
+      "applyUrl": "https://jobs.wordpress.net/job/brazilian-portuguese-pt_br-translator-post-edit-a-plugin-readme-on-translate-wordpress-org/",
+      "postedAt": "2026-12-14T06:30:13.000Z",
+      "salaryText": "",
+      "employmentType": "",
+      "description": "Queryra AI Search is a free WooCommerce search plugin on WordPress.org: https&#58;//WordPress.org/plugins/queryra-ai-search/ Its readme has no approved Brazilian Portuguese translation yet. I am looking for a fluent Brazilian Portuguese speaker to change that. The job: 110 strings (862 words) of the plugin readme: the plugin name, short description, section headings, FAQ questions, screenshot captions, installation [&#8230;]"
+    },
+    {
+      "externalId": "https://jobs.wordpress.net/?post_type=job&#038;p=65090",
+      "title": "Gravity form specific and WordPress specific",
+      "company": "WordPress Jobs",
+      "location": "ANB Australasia is looking for an experienced freelancer to clean up the back en",
+      "remote": false,
+      "url": "https://jobs.wordpress.net/job/gravity-form-specific-and-word-press-specific/",
+      "applyUrl": "https://jobs.wordpress.net/job/gravity-form-specific-and-word-press-specific/",
+      "postedAt": "2026-12-12T16:14:36.000Z",
+      "salaryText": "",
+      "employmentType": "",
+      "description": "ANB Australasia is looking for an experienced freelancer to clean up the back end of our existing WordPress website. We run a natural bodybuilding federation, and our site handles athlete memberships and competition registrations. We need someone who can work through the current setup, show us where our data lives and make it easier for [&#8230;]"
+    }
+  ]
+}

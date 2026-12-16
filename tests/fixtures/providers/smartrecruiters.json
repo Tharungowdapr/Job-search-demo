@@ -1,0 +1,33 @@
+{
+  "provider": "smartrecruiters",
+  "recordedAt": "2026-12-16T08:09:15.153Z",
+  "fixtureNote": "Trimmed live public response for offline tests. Do not add personal data.",
+  "jobs": [
+    {
+      "externalId": "744000164793960",
+      "title": "Senior Engineering Operations Specialist (Delivery Coaching)",
+      "company": "SmartRecruiters",
+      "location": "Remote",
+      "remote": true,
+      "url": "https://api.smartrecruiters.com/v1/companies/SmartRecruiters/postings/744000164793960",
+      "applyUrl": "https://api.smartrecruiters.com/v1/companies/SmartRecruiters/postings/744000164793960",
+      "postedAt": "2026-12-02T13:23:09.172Z",
+      "salaryText": "",
+      "employmentType": "Full-time",
+      "description": ""
+    },
+    {
+      "externalId": "744000158320111",
+      "title": "Senior / Lead Engineering Operations Manager",
+      "company": "SmartRecruiters",
+      "location": "Remote",
+      "remote": true,
+      "url": "https://api.smartrecruiters.com/v1/companies/SmartRecruiters/postings/744000158320111",
+      "applyUrl": "https://api.smartrecruiters.com/v1/companies/SmartRecruiters/postings/744000158320111",
+      "postedAt": "2026-10-28T15:14:43.941Z",
+      "salaryText": "",
+      "employmentType": "Full-time",
+      "description": ""
+    }
+  ]
+}

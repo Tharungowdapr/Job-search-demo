@@ -1,0 +1,46 @@
+{
+  "provider": "a16z-speedrun-talent",
+  "recordedAt": "2026-12-16T08:09:29.111Z",
+  "fixtureNote": "Trimmed live public response for offline tests. Do not add personal data.",
+  "jobs": [
+    {
+      "externalId": "ecdf1819-cb0d-46f3-8b96-b34c89378fa4",
+      "title": "Tooling Design Engineer (Early Career I)",
+      "company": "Cowboy Space Corporation",
+      "location": "Kent, Washington",
+      "remote": false,
+      "url": "https://speedrun-talent-network.com/jobs/tooling-design-engineer-early-career-i-cowboy-space-corporation-ecdf1819",
+      "applyUrl": "https://speedrun-talent-network.com/jobs/tooling-design-engineer-early-career-i-cowboy-space-corporation-ecdf1819",
+      "postedAt": null,
+      "salaryText": "",
+      "employmentType": "",
+      "description": ""
+    },
+    {
+      "externalId": "02939167-0a4a-4933-9540-a8ba22704e9b",
+      "title": "Lead Integrated Master Scheduler",
+      "company": "Saronic Technologies",
+      "location": "Austin, TX",
+      "remote": false,
+      "url": "https://speedrun-talent-network.com/jobs/lead-integrated-master-scheduler-saronic-02939167",
+      "applyUrl": "https://speedrun-talent-network.com/jobs/lead-integrated-master-scheduler-saronic-02939167",
+      "postedAt": null,
+      "salaryText": "",
+      "employmentType": "",
+      "description": ""
+    },
+    {
+      "externalId": "88f6837d-2767-4d4c-90f5-097e0cd2e427",
+      "title": "Regional Sales Director, Majors - FSI (UKI)",
+      "company": "Cognition Technologies",
+      "location": "London",
+      "remote": false,
+      "url": "https://speedrun-talent-network.com/jobs/regional-sales-director-majors-fsi-uki-cognition-88f6837d",
+      "applyUrl": "https://speedrun-talent-network.com/jobs/regional-sales-director-majors-fsi-uki-cognition-88f6837d",
+      "postedAt": null,
+      "salaryText": "",
+      "employmentType": "",
+      "description": ""
+    }
+  ]
+}

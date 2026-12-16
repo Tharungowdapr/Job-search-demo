@@ -1,0 +1,46 @@
+{
+  "provider": "hackernews",
+  "recordedAt": "2026-12-16T08:09:27.867Z",
+  "fixtureNote": "Trimmed live public response for offline tests. Do not add personal data.",
+  "jobs": [
+    {
+      "externalId": "50716612",
+      "title": "Tasig",
+      "company": "Founding engineer, as an owner",
+      "location": "Remote",
+      "remote": true,
+      "url": "https://news.ycombinator.com/item?id=50716612",
+      "applyUrl": "https://news.ycombinator.com/item?id=50716612",
+      "postedAt": "2026-12-01T16:02:00.000Z",
+      "salaryText": "",
+      "employmentType": "",
+      "description": "Tasig | Founding engineer, as an owner | REMOTE (US; East Coast time preferred) | Starting when our first funding closes, likely 2027 AI agent launching in small-business financing. One founder (me), a working proof of concept, pre-revenue and pre-funding. I&#x27;m looking for two engineers to build it with me as owners: cash pay below market, the gap driving your ownership, under a formula-based ownership model. Not stock options. https:&#x2F;&#x2F;tasig.ai shows our agent&#x27;s first job: sal"
+    },
+    {
+      "externalId": "50716634",
+      "title": "Shepherd (Series B)",
+      "company": "ONSITE",
+      "location": "San Francisco, CA & New York City, NY At Shepherd, we&#x27;re pursuing the most ",
+      "remote": false,
+      "url": "https://news.ycombinator.com/item?id=50716634",
+      "applyUrl": "https://news.ycombinator.com/item?id=50716634",
+      "postedAt": "2026-12-01T16:02:49.000Z",
+      "salaryText": "",
+      "employmentType": "",
+      "description": "Shepherd (Series B) | ONSITE | San Francisco, CA & New York City, NY At Shepherd, we&#x27;re pursuing the most ambitious technical vision in commercial insurance: fully autonomous underwriting. Shepherd is an AI-native commercial insurance platform transforming how high-hazard industries get covered. The infrastructure behind the AI boom (data centers, semiconductor fabs, renewable energy assets) has to be built and insured, but traditional carriers weren&#x27;t built for this speed. We built Sh"
+    },
+    {
+      "externalId": "50716636",
+      "title": "We The Flywheel",
+      "company": "Agentic QA Engineer",
+      "location": "Remote",
+      "remote": true,
+      "url": "https://news.ycombinator.com/item?id=50716636",
+      "applyUrl": "https://news.ycombinator.com/item?id=50716636",
+      "postedAt": "2026-12-01T16:02:53.000Z",
+      "salaryText": "",
+      "employmentType": "",
+      "description": "We The Flywheel | Agentic QA Engineer | REMOTE (worldwide) | Contract, hourly, 10-20 h&#x2F;week We run a portfolio of 500+ sites and products, built and maintained with a team of AI agents. We need someone to check that what the agents ship actually works and feels right. You&#x27;ll write the prompts that drive agent-run tests, run end-to-end checks of real user journeys (sign-up, sign-in, forms, checkout), confirm real issues, throw out false alarms, and say plainly when a page looks or feels"
+    }
+  ]
+}

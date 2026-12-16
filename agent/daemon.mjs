@@ -17,6 +17,23 @@ export function logEvent(level, event, details = {}) {
   );
 }
 
+async function defaultScanProviders({ data, now }) {
+  const { createRegistry } = await import("../sources/registry.mjs");
+  const { runScan } = await import("../sources/scanner.mjs");
+  const { loadCatalogEntries } = await import("../scripts/scan.mjs");
+  const registry = await createRegistry({ settings: data.settings || {} });
+  try {
+    const entriesByProvider = await loadCatalogEntries();
+    for (const provider of registry.providers) {
+      if (!entriesByProvider[provider.id]?.length)
+        entriesByProvider[provider.id] = [{ provider: provider.id }];
+    }
+    return await runScan({ registry, data, entriesByProvider, now });
+  } finally {
+    registry.close();
+  }
+}
+
 export function createDaemon({
   workspace,
   queue,
@@ -35,6 +52,7 @@ export function createDaemon({
       workspace,
       discoverJobs: handlers.discoverJobs || discoverJobs,
       removeDeadBoards,
+      scanProviders: handlers.scanProviders || defaultScanProviders,
       notifier,
       handlers,
       now: clock,

@@ -1,0 +1,46 @@
+{
+  "provider": "pythonorg",
+  "recordedAt": "2026-12-16T08:09:24.027Z",
+  "fixtureNote": "Trimmed live public response for offline tests. Do not add personal data.",
+  "jobs": [
+    {
+      "externalId": "https://www.python.org/jobs/8240/",
+      "title": "Junior / Mid-level Python Developer, Pandalogic",
+      "company": "Python.org Jobs",
+      "location": "United States",
+      "remote": true,
+      "url": "https://www.python.org/jobs/8240/",
+      "applyUrl": "https://www.python.org/jobs/8240/",
+      "postedAt": null,
+      "salaryText": "$95,000",
+      "employmentType": "",
+      "description": "Remote, United States\n<p>Pandalogic is hiring a Python developer for junior through mid-level work. The role is remote or hybrid. It is not a California-based position. It is for someone who can write clear Python, follow a problem through an API or a data task, and ask for help when a design gets larger than the ticket. You would work on services and internal tools that connect information to the software people already use. This is an open role. Base pay is $95,000–$140,000 a year, set by expe"
+    },
+    {
+      "externalId": "https://www.python.org/jobs/8239/",
+      "title": "Backend Engineer, Data Pipelines, Adanos Software GmbH",
+      "company": "Python.org Jobs",
+      "location": "Berlin, Berlin, Germany\n<p>Own the Python backend pipeline that turns millions o",
+      "remote": false,
+      "url": "https://www.python.org/jobs/8239/",
+      "applyUrl": "https://www.python.org/jobs/8239/",
+      "postedAt": null,
+      "salaryText": "€70,000",
+      "employmentType": "",
+      "description": "Berlin, Berlin, Germany\n<p>Own the Python backend pipeline that turns millions of posts from Reddit, X, news and Polymarket into one sentiment signal per ticker, from ingestion to the REST API response.</p>\n<p>What you will do:\n- Build and run Python collectors for Reddit, X, news and Polymarket with rate limits, retries and backfills.\n- Improve ticker matching and context checks.\n- Run sentiment models in production (VADER + Twitter-RoBERTa with finance lexicon, ONNX Runtime).\n- Ship new REST A"
+    },
+    {
+      "externalId": "https://www.python.org/jobs/8228/",
+      "title": "Software Developer Intern (Python / Full-Stack), Nestack Technologies Pvt Ltd",
+      "company": "Python.org Jobs",
+      "location": "Hyderabad, India",
+      "remote": false,
+      "url": "https://www.python.org/jobs/8228/",
+      "applyUrl": "https://www.python.org/jobs/8228/",
+      "postedAt": null,
+      "salaryText": "",
+      "employmentType": "",
+      "description": "Hyderabad, Telangana, India\n<p>Nestack Technologies (Hyderabad) is hiring Software Developer Interns for an on-site, 6-month internship. Selected interns get structured, hands-on training and real project work in Full-Stack Development (Python backends, JS/TS frontends), MVP design, development and deployment, Data Analysis, and Cloud-Native DevOps & SRE. Tracks include Python Developer, Backend Developer, Frontend Developer and Fullstack Developer.</p>\n<p>Stipend: Rs 12,000/month for 6 months. "
+    }
+  ]
+}

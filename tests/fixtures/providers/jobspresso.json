@@ -1,0 +1,46 @@
+{
+  "provider": "jobspresso",
+  "recordedAt": "2026-12-16T08:09:23.352Z",
+  "fixtureNote": "Trimmed live public response for offline tests. Do not add personal data.",
+  "jobs": [
+    {
+      "externalId": "https://jobspresso.co/job/email-deliverability-consultant-braze-2/",
+      "title": "Email Deliverability Consultant",
+      "company": "Jobspresso",
+      "location": "At Braze, we have found our people. We’re a genuinely approachable, exceptionall",
+      "remote": false,
+      "url": "https://jobspresso.co/job/email-deliverability-consultant-braze-2/",
+      "applyUrl": "https://jobspresso.co/job/email-deliverability-consultant-braze-2/",
+      "postedAt": "2026-12-16T05:33:13.000Z",
+      "salaryText": "",
+      "employmentType": "",
+      "description": "At Braze, we have found our people. We’re a genuinely approachable, exceptionally kind, and intensely passionate crew. We seek to ignite that passion by setting high standards, championing teamwork, and creating work-life harmony as we collectively navigate rapid growth on a global scale while striving for greater equity and opportunity – inside and outside our"
+    },
+    {
+      "externalId": "https://jobspresso.co/job/marketing-internship-summer-2027-opensesame/",
+      "title": "Marketing Internship &#8211; Summer 2027",
+      "company": "Jobspresso",
+      "location": "About OpenSesame OpenSesame is the trusted partner for Workforce Reinvention in ",
+      "remote": false,
+      "url": "https://jobspresso.co/job/marketing-internship-summer-2027-opensesame/",
+      "applyUrl": "https://jobspresso.co/job/marketing-internship-summer-2027-opensesame/",
+      "postedAt": "2026-12-16T05:33:10.000Z",
+      "salaryText": "",
+      "employmentType": "",
+      "description": "About OpenSesame OpenSesame is the trusted partner for Workforce Reinvention in the age of AI. OpenSesame delivers integrated software, curated and customizable content, and expert services – embedded into existing learning, HR, and work systems – to help organizations expand their human+AI potential and thrive through change. Learn more: www.opensesame.com/about Internship Overview OpenSesame seeks passionate,"
+    },
+    {
+      "externalId": "https://jobspresso.co/job/product-internship-summer-2027-opensesame/",
+      "title": "Product Internship &#8211; Summer 2027",
+      "company": "Jobspresso",
+      "location": "About OpenSesame OpenSesame is the trusted partner for Workforce Reinvention in ",
+      "remote": false,
+      "url": "https://jobspresso.co/job/product-internship-summer-2027-opensesame/",
+      "applyUrl": "https://jobspresso.co/job/product-internship-summer-2027-opensesame/",
+      "postedAt": "2026-12-16T05:33:06.000Z",
+      "salaryText": "",
+      "employmentType": "",
+      "description": "About OpenSesame OpenSesame is the trusted partner for Workforce Reinvention in the age of AI. OpenSesame delivers integrated software, curated and customizable content, and expert services – embedded into existing learning, HR, and work systems – to help organizations expand their human+AI potential and thrive through change. Learn more: www.opensesame.com/about Internship Overview OpenSesame seeks passionate,"
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "provider": "remotive",
+  "recordedAt": "2026-12-16T08:09:17.368Z",
+  "fixtureNote": "Trimmed live public response for offline tests. Do not add personal data.",
+  "jobs": [
+    {
+      "externalId": "1680495",
+      "title": "Remote Office Assistant",
+      "company": "Coalition Technologies ",
+      "location": "Worldwide",
+      "remote": true,
+      "url": "https://remotive.com/remote-jobs/marketing/remote-office-assistant-1680495",
+      "applyUrl": "https://remotive.com/remote-jobs/marketing/remote-office-assistant-1680495",
+      "postedAt": "2026-12-11T14:48:13.000Z",
+      "salaryText": "$35,3k- $52k",
+      "employmentType": "full_time",
+      "description": "Coalition Technologies is seeking a reliable, detail-oriented, and highly organized Remote Office Assistant to support administrative, bookkeeping, billing, reporting, data entry, and internal operations tasks. This role is ideal for someone with strong communication skills, discretion, attention to detail, and a willingness to learn and grow within a fast-paced remote work environment.\n\n As an Office Assistant, you will help support daily administrative operations, assist with entry-level bookk"
+    },
+    {
+      "externalId": "2091171",
+      "title": "Customer Service Representative",
+      "company": "ShyftOff",
+      "location": "United States",
+      "remote": true,
+      "url": "https://remotive.com/remote-jobs/customer-service/customer-service-representative-2091171",
+      "applyUrl": "https://remotive.com/remote-jobs/customer-service/customer-service-representative-2091171",
+      "postedAt": "2026-12-10T19:15:48.000Z",
+      "salaryText": "$14 - $20/hour",
+      "employmentType": "contract",
+      "description": "Work From Home. Pick Your Schedule. Get Paid Weekly. Welcome to ShyftOff! \n Tired of traditional jobs that expect you to build your life around a fixed schedule? At ShyftOff, we believe work should fit into your life, not the other way around!\n We're changing the way customer service works by connecting independent professionals with exciting opportunities to support established businesses, all from the comfort of home.\n Whether you're looking to earn extra income, take greater control of your s"
+    },
+    {
+      "externalId": "2086540",
+      "title": "Inside Sales Contractor",
+      "company": "Credit Wellness, LLC",
+      "location": "Worldwide",
+      "remote": true,
+      "url": "https://remotive.com/remote-jobs/sales/inside-sales-contractor-2086540",
+      "applyUrl": "https://remotive.com/remote-jobs/sales/inside-sales-contractor-2086540",
+      "postedAt": "2026-12-08T16:18:02.000Z",
+      "salaryText": "OTE $25k - $35k",
+      "employmentType": "full_time",
+      "description": "About Us \n\n We are a financial services start up focusing on helping to improve consumer credit profiles. We are currently seeking KPI driven sales representatives looking to earn up to 45K in their first year while working remotely. We offer comprehensive training and continuous sales coaching to help you meet your financial goals. \n\n During our training period we offer a guaranteed training stipend while our trainees are acclimating to the position (*see weekly pay below). If you are a seasone"
+    }
+  ]
+}

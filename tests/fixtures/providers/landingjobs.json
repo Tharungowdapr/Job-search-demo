@@ -1,0 +1,46 @@
+{
+  "provider": "landingjobs",
+  "recordedAt": "2026-12-16T08:09:23.026Z",
+  "fixtureNote": "Trimmed live public response for offline tests. Do not add personal data.",
+  "jobs": [
+    {
+      "externalId": "19066",
+      "title": "Senior Java Software Developer",
+      "company": "",
+      "location": "Remote",
+      "remote": true,
+      "url": "https://landing.jobs/at/inscale/senior-java-software-developer-in-lisbon-2025",
+      "applyUrl": "https://landing.jobs/at/inscale/senior-java-software-developer-in-lisbon-2025",
+      "postedAt": "2025-02-26T09:38:38.127Z",
+      "salaryText": "",
+      "employmentType": "",
+      "description": "- 6-8 years of experience in software development with Java.\n- 5+ years working with Spring Boot.\n- Experience with SQL.\n- Proactively solution oriented (Nothing is lost in the cracks).\n- Always on the ball.\n- Displays maturity and loyalty to the processes, organization, and decisions.\n- Dares and wants to challenge status quo.\n- Keeping cool and taking qualified decisions under pressure.\n- Able and willing to mentor and teach others.\n- Is very adept at managing own time and priorities.\n- Collab"
+    },
+    {
+      "externalId": "19513",
+      "title": "SQL Bridge Engineer",
+      "company": "",
+      "location": "Remote",
+      "remote": true,
+      "url": "https://landing.jobs/at/oralpro-llc/sql-bridge-engineer",
+      "applyUrl": "https://landing.jobs/at/oralpro-llc/sql-bridge-engineer",
+      "postedAt": "2026-01-26T14:51:00.487Z",
+      "salaryText": "",
+      "employmentType": "",
+      "description": "- 5+ years of backend engineering experience\n- Deep SQL expertise (not just ORMs — you love raw SQL)\n- Experience with database integrations, ETL, or data pipelines\n- Proven experience working with legacy systems or reverse-engineering undocumented databases\n- Proficiency in Python (FastAPI/Django) or Node.js\n- Cloud deployment experience (AWS/GCP)\n- Experience with Windows server environments (dental software runs on Windows)\n- Security-conscious mindset (GDPR is non-negotiable for healthcare d"
+    },
+    {
+      "externalId": "19563",
+      "title": "Senior Java Software Developer",
+      "company": "",
+      "location": "Remote",
+      "remote": true,
+      "url": "https://landing.jobs/at/damia/senior-java-software-developer-in-lisbon-2026",
+      "applyUrl": "https://landing.jobs/at/damia/senior-java-software-developer-in-lisbon-2026",
+      "postedAt": "2026-08-10T14:54:54.851Z",
+      "salaryText": "",
+      "employmentType": "",
+      "description": "About the role: The Java team is responsible for building and maintaining a diverse portfolio of in-house applications. As a Senior Java Engineer, you will work with cutting-edge technologies and play a key role in designing scalable, flexible software architectures. You will also contribute to driving best practices in code quality, testing, and distributed systems.\n\n Responsibilities: \n - Develop and maintain backend systems using Java 17 and Spring Boot\n- Leverage modern tools such as Docker,"
+    }
+  ]
+}

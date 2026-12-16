@@ -1057,6 +1057,2808 @@
       "board": "zyngacareers",
       "lastCrawled": "2026-08-01",
       "source": "LastRound AI ATS Company Directory (CC BY 4.0)"
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Razorpay",
+      "board": "razorpay",
+      "slug": "razorpay",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Zepto",
+      "board": "zepto",
+      "slug": "zepto",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "Groww",
+      "board": "groww",
+      "slug": "groww",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "CRED",
+      "board": "cred",
+      "slug": "cred",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Meesho",
+      "board": "meesho",
+      "slug": "meesho",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Swiggy",
+      "board": "swiggy",
+      "slug": "swiggy",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Zomato",
+      "board": "zomato",
+      "slug": "zomato",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "Flipkart",
+      "board": "flipkart",
+      "slug": "flipkart",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "PhonePe",
+      "board": "phonepe",
+      "slug": "phonepe",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Paytm",
+      "board": "paytm",
+      "slug": "paytm",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Ola",
+      "board": "ola",
+      "slug": "ola",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Ola Electric",
+      "board": "olaelectric",
+      "slug": "olaelectric",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "Zerodha",
+      "board": "zerodha",
+      "slug": "zerodha",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Upstox",
+      "board": "upstox",
+      "slug": "upstox",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Angel One",
+      "board": "angelone",
+      "slug": "angelone",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Jupiter",
+      "board": "jupiter",
+      "slug": "jupiter",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Fi Money",
+      "board": "fimoney",
+      "slug": "fimoney",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "Slice",
+      "board": "slice",
+      "slug": "slice",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Navi",
+      "board": "navi",
+      "slug": "navi",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Acko",
+      "board": "acko",
+      "slug": "acko",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Digit Insurance",
+      "board": "digitinsurance",
+      "slug": "digitinsurance",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "PolicyBazaar",
+      "board": "policybazaar",
+      "slug": "policybazaar",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "Lenskart",
+      "board": "lenskart",
+      "slug": "lenskart",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Nykaa",
+      "board": "nykaa",
+      "slug": "nykaa",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Myntra",
+      "board": "myntra",
+      "slug": "myntra",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Ajio",
+      "board": "ajio",
+      "slug": "ajio",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Tata Neu",
+      "board": "tataneu",
+      "slug": "tataneu",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "BigBasket",
+      "board": "bigbasket",
+      "slug": "bigbasket",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Blinkit",
+      "board": "blinkit",
+      "slug": "blinkit",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Dunzo",
+      "board": "dunzo",
+      "slug": "dunzo",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Porter",
+      "board": "porter",
+      "slug": "porter",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Delhivery",
+      "board": "delhivery",
+      "slug": "delhivery",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "Shiprocket",
+      "board": "shiprocket",
+      "slug": "shiprocket",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Shadowfax",
+      "board": "shadowfax",
+      "slug": "shadowfax",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "BlackBuck",
+      "board": "blackbuck",
+      "slug": "blackbuck",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Rivigo",
+      "board": "rivigo",
+      "slug": "rivigo",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "MoEngage",
+      "board": "moengage",
+      "slug": "moengage",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "CleverTap",
+      "board": "clevertap",
+      "slug": "clevertap",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "WebEngage",
+      "board": "webengage",
+      "slug": "webengage",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Freshworks",
+      "board": "freshworks",
+      "slug": "freshworks",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Zoho",
+      "board": "zoho",
+      "slug": "zoho",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Chargebee",
+      "board": "chargebee",
+      "slug": "chargebee",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "BrowserStack",
+      "board": "browserstack",
+      "slug": "browserstack",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Postman",
+      "board": "postman",
+      "slug": "postman",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Hasura",
+      "board": "hasura",
+      "slug": "hasura",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Atlan",
+      "board": "atlan",
+      "slug": "atlan",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Fivetran",
+      "board": "fivetran",
+      "slug": "fivetran",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "SigNoz",
+      "board": "signoz",
+      "slug": "signoz",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Last9",
+      "board": "last9",
+      "slug": "last9",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Sarvam AI",
+      "board": "sarvamai",
+      "slug": "sarvamai",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Krutrim",
+      "board": "krutrim",
+      "slug": "krutrim",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Ola Krutrim",
+      "board": "olakrutrim",
+      "slug": "olakrutrim",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "Glance",
+      "board": "glance",
+      "slug": "glance",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "InMobi",
+      "board": "inmobi",
+      "slug": "inmobi",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Dream11",
+      "board": "dream11",
+      "slug": "dream11",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Games24x7",
+      "board": "games24x7",
+      "slug": "games24x7",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "MPL",
+      "board": "mpl",
+      "slug": "mpl",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "WinZO",
+      "board": "winzo",
+      "slug": "winzo",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Nazara",
+      "board": "nazara",
+      "slug": "nazara",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "ShareChat",
+      "board": "sharechat",
+      "slug": "sharechat",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Dailyhunt",
+      "board": "dailyhunt",
+      "slug": "dailyhunt",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Vernacular",
+      "board": "vernacular",
+      "slug": "vernacular",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "Pratilipi",
+      "board": "pratilipi",
+      "slug": "pratilipi",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Kuku FM",
+      "board": "kukufm",
+      "slug": "kukufm",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Pocket FM",
+      "board": "pocketfm",
+      "slug": "pocketfm",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Audible India",
+      "board": "audibleindia",
+      "slug": "audibleindia",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Spotify India",
+      "board": "spotifyindia",
+      "slug": "spotifyindia",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "Gaana",
+      "board": "gaana",
+      "slug": "gaana",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "JioSaavn",
+      "board": "jiosaavn",
+      "slug": "jiosaavn",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Unacademy",
+      "board": "unacademy",
+      "slug": "unacademy",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Vedantu",
+      "board": "vedantu",
+      "slug": "vedantu",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "BYJU'S",
+      "board": "byjus",
+      "slug": "byjus",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "PhysicsWallah",
+      "board": "physicswallah",
+      "slug": "physicswallah",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "upGrad",
+      "board": "upgrad",
+      "slug": "upgrad",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Simplilearn",
+      "board": "simplilearn",
+      "slug": "simplilearn",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Scaler",
+      "board": "scaler",
+      "slug": "scaler",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Newton School",
+      "board": "newtonschool",
+      "slug": "newtonschool",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "Masai School",
+      "board": "masaischool",
+      "slug": "masaischool",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Coding Ninjas",
+      "board": "codingninjas",
+      "slug": "codingninjas",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Cult.fit",
+      "board": "cultfit",
+      "slug": "cultfit",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "HealthifyMe",
+      "board": "healthifyme",
+      "slug": "healthifyme",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Practo",
+      "board": "practo",
+      "slug": "practo",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "PharmEasy",
+      "board": "pharmeasy",
+      "slug": "pharmeasy",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Tata 1mg",
+      "board": "tata1mg",
+      "slug": "tata1mg",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Netmeds",
+      "board": "netmeds",
+      "slug": "netmeds",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Apollo 24/7",
+      "board": "apollo247",
+      "slug": "apollo247",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Mfine",
+      "board": "mfine",
+      "slug": "mfine",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "Pristyn Care",
+      "board": "pristyncare",
+      "slug": "pristyncare",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "InnovAccer",
+      "board": "innovaccer",
+      "slug": "innovaccer",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Mu Sigma",
+      "board": "musigma",
+      "slug": "musigma",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Tiger Analytics",
+      "board": "tigeranalytics",
+      "slug": "tigeranalytics",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Fractal Analytics",
+      "board": "fractalanalytics",
+      "slug": "fractalanalytics",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "Quantiphi",
+      "board": "quantiphi",
+      "slug": "quantiphi",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Sigmoid",
+      "board": "sigmoid",
+      "slug": "sigmoid",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Tredence",
+      "board": "tredence",
+      "slug": "tredence",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "LatentView",
+      "board": "latentview",
+      "slug": "latentview",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Absolutdata",
+      "board": "absolutdata",
+      "slug": "absolutdata",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "Course5",
+      "board": "course5",
+      "slug": "course5",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Gramener",
+      "board": "gramener",
+      "slug": "gramener",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "TCS",
+      "board": "tcs",
+      "slug": "tcs",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Infosys",
+      "board": "infosys",
+      "slug": "infosys",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Wipro",
+      "board": "wipro",
+      "slug": "wipro",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "HCLTech",
+      "board": "hcltech",
+      "slug": "hcltech",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Tech Mahindra",
+      "board": "techmahindra",
+      "slug": "techmahindra",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "LTIMindtree",
+      "board": "ltimindtree",
+      "slug": "ltimindtree",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Mphasis",
+      "board": "mphasis",
+      "slug": "mphasis",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Persistent",
+      "board": "persistent",
+      "slug": "persistent",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "Coforge",
+      "board": "coforge",
+      "slug": "coforge",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "KPIT",
+      "board": "kpit",
+      "slug": "kpit",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Zensar",
+      "board": "zensar",
+      "slug": "zensar",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Birlasoft",
+      "board": "birlasoft",
+      "slug": "birlasoft",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Hexaware",
+      "board": "hexaware",
+      "slug": "hexaware",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "Cyient",
+      "board": "cyient",
+      "slug": "cyient",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Tata Elxsi",
+      "board": "tataelxsi",
+      "slug": "tataelxsi",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Quest Global",
+      "board": "questglobal",
+      "slug": "questglobal",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Sasken",
+      "board": "sasken",
+      "slug": "sasken",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Subex",
+      "board": "subex",
+      "slug": "subex",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "OnMobile",
+      "board": "onmobile",
+      "slug": "onmobile",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Tanla",
+      "board": "tanla",
+      "slug": "tanla",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Naukri",
+      "board": "naukri",
+      "slug": "naukri",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Info Edge",
+      "board": "infoedge",
+      "slug": "infoedge",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "MakeMyTrip",
+      "board": "makemytrip",
+      "slug": "makemytrip",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "Yatra",
+      "board": "yatra",
+      "slug": "yatra",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Ixigo",
+      "board": "ixigo",
+      "slug": "ixigo",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "EaseMyTrip",
+      "board": "easemytrip",
+      "slug": "easemytrip",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Cleartrip",
+      "board": "cleartrip",
+      "slug": "cleartrip",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Goibibo",
+      "board": "goibibo",
+      "slug": "goibibo",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "RedBus",
+      "board": "redbus",
+      "slug": "redbus",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Abhibus",
+      "board": "abhibus",
+      "slug": "abhibus",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Urban Company",
+      "board": "urbancompany",
+      "slug": "urbancompany",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Housejoy",
+      "board": "housejoy",
+      "slug": "housejoy",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Livspace",
+      "board": "livspace",
+      "slug": "livspace",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "HomeLane",
+      "board": "homelane",
+      "slug": "homelane",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Pepperfry",
+      "board": "pepperfry",
+      "slug": "pepperfry",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "FabIndia",
+      "board": "fabindia",
+      "slug": "fabindia",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Tata Cliq",
+      "board": "tatacliq",
+      "slug": "tatacliq",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Snapdeal",
+      "board": "snapdeal",
+      "slug": "snapdeal",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "ShopClues",
+      "board": "shopclues",
+      "slug": "shopclues",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Limeroad",
+      "board": "limeroad",
+      "slug": "limeroad",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Cashfree",
+      "board": "cashfree",
+      "slug": "cashfree",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "RazorpayX",
+      "board": "razorpayx",
+      "slug": "razorpayx",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Instamojo",
+      "board": "instamojo",
+      "slug": "instamojo",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "PayU",
+      "board": "payu",
+      "slug": "payu",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "BillDesk",
+      "board": "billdesk",
+      "slug": "billdesk",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "CCAvenue",
+      "board": "ccavenue",
+      "slug": "ccavenue",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Mobikwik",
+      "board": "mobikwik",
+      "slug": "mobikwik",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Freecharge",
+      "board": "freecharge",
+      "slug": "freecharge",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "Open",
+      "board": "open",
+      "slug": "open",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Khatabook",
+      "board": "khatabook",
+      "slug": "khatabook",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "OkCredit",
+      "board": "okcredit",
+      "slug": "okcredit",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Vyapar",
+      "board": "vyapar",
+      "slug": "vyapar",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Zoho Books",
+      "board": "zohobooks",
+      "slug": "zohobooks",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "Tally",
+      "board": "tally",
+      "slug": "tally",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "ClearTax",
+      "board": "cleartax",
+      "slug": "cleartax",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Zeta",
+      "board": "zeta",
+      "slug": "zeta",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Perfios",
+      "board": "perfios",
+      "slug": "perfios",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Signzy",
+      "board": "signzy",
+      "slug": "signzy",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "IDfy",
+      "board": "idfy",
+      "slug": "idfy",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Karza",
+      "board": "karza",
+      "slug": "karza",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Darwinbox",
+      "board": "darwinbox",
+      "slug": "darwinbox",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Keka",
+      "board": "keka",
+      "slug": "keka",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Zoho People",
+      "board": "zohopeople",
+      "slug": "zohopeople",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "GreytHR",
+      "board": "greythr",
+      "slug": "greythr",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "PeopleStrong",
+      "board": "peoplestrong",
+      "slug": "peoplestrong",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "HirePro",
+      "board": "hirepro",
+      "slug": "hirepro",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Mettl",
+      "board": "mettl",
+      "slug": "mettl",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "HackerEarth",
+      "board": "hackerearth",
+      "slug": "hackerearth",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "HackerRank",
+      "board": "hackerrank",
+      "slug": "hackerrank",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "CodeChef",
+      "board": "codechef",
+      "slug": "codechef",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "GeeksforGeeks",
+      "board": "geeksforgeeks",
+      "slug": "geeksforgeeks",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "InterviewBit",
+      "board": "interviewbit",
+      "slug": "interviewbit",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Cutshort",
+      "board": "cutshort",
+      "slug": "cutshort",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "Instahyre",
+      "board": "instahyre",
+      "slug": "instahyre",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Hirist",
+      "board": "hirist",
+      "slug": "hirist",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Shine",
+      "board": "shine",
+      "slug": "shine",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "TimesJobs",
+      "board": "timesjobs",
+      "slug": "timesjobs",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Monster India",
+      "board": "monsterindia",
+      "slug": "monsterindia",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "Freshersworld",
+      "board": "freshersworld",
+      "slug": "freshersworld",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Zomato Hyperpure",
+      "board": "zomatohyperpure",
+      "slug": "zomatohyperpure",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Rebel Foods",
+      "board": "rebelfoods",
+      "slug": "rebelfoods",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Faasos",
+      "board": "faasos",
+      "slug": "faasos",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "EatFit",
+      "board": "eatfit",
+      "slug": "eatfit",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "Behrouz Biryani",
+      "board": "behrouzbiryani",
+      "slug": "behrouzbiryani",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Ovenstory",
+      "board": "ovenstory",
+      "slug": "ovenstory",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "FreshMenu",
+      "board": "freshmenu",
+      "slug": "freshmenu",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Box8",
+      "board": "box8",
+      "slug": "box8",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Curefoods",
+      "board": "curefoods",
+      "slug": "curefoods",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "Wow! Momo",
+      "board": "wowmomo",
+      "slug": "wowmomo",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Chaayos",
+      "board": "chaayos",
+      "slug": "chaayos",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Chai Point",
+      "board": "chaipoint",
+      "slug": "chaipoint",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Third Wave Coffee",
+      "board": "thirdwavecoffee",
+      "slug": "thirdwavecoffee",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Blue Tokai",
+      "board": "bluetokai",
+      "slug": "bluetokai",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "Sleepy Owl",
+      "board": "sleepyowl",
+      "slug": "sleepyowl",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Rage Coffee",
+      "board": "ragecoffee",
+      "slug": "ragecoffee",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Bira 91",
+      "board": "bira91",
+      "slug": "bira91",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Sula",
+      "board": "sula",
+      "slug": "sula",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Mohan Meakin",
+      "board": "mohanmeakin",
+      "slug": "mohanmeakin",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "United Breweries",
+      "board": "unitedbreweries",
+      "slug": "unitedbreweries",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Tata Motors",
+      "board": "tatamotors",
+      "slug": "tatamotors",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Mahindra",
+      "board": "mahindra",
+      "slug": "mahindra",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Maruti Suzuki",
+      "board": "marutisuzuki",
+      "slug": "marutisuzuki",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Hyundai India",
+      "board": "hyundaiindia",
+      "slug": "hyundaiindia",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "Kia India",
+      "board": "kiaindia",
+      "slug": "kiaindia",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Hero MotoCorp",
+      "board": "heromotocorp",
+      "slug": "heromotocorp",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Bajaj Auto",
+      "board": "bajajauto",
+      "slug": "bajajauto",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "TVS Motor",
+      "board": "tvsmotor",
+      "slug": "tvsmotor",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Ashok Leyland",
+      "board": "ashokleyland",
+      "slug": "ashokleyland",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "Eicher",
+      "board": "eicher",
+      "slug": "eicher",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Ather Energy",
+      "board": "atherenergy",
+      "slug": "atherenergy",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Ola Electric",
+      "board": "olaelectric",
+      "slug": "olaelectric",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Simple Energy",
+      "board": "simpleenergy",
+      "slug": "simpleenergy",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Revolt Motors",
+      "board": "revoltmotors",
+      "slug": "revoltmotors",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "Ultraviolette",
+      "board": "ultraviolette",
+      "slug": "ultraviolette",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Bounce",
+      "board": "bounce",
+      "slug": "bounce",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Yulu",
+      "board": "yulu",
+      "slug": "yulu",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Vogo",
+      "board": "vogo",
+      "slug": "vogo",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Rapido",
+      "board": "rapido",
+      "slug": "rapido",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "Namma Yatri",
+      "board": "nammayatri",
+      "slug": "nammayatri",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "ISRO",
+      "board": "isro",
+      "slug": "isro",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "DRDO",
+      "board": "drdo",
+      "slug": "drdo",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "BEL",
+      "board": "bel",
+      "slug": "bel",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "HAL",
+      "board": "hal",
+      "slug": "hal",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "BHEL",
+      "board": "bhel",
+      "slug": "bhel",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "NTPC",
+      "board": "ntpc",
+      "slug": "ntpc",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "ONGC",
+      "board": "ongc",
+      "slug": "ongc",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "IOCL",
+      "board": "iocl",
+      "slug": "iocl",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Reliance",
+      "board": "reliance",
+      "slug": "reliance",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "Adani",
+      "board": "adani",
+      "slug": "adani",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Tata Consultancy Services",
+      "board": "tataconsultancyservices",
+      "slug": "tataconsultancyservices",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Reliance Jio",
+      "board": "reliancejio",
+      "slug": "reliancejio",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Jio Platforms",
+      "board": "jioplatforms",
+      "slug": "jioplatforms",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Airtel",
+      "board": "airtel",
+      "slug": "airtel",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "Vodafone Idea",
+      "board": "vodafoneidea",
+      "slug": "vodafoneidea",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "BSNL",
+      "board": "bsnl",
+      "slug": "bsnl",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "ACT Fibernet",
+      "board": "actfibernet",
+      "slug": "actfibernet",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Hathway",
+      "board": "hathway",
+      "slug": "hathway",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Excitel",
+      "board": "excitel",
+      "slug": "excitel",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "Tata Communications",
+      "board": "tatacommunications",
+      "slug": "tatacommunications",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Wipro Digital",
+      "board": "wiprodigital",
+      "slug": "wiprodigital",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Infosys BPM",
+      "board": "infosysbpm",
+      "slug": "infosysbpm",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Genpact",
+      "board": "genpact",
+      "slug": "genpact",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "WNS",
+      "board": "wns",
+      "slug": "wns",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "EXL",
+      "board": "exl",
+      "slug": "exl",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Sutherland",
+      "board": "sutherland",
+      "slug": "sutherland",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Concentrix",
+      "board": "concentrix",
+      "slug": "concentrix",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Teleperformance",
+      "board": "teleperformance",
+      "slug": "teleperformance",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Firstsource",
+      "board": "firstsource",
+      "slug": "firstsource",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "Hinduja Global",
+      "board": "hindujaglobal",
+      "slug": "hindujaglobal",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Samsung R&D India",
+      "board": "samsungrdindia",
+      "slug": "samsungrdindia",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Qualcomm India",
+      "board": "qualcommindia",
+      "slug": "qualcommindia",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Nvidia India",
+      "board": "nvidiaindia",
+      "slug": "nvidiaindia",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "AMD India",
+      "board": "amdindia",
+      "slug": "amdindia",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "Intel India",
+      "board": "intelindia",
+      "slug": "intelindia",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Adobe India",
+      "board": "adobeindia",
+      "slug": "adobeindia",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Oracle India",
+      "board": "oracleindia",
+      "slug": "oracleindia",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "SAP Labs India",
+      "board": "saplabsindia",
+      "slug": "saplabsindia",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "VMware India",
+      "board": "vmwareindia",
+      "slug": "vmwareindia",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "Dell India",
+      "board": "dellindia",
+      "slug": "dellindia",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Cisco India",
+      "board": "ciscoindia",
+      "slug": "ciscoindia",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Juniper India",
+      "board": "juniperindia",
+      "slug": "juniperindia",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Arista India",
+      "board": "aristaindia",
+      "slug": "aristaindia",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Nutanix India",
+      "board": "nutanixindia",
+      "slug": "nutanixindia",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "Palo Alto India",
+      "board": "paloaltoindia",
+      "slug": "paloaltoindia",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Fortinet India",
+      "board": "fortinetindia",
+      "slug": "fortinetindia",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Zscaler India",
+      "board": "zscalerindia",
+      "slug": "zscalerindia",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "CrowdStrike India",
+      "board": "crowdstrikeindia",
+      "slug": "crowdstrikeindia",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "Okta India",
+      "board": "oktaindia",
+      "slug": "oktaindia",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "Freshworks",
+      "board": "freshworks",
+      "slug": "freshworks",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Atlassian India",
+      "board": "atlassianindia",
+      "slug": "atlassianindia",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Slack India",
+      "board": "slackindia",
+      "slug": "slackindia",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "GitHub India",
+      "board": "githubindia",
+      "slug": "githubindia",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "GitLab India",
+      "board": "gitlabindia",
+      "slug": "gitlabindia",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "HashiCorp India",
+      "board": "hashicorpindia",
+      "slug": "hashicorpindia",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Datadog India",
+      "board": "datadogindia",
+      "slug": "datadogindia",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Elastic India",
+      "board": "elasticindia",
+      "slug": "elasticindia",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "greenhouse",
+      "company": "Confluent India",
+      "board": "confluentindia",
+      "slug": "confluentindia",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "lever",
+      "company": "MongoDB India",
+      "board": "mongodbindia",
+      "slug": "mongodbindia",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "ashby",
+      "company": "Redis India",
+      "board": "redisindia",
+      "slug": "redisindia",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "smartrecruiters",
+      "company": "Snowflake India",
+      "board": "snowflakeindia",
+      "slug": "snowflakeindia",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
+    },
+    {
+      "provider": "workable",
+      "company": "Databricks India",
+      "board": "databricksindia",
+      "slug": "databricksindia",
+      "region": "India",
+      "priority": "india-product-startup",
+      "source": "Northstar India catalog candidates (unverified until catalog:verify)",
+      "verified": false
     }
-  ]
+  ],
+  "extendedAt": "2026-12-16",
+  "note": "Includes India-focused candidate boards. Run npm run catalog:verify to resolve slugs and mark dead entries."
 }

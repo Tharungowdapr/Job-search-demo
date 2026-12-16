@@ -81,8 +81,9 @@ test("daemon runs the full chain once, builds a digest and notifies", async () =
     assert.ok(first.scheduled, "due daily run enqueued");
     assert.equal(first.scheduled.occurrenceKey, "2026-12-16");
     const processed = first.processed.map((item) => item.kind);
-    assert.deepEqual(processed.slice(0, 8), [
+    assert.deepEqual(processed.slice(0, 9), [
       "fetch",
+      "scan",
       "dedupe",
       "eligibility",
       "score",
@@ -105,7 +106,7 @@ test("daemon runs the full chain once, builds a digest and notifies", async () =
     assert.ok(f.messages.some((m) => /daily digest/i.test(m.title)));
     assert.equal(
       f.queue.getStatus().counts.done,
-      10,
+      11,
       "all chain tasks are idempotent and complete",
     );
 
@@ -191,12 +192,17 @@ test("needs_help pauses a task, notifies the owner, and resumes with an answer",
       },
     });
     const runId = queue.createRun({ kind: "manual" });
-    const taskId = queue.enqueue({ runId, kind: "apply" });
+    const taskId = queue.enqueue({
+      runId,
+      kind: "apply",
+      nextRunAt: f.clock().toISOString(),
+    });
     const result = await daemon.tick();
     assert.equal(result.skipped, "paused");
     assert.equal(queue.getStatus().counts.needs_help, 1);
     assert.ok(f.messages.some((m) => /notice period/i.test(m.message)));
     queue.resumeTask({ taskId, answer: "30 days" });
+    f.setClock(new Date(Date.now() + 60_000));
     await daemon.tick();
     assert.equal(queue.getStatus().counts.done, 1);
     assert.equal(queue.runInfo(runId).status, "completed");

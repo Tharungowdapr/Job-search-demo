@@ -14,7 +14,13 @@
     "typecheck": "tsc --noEmit",
     "doctor": "node scripts/doctor.mjs",
     "test:adapters": "node --test tests/reliability.test.mjs",
-    "demo:improvements": "node scripts/demo-improvements.mjs"
+    "demo:improvements": "node scripts/demo-improvements.mjs",
+    "probe": "node scripts/probe.mjs",
+    "probe:all": "node scripts/probe.mjs --all",
+    "scan": "node scripts/scan.mjs",
+    "catalog:verify": "node scripts/catalog-verify.mjs",
+    "license:check": "node scripts/license-check.mjs",
+    "eval:golden": "node scripts/eval-golden.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
