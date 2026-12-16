@@ -1,4 +1,5 @@
 import { jobHash } from "../core/jobs-quality.mjs";
+import { postingGuard } from "../security/posting-guard.mjs";
 
 const URL_RE = /https?:\/\/[^\s<>"']+/i;
 
@@ -124,7 +125,15 @@ export async function captureJob({
   const page = await fetchPage(targetUrl).catch(() => null);
   const pageText =
     typeof page === "string" ? page : page?.text || page?.html || "";
-  const visibleText = String(pathOr(page, ["text"]) || pageText || text)
+  const rawText = String(pathOr(page, ["text"]) || pageText || text);
+  const guard = postingGuard(rawText);
+  if (guard.verdict === "blocked")
+    return {
+      ok: false,
+      reason: "Posting blocked by posting guard.",
+      guard,
+    };
+  const visibleText = (guard.cleanText || rawText)
     .replace(/<[^>]+>/g, " ")
     .replace(/\s+/g, " ")
     .trim()
@@ -143,6 +152,7 @@ export async function captureJob({
     url: targetUrl,
     capturedUrl: targetUrl,
     description: extracted?.description || visibleText.slice(0, 4000),
+    guard,
     compensation: extracted?.compensation || "",
     location: extracted?.location || "",
     source: `quick-capture:${channel}`,
