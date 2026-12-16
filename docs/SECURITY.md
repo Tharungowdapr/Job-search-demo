@@ -20,20 +20,70 @@ Linux libsecret. A legacy plaintext `data/llm-vault.master` file is migrated
 into OS protection on the next run. Hosted deployments must set
 `LLM_VAULT_KEY`.
 
-## Git history (personal data from the initial commit)
+## Git history cleanup guide (personal data from the initial commit)
 
-The first pushed commit contains personal profile information. This repository
-does not rewrite history automatically. To remove it:
+The first pushed commit contains personal profile information. Northstar does
+not rewrite history automatically. Run these steps yourself after review.
 
-1. Rotate any credentials or tokens that existed when the history was pushed.
-2. Install `git-filter-repo` and back up the repository.
-3. Remove the file or replace personal fields in every revision, for example:
-   `git filter-repo --path data/workspace.json --invert-paths` and
-   `git filter-repo --replace-text replacements.txt`.
-4. Force-push the rewritten branches and tags: `git push --force --all` and
-   `git push --force --tags`.
-5. Ask every collaborator to re-clone. GitHub may keep cached commits; contact
-   GitHub Support to purge them if the data is sensitive.
+### 1. Rotate credentials first (rewriting history does not revoke leaks)
+
+- [ ] Rotate every API key that was ever committed or logged: LLM provider
+      keys, Gmail OAuth client secret, Telegram bot token, ntfy topic secret,
+      GitHub token, Neon/Render secrets, `LLM_VAULT_KEY`, `APPROVAL_LINK_SECRET`,
+      `SESSION_SECRET`, `BACKUP_KEY`, and the assist token in `data/assist-token`.
+- [ ] Sign out active sessions and revoke OAuth refresh tokens.
+- [ ] Delete old copies of `data/workspace.json`, backups and screenshots from
+      cloud drives and chat messages.
+- [ ] Check GitHub secret scanning alerts and audit logs for the repository.
+
+### 2. Back up the repository
+
+```bash
+git clone --mirror https://github.com/OWNER/REPO.git repo-mirror.git
+cp -r repo-mirror.git repo-mirror.backup.git
+cd repo-mirror.git
+pipx install git-filter-repo   # or: pip install git-filter-repo
+```
+
+### 3. Rewrite history (exact commands, dry review first)
+
+```bash
+# Option A: remove the committed workspace file and secrets from every revision
+git filter-repo --path data/workspace.json --invert-paths
+git filter-repo --path .env --invert-paths
+git filter-repo --path data/assist-token --invert-paths
+
+# Option B: scrub literal strings from every revision (one search per line)
+cat > replacements.txt <<'EOF'
+old-secret-value==>REMOVED
+old-api-key==>REMOVED
+personal-email@example.com==>owner@example.com
+EOF
+git filter-repo --replace-text replacements.txt
+
+# Option C: keep the file but redact fields in a commit-by-commit pass
+git filter-repo --path data/workspace.json --replace-message redactions.txt
+git log --all --stat | grep -i workspace   # verify no copies remain
+```
+
+### 4. Force-push the rewritten branches and tags
+
+```bash
+git push --force --all
+git push --force --tags
+```
+
+Warnings:
+
+- Force-push rewrites shared history. Every fork and clone keeps the old
+  commits until its owner deletes the fork or re-clones. Ask collaborators to
+  run `git fetch --all && git reset --hard origin/main` or re-clone.
+- Open pull requests based on old commits still contain the old data. Close
+  and recreate them.
+- GitHub may keep cached commits or events; contact GitHub Support to purge
+  them when the data is sensitive.
+- Never run `git filter-repo` on the working copy without a backup. It
+  removes the `origin` remote; re-add it with `git remote add origin URL`.
 
 ## Automated actions
 

@@ -28,6 +28,9 @@ CREATE TABLE IF NOT EXISTS tasks (
   lease_until TEXT,
   payload_json TEXT NOT NULL DEFAULT '{}',
   last_error TEXT,
+  started_at TEXT,
+  finished_at TEXT,
+  duration_ms INTEGER,
   updated_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS tasks_due ON tasks(status, next_run_at, position);
@@ -58,7 +61,25 @@ export function createTaskQueue({ databasePath, db } = {}) {
   client.pragma("journal_mode = WAL");
   client.pragma("busy_timeout = 5000");
   client.exec(SCHEMA);
+  const columns = client
+    .prepare("PRAGMA table_info(tasks)")
+    .all()
+    .map((row) => row.name);
+  for (const [name, type] of [
+    ["started_at", "TEXT"],
+    ["finished_at", "TEXT"],
+    ["duration_ms", "INTEGER"],
+  ]) {
+    if (!columns.includes(name))
+      client.exec(`ALTER TABLE tasks ADD COLUMN ${name} ${type}`);
+  }
   const nowIso = () => new Date().toISOString();
+  const durationFrom = (task, stamp) => {
+    const start = task?.started_at || task?.updated_at;
+    if (!start) return null;
+    const ms = new Date(stamp).getTime() - new Date(start).getTime();
+    return Number.isFinite(ms) && ms >= 0 ? ms : null;
+  };
 
   return {
     close() {
@@ -154,9 +175,9 @@ export function createTaskQueue({ databasePath, db } = {}) {
         if (!row) return null;
         client
           .prepare(
-            "UPDATE tasks SET status='running', attempts=attempts+1, lease_owner=?, lease_until=?, updated_at=? WHERE id=? AND status='pending'",
+            "UPDATE tasks SET status='running', attempts=attempts+1, lease_owner=?, lease_until=?, started_at=COALESCE(started_at,?), updated_at=? WHERE id=? AND status='pending'",
           )
-          .run(owner, leaseUntil, stamp, row.id);
+          .run(owner, leaseUntil, stamp, stamp, row.id);
         return { ...row, status: "running", attempts: row.attempts + 1 };
       });
       return claim();
@@ -167,9 +188,9 @@ export function createTaskQueue({ databasePath, db } = {}) {
       if (!task) return null;
       client
         .prepare(
-          "UPDATE tasks SET status='done', lease_owner=NULL, lease_until=NULL, last_error=NULL, updated_at=? WHERE id=?",
+          "UPDATE tasks SET status='done', lease_owner=NULL, lease_until=NULL, last_error=NULL, finished_at=?, duration_ms=?, updated_at=? WHERE id=?",
         )
-        .run(stamp, taskId);
+        .run(stamp, durationFrom(task, stamp), stamp, taskId);
       this.finalizeRun(task.run_id, summary, stamp, null);
       return task;
     },
@@ -194,9 +215,9 @@ export function createTaskQueue({ databasePath, db } = {}) {
       } else {
         client
           .prepare(
-            "UPDATE tasks SET status='failed', lease_owner=NULL, lease_until=NULL, last_error=?, updated_at=? WHERE id=?",
+            "UPDATE tasks SET status='failed', lease_owner=NULL, lease_until=NULL, last_error=?, finished_at=?, duration_ms=?, updated_at=? WHERE id=?",
           )
-          .run(message, stamp, taskId);
+          .run(message, stamp, durationFrom(task, stamp), stamp, taskId);
         this.finalizeRun(task.run_id, {}, stamp, message);
       }
       return { retry, message };
@@ -306,6 +327,65 @@ export function createTaskQueue({ databasePath, db } = {}) {
           "INSERT INTO kv(key, value_json, updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json, updated_at=excluded.updated_at",
         )
         .run(key, JSON.stringify(value), nowIso());
+    },
+    deadLetters() {
+      return client
+        .prepare(
+          "SELECT id, run_id, kind, position, status, attempts, max_attempts, last_error, payload_json, started_at, finished_at, duration_ms, updated_at FROM tasks WHERE status='failed' ORDER BY updated_at DESC LIMIT 100",
+        )
+        .all()
+        .map((row) => ({
+          ...row,
+          payload: (() => {
+            try {
+              return JSON.parse(row.payload_json || "{}");
+            } catch {
+              return {};
+            }
+          })(),
+        }));
+    },
+    retryDeadLetter({ taskId, now = new Date() }) {
+      const stamp = now.toISOString();
+      const task = client
+        .prepare("SELECT * FROM tasks WHERE id=? AND status='failed'")
+        .get(taskId);
+      if (!task) return false;
+      client
+        .prepare(
+          "UPDATE tasks SET status='pending', attempts=0, next_run_at=?, lease_owner=NULL, lease_until=NULL, last_error=NULL, started_at=NULL, finished_at=NULL, duration_ms=NULL, updated_at=? WHERE id=?",
+        )
+        .run(stamp, stamp, taskId);
+      return true;
+    },
+    discardDeadLetter({ taskId, now = new Date() }) {
+      const stamp = now.toISOString();
+      const task = client
+        .prepare("SELECT * FROM tasks WHERE id=? AND status='failed'")
+        .get(taskId);
+      if (!task) return false;
+      client
+        .prepare(
+          "UPDATE tasks SET status='discarded', lease_owner=NULL, lease_until=NULL, updated_at=? WHERE id=?",
+        )
+        .run(stamp, taskId);
+      return true;
+    },
+    runHistory(limit = 20) {
+      return client
+        .prepare("SELECT * FROM runs ORDER BY created_at DESC LIMIT ?")
+        .all(limit)
+        .map((run) => ({
+          ...run,
+          summary: JSON.parse(run.summary_json || "{}"),
+        }));
+    },
+    taskTimings(runId) {
+      return client
+        .prepare(
+          "SELECT id, kind, status, attempts, started_at, finished_at, duration_ms, last_error FROM tasks WHERE run_id=? ORDER BY position",
+        )
+        .all(runId);
     },
     getStatus(now = new Date()) {
       const stamp = now.toISOString();

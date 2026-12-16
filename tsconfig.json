@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true,
+    "strict": false,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "types": []
+  },
+  "include": [
+    "types/**/*.d.ts",
+    "core/pay.mjs",
+    "core/jobs-quality.mjs",
+    "outreach/engine.mjs",
+    "interview/prep.mjs",
+    "portfolio/check.mjs",
+    "reports/weekly.mjs",
+    "apply/adapter-health.mjs",
+    "scripts/doctor.mjs"
+  ]
+}
