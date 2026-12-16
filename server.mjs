@@ -31,6 +31,7 @@ import { handleAssist } from "./routes/assist.mjs";
 import { handleDiagnostics } from "./routes/diagnostics.mjs";
 import { handleMcp } from "./routes/mcp.mjs";
 import { handleIntake } from "./routes/intake.mjs";
+import { handleFeatures } from "./routes/features.mjs";
 import { createAuth } from "./services/auth.mjs";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -178,6 +179,7 @@ const ROUTES = [
   handleAssist,
   handleDiagnostics,
   handleIntake,
+  handleFeatures,
   handleMcp,
   handleAuth,
   handleApprovals,

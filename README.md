@@ -184,3 +184,27 @@ setup and `docs/SECURITY.md` for CSRF, vault protection and git-history notes.
 3. Start the agent with `npm run daemon` (or install autostart).
 4. Click **Run now** in the Background agent panel (dry-run) and inspect the
    digest, dry-run form previews in `data/screenshots/`, and `/api/diagnostics`.
+
+## Suggestions & Improvements
+
+New modules cover fresh-job pushes, quality cap and duplicate guard, filter
+reasons, pay normalization, ghost detection, watchlist alerts and score cache
+(Phase A); referral goal, Monday plan, target links, confirmed-fact drafts,
+startup lane, nudges and analytics (Phase B); alert-email intake, campus lane,
+quick capture and browser capture (Phase C); prep packs, mock interviews,
+study plans, offer tools (Phase D); project health checker (Phase E); weekly
+report and threshold tuner (Phase F); adapter self-test, dead-letter queue ops
+and `npm run doctor` (Phase G); task model routing, key pool, cost budgets and
+batch scoring (Phase H).
+
+- `npm run demo:improvements` runs the offline acceptance demo with fixtures.
+- `npm run doctor` checks Node, Ollama, Playwright, Google tokens, ntfy, disk,
+  DB and clock.
+- `npm run typecheck` runs `tsc --noEmit` on the shared JSDoc type declarations.
+- Feature toggles: `GET/POST /api/features` with honest status notes.
+- New routes: `/api/intake/*`, `/api/campus`, `/api/watchlist`,
+  `/api/outreach/*`, `/api/features`.
+- Missing credential handling: Telegram bot token, ntfy topic, Google compose
+  and calendar scopes, optional GitHub token are listed in `.env.example`.
+
+See `docs/PROGRESS.md` for what is full versus stubbed.

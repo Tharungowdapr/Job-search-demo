@@ -10,7 +10,7 @@ import {
   resolveModelForTask,
   scoreBatch,
   taskModelMap,
-} from "../llm/router.mjs";
+} from "../llm/model-routing.mjs";
 
 test("routing defaults send cheap tasks to local and writing tasks to the strong model", () => {
   const map = taskModelMap({ localModel: "qwen2.5:7b-instruct" });

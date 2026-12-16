@@ -100,8 +100,22 @@ test("FX refresh runs weekly and is editable", async () => {
 test("fresh-job boost and two pushes per day with fake clock", () => {
   const data = { settings: { freshBoost: 8, timezone: "UTC" } };
   const now = new Date("2026-12-16T08:30:00Z");
-  const fresh = { id: "j1", title: "Junior Backend Engineer", company: "A", url: "https://x.test/1", score: 60, postedAt: "2026-12-16T02:00:00Z" };
-  const old = { id: "j2", title: "Backend Engineer", company: "B", url: "https://x.test/2", score: 60, postedAt: "2026-12-10T02:00:00Z" };
+  const fresh = {
+    id: "j1",
+    title: "Junior Backend Engineer",
+    company: "A",
+    url: "https://x.test/1",
+    score: 60,
+    postedAt: "2026-12-16T02:00:00Z",
+  };
+  const old = {
+    id: "j2",
+    title: "Backend Engineer",
+    company: "B",
+    url: "https://x.test/2",
+    score: 60,
+    postedAt: "2026-12-10T02:00:00Z",
+  };
   const scored = qualityScore({ job: fresh, baseScore: 60, data, now });
   assert.equal(scored.score, 68);
   assert.equal(scored.fresh, true);
@@ -145,7 +159,8 @@ test("quality gate enforces threshold and daily cap with held-back reasons", () 
     title: "Junior Backend Engineer",
     company: `Co ${id}`,
     url: `https://jobs.test/${id}`,
-    description: "Entry-level Python backend role in India. Compensation 25 LPA.",
+    description:
+      "Entry-level Python backend role in India. Compensation 25 LPA.",
     compensation: "₹25 LPA",
     postedAt: "2026-12-16T01:00:00Z",
     firstSeenAt: "2026-12-16T02:00:00Z",
@@ -160,7 +175,10 @@ test("quality gate enforces threshold and daily cap with held-back reasons", () 
     makeJob("low", 40),
   ];
   const gate = applyQualityGate({ candidates: jobs, data, now });
-  assert.deepEqual(gate.accepted.map((job) => job.id), ["j1", "j2"]);
+  assert.deepEqual(
+    gate.accepted.map((job) => job.id),
+    ["j1", "j2"],
+  );
   assert.equal(gate.heldCount, 2);
   const capHeld = gate.heldBack.find((job) => job.id === "j3");
   assert.equal(capHeld.reasons[0].code, "daily_cap");
@@ -170,7 +188,12 @@ test("quality gate enforces threshold and daily cap with held-back reasons", () 
   // Cap resets on the next local day.
   const nextDay = applyQualityGate({
     candidates: jobs.slice(0, 1),
-    data: { ...data, applications: [{ id: "a", state: "submitted", submittedAt: "2026-12-16T05:00:00Z" }] },
+    data: {
+      ...data,
+      applications: [
+        { id: "a", state: "submitted", submittedAt: "2026-12-16T05:00:00Z" },
+      ],
+    },
     now: new Date("2026-12-17T01:00:00Z"),
   });
   assert.equal(nextDay.appliedToday, 0);
@@ -215,7 +238,10 @@ test("duplicate-company guard blocks 30 days unless owner overrides", () => {
     score: 75,
     threshold: 50,
   });
-  assert.equal(overridden.some((reason) => reason.code === "duplicate_company"), false);
+  assert.equal(
+    overridden.some((reason) => reason.code === "duplicate_company"),
+    false,
+  );
   // After 30 days the company is allowed again.
   const later = filterReasons({
     job,
@@ -224,7 +250,10 @@ test("duplicate-company guard blocks 30 days unless owner overrides", () => {
     score: 75,
     threshold: 50,
   });
-  assert.equal(later.some((reason) => reason.code === "duplicate_company"), false);
+  assert.equal(
+    later.some((reason) => reason.code === "duplicate_company"),
+    false,
+  );
 });
 
 test("filter reasons cover visa, experience, pay, location, batch year, blacklist, stale", () => {
@@ -266,7 +295,12 @@ test("filter reasons cover visa, experience, pay, location, batch year, blacklis
   ])
     assert.ok(codes.has(code), `expected reason ${code}`);
   const below = filterReasons({
-    job: { ...job, company: "Ok", compensation: "₹5 LPA", description: "Entry-level role." },
+    job: {
+      ...job,
+      company: "Ok",
+      compensation: "₹5 LPA",
+      description: "Entry-level role.",
+    },
     data: { ...data, structuredProfile: { preferences: {} } },
     now,
     score: 80,
@@ -331,9 +365,28 @@ test("watchlist polls every 6h and alerts only on matching role families", () =>
     data,
     now,
     newlyAddedJobs: [
-      { id: "j1", title: "Backend Engineer", company: "Acme", url: "https://acme.test/1", score: 70, postedAt: "2026-12-16T08:00:00Z" },
-      { id: "j2", title: "Product Designer", company: "Acme", url: "https://acme.test/2", score: 70 },
-      { id: "j3", title: "Backend Engineer", company: "Other", url: "https://other.test/3", score: 70 },
+      {
+        id: "j1",
+        title: "Backend Engineer",
+        company: "Acme",
+        url: "https://acme.test/1",
+        score: 70,
+        postedAt: "2026-12-16T08:00:00Z",
+      },
+      {
+        id: "j2",
+        title: "Product Designer",
+        company: "Acme",
+        url: "https://acme.test/2",
+        score: 70,
+      },
+      {
+        id: "j3",
+        title: "Backend Engineer",
+        company: "Other",
+        url: "https://other.test/3",
+        score: 70,
+      },
     ],
   });
   assert.equal(alerts.length, 1);
@@ -343,7 +396,11 @@ test("watchlist polls every 6h and alerts only on matching role families", () =>
 });
 
 test("result cache key uses job hash, profile revision and model and invalidates on profile change", () => {
-  const job = { company: "Acme", title: "Backend Engineer", description: "Entry-level role" };
+  const job = {
+    company: "Acme",
+    title: "Backend Engineer",
+    description: "Entry-level role",
+  };
   const key = scoreCacheKey({ job, profileRevision: 3, model: "llama3.2:3b" });
   assert.match(key, new RegExp(`^${jobHash(job)}:3:llama3.2:3b$`));
   assert.notEqual(

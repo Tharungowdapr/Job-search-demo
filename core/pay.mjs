@@ -33,7 +33,8 @@ function scaleFor(text, currency) {
 }
 
 function periodOf(text) {
-    if (/\b(per\s+month|monthly)\b/i.test(text) || /\/\s*month/i.test(text)) return "month";
+  if (/\b(per\s+month|monthly)\b/i.test(text) || /\/\s*month/i.test(text))
+    return "month";
   if (/\b(per\s+hour|hourly|\/hr)\b/i.test(text)) return "hour";
   return "year";
 }

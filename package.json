@@ -13,7 +13,8 @@
     "daemon:once": "node agent/daemon.mjs --once",
     "typecheck": "tsc --noEmit",
     "doctor": "node scripts/doctor.mjs",
-    "test:adapters": "node --test tests/reliability.test.mjs"
+    "test:adapters": "node --test tests/reliability.test.mjs",
+    "demo:improvements": "node scripts/demo-improvements.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
