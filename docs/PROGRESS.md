@@ -72,3 +72,10 @@ Phase 12 — Windows loopback startup recovery (complete)
 Diagnosed port 8765 as occupied on IPv6 localhost while IPv4 loopback remained available; changed Northstar and its Windows launcher to bind and open `127.0.0.1` directly.
 Updated first-run documentation and verified `/api/health` and the app page both return HTTP 200 from the Windows network context.
 Validation: all 62 unit tests pass; ESLint, repository formatting, and `git diff --check` pass.
+
+Phase 13 (task Phase 1) — Foundation (complete)
+
+- Added `storage/` adapter (SQLite default, Neon via DATABASE_URL, legacy JSON option), one-time `workspace.json` migration with backup and rollback, shared `core/review.mjs`, and split `server.mjs` into `routes/*.mjs` + `services/*.mjs` with `web/` ES modules.
+- Added CSRF double-submit tokens, strict Host/Origin checks, escaped DOM photo handling, OS-protected vault master key (DPAPI/Keychain/libsecret + env override), settings-driven eligibility flags, Node 22 text fix, Prettier on the repo, and CI workflow with lint/format/test/npm audit.
+- Added tests for storage migration/rollback, CSRF/Host guards, scheduler catch-up math, and OS-protected vault keys.
+- Validation: `npm test` (83 pass), `npm run lint` (0 errors), `npm run format:check`, and local server smoke test (health + CSRF rejection) pass.

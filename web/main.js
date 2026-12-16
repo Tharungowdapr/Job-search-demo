@@ -4,18 +4,19 @@ import {
   generateCoverLetter,
   markProfileFieldEdited,
   selectResumeBullets,
-} from "./profile.mjs";
-import { decodeGmailBody, parseJobAlert } from "./job-alerts.mjs";
-import { parseBoardInput } from "./sources.mjs";
-import { exportJobsCsv } from "./job-export.mjs";
+} from "../profile.mjs";
+import { escapeHtml, safeDataImageUrl } from "./api.js";
+import { decodeGmailBody, parseJobAlert } from "../job-alerts.mjs";
+import { parseBoardInput } from "../sources.mjs";
+import { exportJobsCsv } from "../job-export.mjs";
 import {
   applyPreferenceEdits,
   withPreferenceProvenance,
-} from "./preferences.mjs";
+} from "../preferences.mjs";
 import {
   createWorkspaceBackup,
   parseWorkspaceBackup,
-} from "./workspace-backup.mjs";
+} from "../workspace-backup.mjs";
 
 const STORAGE_KEY = "northstar-job-workspace-v1";
 
@@ -123,11 +124,19 @@ const defaultSettings = {
 
 const suggestedModels = {
   ollama: ["llama3.1", "qwen2.5:7b", "gemma3:4b", "mistral:7b"],
-  groq: ["llama-3.1-8b-instant", "llama-3.3-70b-versatile", "openai/gpt-oss-20b"],
+  groq: [
+    "llama-3.1-8b-instant",
+    "llama-3.3-70b-versatile",
+    "openai/gpt-oss-20b",
+  ],
   openai: ["gpt-4o-mini", "gpt-4.1-mini", "gpt-4o"],
   anthropic: ["claude-3-5-haiku-latest", "claude-3-7-sonnet-latest"],
   gemini: ["gemini-2.0-flash", "gemini-2.5-flash", "gemini-2.5-pro"],
-  openrouter: ["openai/gpt-4o-mini", "google/gemini-2.5-flash", "meta-llama/llama-3.3-70b-instruct"],
+  openrouter: [
+    "openai/gpt-4o-mini",
+    "google/gemini-2.5-flash",
+    "meta-llama/llama-3.3-70b-instruct",
+  ],
   mistral: ["mistral-small-latest", "open-mistral-nemo", "codestral-latest"],
   cerebras: ["llama3.1-8b", "llama-3.3-70b", "qwen-3-32b"],
 };
@@ -145,7 +154,8 @@ function updateModelOptions(preferred = "") {
   const select = document.getElementById("model-name");
   const customLabel = document.getElementById("custom-model-label");
   const customInput = document.getElementById("custom-model-name");
-  const choices = providerModelOptions[provider] || suggestedModels[provider] || [];
+  const choices =
+    providerModelOptions[provider] || suggestedModels[provider] || [];
   select.innerHTML = `<option value="">${provider === "none" ? "No model" : "Choose a suggested model"}</option>${choices.map((model) => `<option value="${escapeHtml(model)}">${escapeHtml(model)}</option>`).join("")}<option value="__custom__">Enter a custom model ID…</option>`;
   const custom = preferred && !choices.includes(preferred);
   select.value = custom ? "__custom__" : preferred || choices[0] || "";
@@ -162,7 +172,8 @@ async function loadProviderModels() {
   );
   const params = new URLSearchParams({ provider });
   if (key) params.set("keyId", key.id);
-  if (provider === "ollama") params.set("baseUrl", document.getElementById("ollama-url").value.trim());
+  if (provider === "ollama")
+    params.set("baseUrl", document.getElementById("ollama-url").value.trim());
   try {
     const response = await fetch(`/api/llm/models?${params}`);
     const result = await response.json();
@@ -257,15 +268,6 @@ function persist() {
       .catch(() => {});
   }
   renderAll();
-}
-function escapeHtml(s = "") {
-  return String(s).replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
 }
 function initials(name) {
   return (
@@ -1312,7 +1314,8 @@ function populateSettings() {
     s.remoteIndia !== false;
   document.getElementById("target-relocation").checked = s.relocation !== false;
   document.getElementById("model-provider").value = s.provider;
-  document.getElementById("ollama-url").value = s.ollamaUrl || defaultSettings.ollamaUrl;
+  document.getElementById("ollama-url").value =
+    s.ollamaUrl || defaultSettings.ollamaUrl;
   document.getElementById("ollama-url-label").hidden = s.provider !== "ollama";
   updateModelOptions(s.model);
   document.getElementById("target-india-total").value = s.indiaTotal;
@@ -1735,8 +1738,13 @@ function updatePhoto() {
     ];
   els.forEach((el) => {
     if (!el) return;
-    if (photo) {
-      el.innerHTML = `<img src="${photo}" alt="Profile picture">`;
+    const safePhoto = safeDataImageUrl(photo);
+    if (safePhoto) {
+      el.textContent = "";
+      const img = document.createElement("img");
+      img.src = safePhoto;
+      img.alt = "Profile picture";
+      el.appendChild(img);
       el.classList.add("has-photo");
     } else {
       el.textContent = initials(state.profile.fullname);
@@ -3443,15 +3451,19 @@ function wireEvents() {
     persist();
     showToast("Profile picture removed");
   });
-  document.getElementById("save-settings").addEventListener("click", async () => {
-    readSettingsForm();
-    persist();
-    const modelSaved = await saveModelRoute();
-    configureGmailAutoSync();
-    showToast(modelSaved
-      ? "Settings and model selection saved on this device"
-      : "Search settings saved; finish the AI provider setup to use model features");
-  });
+  document
+    .getElementById("save-settings")
+    .addEventListener("click", async () => {
+      readSettingsForm();
+      persist();
+      const modelSaved = await saveModelRoute();
+      configureGmailAutoSync();
+      showToast(
+        modelSaved
+          ? "Settings and model selection saved on this device"
+          : "Search settings saved; finish the AI provider setup to use model features",
+      );
+    });
   document.getElementById("gmail-auto-sync").addEventListener("change", (e) => {
     state.settings.gmailAutoSync = e.currentTarget.checked;
     persist();
@@ -3479,18 +3491,18 @@ function wireEvents() {
   document
     .getElementById("gmail-disconnect")
     .addEventListener("click", disconnectGmail);
-  document
-    .getElementById("model-provider")
-    .addEventListener("change", () => {
-      document.getElementById("ollama-url-label").hidden =
-        document.getElementById("model-provider").value !== "ollama";
-      updateModelOptions();
-      updateProviderInfo();
-      loadProviderModels();
-    });
+  document.getElementById("model-provider").addEventListener("change", () => {
+    document.getElementById("ollama-url-label").hidden =
+      document.getElementById("model-provider").value !== "ollama";
+    updateModelOptions();
+    updateProviderInfo();
+    loadProviderModels();
+  });
   document.getElementById("model-name").addEventListener("change", (event) => {
-    document.getElementById("custom-model-label").hidden = event.currentTarget.value !== "__custom__";
-    if (event.currentTarget.value === "__custom__") document.getElementById("custom-model-name").focus();
+    document.getElementById("custom-model-label").hidden =
+      event.currentTarget.value !== "__custom__";
+    if (event.currentTarget.value === "__custom__")
+      document.getElementById("custom-model-name").focus();
   });
   document
     .getElementById("save-provider-key")

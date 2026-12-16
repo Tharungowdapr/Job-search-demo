@@ -2,11 +2,13 @@ const numeric = (value, fallback) =>
   typeof value === "number" && Number.isFinite(value) && value >= 0
     ? value
     : fallback;
+const flag = (value, fallback) =>
+  typeof value === "boolean" ? value : fallback;
 
 export function buildEligibilityConfig(settings = {}) {
   return {
-    entryLevelOnly: true,
-    indiaAuthorized: true,
+    entryLevelOnly: flag(settings.entryLevelOnly, true),
+    indiaAuthorized: flag(settings.indiaAuthorized, true),
     openToOverseasRelocation: settings.relocation !== false,
     requiresVisaSponsorshipForRelocation: true,
     remoteFromIndiaAllowed: settings.remoteIndia !== false,

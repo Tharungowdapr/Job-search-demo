@@ -3,7 +3,7 @@ setlocal
 cd /d "%~dp0"
 where node >nul 2>nul
 if errorlevel 1 (
-  echo Node.js is not installed or is not on PATH. Install Node.js 20.19 or newer, then try again.
+  echo Node.js is not installed or is not on PATH. Install Node.js 22 or newer, then try again.
   pause
   exit /b 1
 )

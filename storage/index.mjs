@@ -1,0 +1,93 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+import { createJsonStore } from "./json-store.mjs";
+import { createSqlStore } from "./sql-store.mjs";
+
+function stamp(date = new Date()) {
+  return date.toISOString().replace(/[:.]/g, "-");
+}
+
+/**
+ * Pick the workspace store. SQLite is the default local store; Neon (Postgres)
+ * is used when DATABASE_URL is set. Set NORTHSTAR_STORAGE=json to keep the
+ * legacy workspace.json store.
+ */
+export function createWorkspaceStore({
+  dataDir,
+  databaseUrl = process.env.DATABASE_URL,
+  storageMode = process.env.NORTHSTAR_STORAGE,
+} = {}) {
+  const dir = path.resolve(dataDir || "data");
+  const jsonPath = path.join(dir, "workspace.json");
+  if (String(storageMode || "").toLowerCase() === "json")
+    return createJsonStore({ statePath: jsonPath });
+  return createSqlStore({
+    databaseUrl: String(databaseUrl || "").trim() || undefined,
+    sqlitePath: path.join(dir, "northstar.db"),
+  });
+}
+
+/**
+ * One-time migration of workspace.json into the SQL store. Always writes a
+ * timestamped backup first. Returns { migrated, backupPath, reason }.
+ */
+export async function migrateWorkspaceJson({
+  dataDir,
+  store,
+  now = new Date(),
+}) {
+  const dir = path.resolve(dataDir || "data");
+  const jsonPath = path.join(dir, "workspace.json");
+  const existing = await store.load().catch(() => null);
+  if (existing) return { migrated: false, reason: "store-already-has-data" };
+  let text;
+  try {
+    text = await fs.readFile(jsonPath, "utf8");
+  } catch (error) {
+    if (error.code === "ENOENT")
+      return { migrated: false, reason: "no-legacy-workspace" };
+    throw error;
+  }
+  const parsed = JSON.parse(text);
+  const backupDir = path.join(dir, "backups");
+  await fs.mkdir(backupDir, { recursive: true, mode: 0o700 });
+  const backupPath = path.join(backupDir, `workspace-${stamp(now)}.json`);
+  await fs.writeFile(backupPath, text, { encoding: "utf8", mode: 0o600 });
+  await store.save(parsed);
+  return { migrated: true, backupPath };
+}
+
+/**
+ * Restore the JSON workspace from a migration backup and clear the SQL state.
+ */
+export async function rollbackWorkspaceMigration({
+  dataDir,
+  store,
+  backupPath,
+  now = new Date(),
+}) {
+  const dir = path.resolve(dataDir || "data");
+  const jsonPath = path.join(dir, "workspace.json");
+  const text = await fs.readFile(path.resolve(backupPath), "utf8");
+  const parsed = JSON.parse(text);
+  await fs.mkdir(dir, { recursive: true });
+  const current = path.join(
+    path.join(dir, "backups"),
+    `workspace-rollback-${stamp(now)}.json`,
+  );
+  try {
+    const before = await fs.readFile(jsonPath, "utf8");
+    await fs.mkdir(path.dirname(current), { recursive: true, mode: 0o700 });
+    await fs.writeFile(current, before, { mode: 0o600 });
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+  await fs.writeFile(jsonPath, JSON.stringify(parsed, null, 2), {
+    encoding: "utf8",
+    mode: 0o600,
+  });
+  await store.clear();
+  return { restored: true, jsonPath, previousBackup: current };
+}
+
+export { createJsonStore, createSqlStore };

@@ -7,7 +7,7 @@ import { drizzle as drizzleSqlite } from "drizzle-orm/better-sqlite3";
 import { drizzle as drizzlePostgres } from "drizzle-orm/postgres-js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const MIGRATION = path.join(here, "migrations", "0001_initial.sql");
+const MIGRATIONS_DIR = path.join(here, "migrations");
 
 function splitStatements(source) {
   return source
@@ -16,11 +16,23 @@ function splitStatements(source) {
     .filter(Boolean);
 }
 
+async function migrationFiles() {
+  const names = (await fs.readdir(MIGRATIONS_DIR))
+    .filter((name) => name.endsWith(".sql"))
+    .sort();
+  return Promise.all(
+    names.map(async (name) => ({
+      name,
+      sql: await fs.readFile(path.join(MIGRATIONS_DIR, name), "utf8"),
+    })),
+  );
+}
+
 export async function openDatabase({
   databaseUrl = process.env.DATABASE_URL,
   sqlitePath = path.resolve("data/northstar.db"),
 } = {}) {
-  const migration = await fs.readFile(MIGRATION, "utf8");
+  const migrations = await migrationFiles();
   if (databaseUrl) {
     const url = new URL(databaseUrl);
     if (url.protocol !== "postgres:" && url.protocol !== "postgresql:")
@@ -32,17 +44,28 @@ export async function openDatabase({
       prepare: false,
     });
     try {
-      await client.begin(async (tx) => {
-        for (const statement of splitStatements(migration))
-          await tx.unsafe(statement);
-      });
+      for (const migration of migrations) {
+        for (const statement of splitStatements(migration.sql))
+          await client.unsafe(statement);
+      }
     } catch (error) {
       await client.end();
       throw error;
     }
+    const query = async (sql, params = []) => {
+      let text = sql;
+      const ordered = [];
+      text = text.replace(/\?/g, () => {
+        ordered.push(params[ordered.length]);
+        return `$${ordered.length}`;
+      });
+      return client.unsafe(text, ordered);
+    };
     return {
       dialect: "postgres",
       db: drizzlePostgres(client),
+      query,
+      run: query,
       close: () => client.end(),
     };
   }
@@ -50,10 +73,16 @@ export async function openDatabase({
   const client = new Database(sqlitePath);
   client.pragma("foreign_keys = ON");
   client.pragma("journal_mode = WAL");
-  client.transaction(() => client.exec(migration))();
+  client.transaction(() => {
+    for (const migration of migrations) client.exec(migration.sql);
+  })();
+  const query = async (sql, params = []) => client.prepare(sql).all(...params);
+  const run = async (sql, params = []) => client.prepare(sql).run(...params);
   return {
     dialect: "sqlite",
     db: drizzleSqlite(client),
+    query,
+    run,
     close: () => client.close(),
   };
 }

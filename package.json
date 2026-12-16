@@ -7,8 +7,8 @@
     "worker:once": "node worker/run_once.mjs",
     "test": "node --test",
     "lint": "eslint .",
-    "format": "prettier --write eslint.config.js profile.mjs profile.schema.json tests/*.mjs docs/*.md",
-    "format:check": "prettier --check eslint.config.js profile.mjs profile.schema.json tests/*.mjs docs/*.md"
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",

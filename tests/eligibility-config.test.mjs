@@ -25,3 +25,15 @@ test("eligibility thresholds preserve explicit zero values and map INR units", (
   ]);
   assert.equal(config.remoteFromIndiaAllowed, false);
 });
+
+test("eligibility flags are settings-driven with safe defaults", () => {
+  const defaults = buildEligibilityConfig({});
+  assert.equal(defaults.entryLevelOnly, true);
+  assert.equal(defaults.indiaAuthorized, true);
+  const changed = buildEligibilityConfig({
+    entryLevelOnly: false,
+    indiaAuthorized: false,
+  });
+  assert.equal(changed.entryLevelOnly, false);
+  assert.equal(changed.indiaAuthorized, false);
+});

@@ -24,7 +24,9 @@ export function normalizeOllamaBaseUrl(value = "http://127.0.0.1:11434") {
     url.search ||
     url.hash
   )
-    throw new Error("Ollama must use a local loopback URL, such as http://127.0.0.1:11434.");
+    throw new Error(
+      "Ollama must use a local loopback URL, such as http://127.0.0.1:11434.",
+    );
   return url.origin;
 }
 
@@ -39,14 +41,19 @@ export async function discoverProviderModels(
 ) {
   provider = String(provider || "").toLowerCase();
   if (provider === "ollama") {
-    const target = ollamaUrl || `${normalizeOllamaBaseUrl(ollamaBaseUrl)}/api/tags`;
+    const target =
+      ollamaUrl || `${normalizeOllamaBaseUrl(ollamaBaseUrl)}/api/tags`;
     const response = await fetchImpl(target, {
       headers: { Accept: "application/json" },
       signal: AbortSignal.timeout(7000),
     });
-    if (!response.ok) throw new Error(`Ollama returned HTTP ${response.status}.`);
+    if (!response.ok)
+      throw new Error(`Ollama returned HTTP ${response.status}.`);
     const payload = await response.json();
-    return (payload.models || []).map((model) => model.name).filter(Boolean).slice(0, 100);
+    return (payload.models || [])
+      .map((model) => model.name)
+      .filter(Boolean)
+      .slice(0, 100);
   }
 
   const endpoint = MODEL_ENDPOINTS[provider];
@@ -69,12 +76,20 @@ export async function discoverProviderModels(
     headers,
     signal: AbortSignal.timeout(7000),
   });
-  if (!response.ok) throw new Error(`Provider returned HTTP ${response.status}.`);
+  if (!response.ok)
+    throw new Error(`Provider returned HTTP ${response.status}.`);
   const payload = await response.json();
-  const models = provider === "gemini"
-    ? (payload.models || [])
-        .filter((model) => (model.supportedGenerationMethods || []).includes("generateContent"))
-        .map((model) => String(model.name || "").replace(/^models\//, ""))
-    : (payload.data || payload.models || []).map((model) => model.id || model.name || "");
+  const models =
+    provider === "gemini"
+      ? (payload.models || [])
+          .filter((model) =>
+            (model.supportedGenerationMethods || []).includes(
+              "generateContent",
+            ),
+          )
+          .map((model) => String(model.name || "").replace(/^models\//, ""))
+      : (payload.data || payload.models || []).map(
+          (model) => model.id || model.name || "",
+        );
   return [...new Set(models.filter(Boolean))].slice(0, 100);
 }
