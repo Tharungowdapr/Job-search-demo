@@ -24,6 +24,7 @@ import { handleWorkspace } from "./routes/workspace.mjs";
 import { handleApplications } from "./routes/applications.mjs";
 import { handleResumes } from "./routes/resumes.mjs";
 import { handleDiscovery } from "./routes/discovery.mjs";
+import { handleAgent } from "./routes/agent.mjs";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(ROOT, "data");
@@ -152,6 +153,7 @@ const ROUTES = [
   handleApplications,
   handleResumes,
   handleDiscovery,
+  handleAgent,
 ];
 const context = {
   send,
@@ -170,6 +172,7 @@ const context = {
   emptyStructuredProfile,
   validateStructuredProfile,
   applicationBusy,
+  storageDialect: store.dialect || store.kind,
 };
 
 async function handleApi(req, res, url) {

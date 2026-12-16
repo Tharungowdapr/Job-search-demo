@@ -1,3 +1,4 @@
+import "./agent-panel.js";
 import {
   checkResumeCompleteness,
   emptyStructuredProfile,

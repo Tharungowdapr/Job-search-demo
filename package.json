@@ -8,7 +8,9 @@
     "test": "node --test",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "daemon": "node agent/daemon.mjs",
+    "daemon:once": "node agent/daemon.mjs --once"
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",

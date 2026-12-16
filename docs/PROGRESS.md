@@ -79,3 +79,10 @@ Phase 13 (task Phase 1) — Foundation (complete)
 - Added CSRF double-submit tokens, strict Host/Origin checks, escaped DOM photo handling, OS-protected vault master key (DPAPI/Keychain/libsecret + env override), settings-driven eligibility flags, Node 22 text fix, Prettier on the repo, and CI workflow with lint/format/test/npm audit.
 - Added tests for storage migration/rollback, CSRF/Host guards, scheduler catch-up math, and OS-protected vault keys.
 - Validation: `npm test` (83 pass), `npm run lint` (0 errors), `npm run format:check`, and local server smoke test (health + CSRF rejection) pass.
+
+Phase 14 (task Phase 2) — Always-on local background agent (complete)
+
+- Added `agent/queue.mjs` (SQLite runs/tasks queue with leases, retries, resume, needs_help), `agent/steps.mjs` idempotent pipeline (fetch→dedupe→eligibility→score→digest→notify→prepare→apply→mail-sync→followups) and `agent/daemon.mjs` with catch-up scheduling, sleep-gap detection and single-owner lease.
+- Added multi-channel notifier (ntfy/Telegram/Slack/Windows toast with quiet hours and rate limits), Ollama detect/recommend/pull + task default routes, `/api/agent/*` status/run/pause/resume endpoints, UI agent panel, and autostart scripts for Windows Scheduled Task, systemd user unit, and launchd.
+- Tests cover queue leases/no double-run, catch-up + sleep gap, needs_help/resume, ntfy payloads/quiet hours/rate limits, and Ollama detection/consent/routes.
+- Validation: `npm test` pass; lint 0 errors.

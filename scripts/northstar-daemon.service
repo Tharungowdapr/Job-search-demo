@@ -1,0 +1,15 @@
+[Unit]
+Description=Northstar hands-off job agent
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=__ROOT__
+ExecStart=/usr/bin/env node agent/daemon.mjs
+Restart=on-failure
+RestartSec=60
+StandardOutput=append:__ROOT__/data/daemon.log
+StandardError=append:__ROOT__/data/daemon.log
+
+[Install]
+WantedBy=default.target
