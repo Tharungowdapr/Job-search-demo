@@ -1,0 +1,142 @@
+[
+  {
+    "id": "m1",
+    "subject": "Thank you for applying to Acme",
+    "from": "careers@acme.com",
+    "body": "We have received your application for Backend Engineer.",
+    "expected": "received"
+  },
+  {
+    "id": "m2",
+    "subject": "Application submitted",
+    "from": "no-reply@greenhouse.io",
+    "body": "Thanks for applying. Your application was submitted.",
+    "expected": "received"
+  },
+  {
+    "id": "m3",
+    "subject": "Acme application received",
+    "from": "jobs@acme.com",
+    "body": "We received your application and will review it.",
+    "expected": "received"
+  },
+  {
+    "id": "m4",
+    "subject": "Online assessment for Backend Engineer",
+    "from": "tests@hackerrank.com",
+    "body": "Please complete the coding test within 48 hours.",
+    "expected": "assessment"
+  },
+  {
+    "id": "m5",
+    "subject": "Next step: technical assessment",
+    "from": "recruiting@beta.com",
+    "body": "Complete the take-home assignment linked here.",
+    "expected": "assessment"
+  },
+  {
+    "id": "m6",
+    "subject": "Coding challenge - Acme",
+    "from": "no-reply@codility.com",
+    "body": "You have been invited to a coding challenge.",
+    "expected": "assessment"
+  },
+  {
+    "id": "m7",
+    "subject": "Interview invitation - Backend Engineer",
+    "from": "recruiter@acme.com",
+    "body": "We would like to schedule a call for a technical round.",
+    "expected": "interview"
+  },
+  {
+    "id": "m8",
+    "subject": "Phone screen availability",
+    "from": "talent@beta.com",
+    "body": "Are you available for a call this week?",
+    "expected": "interview"
+  },
+  {
+    "id": "m9",
+    "subject": "Interview schedule",
+    "from": "hr@gamma.com",
+    "body": "Your interview is confirmed for Friday.",
+    "expected": "interview"
+  },
+  {
+    "id": "m10",
+    "subject": "Update on your application",
+    "from": "careers@acme.com",
+    "body": "Unfortunately we are not moving forward with your application.",
+    "expected": "rejection"
+  },
+  {
+    "id": "m11",
+    "subject": "Application status",
+    "from": "jobs@beta.com",
+    "body": "We regret to inform you that you were not selected.",
+    "expected": "rejection"
+  },
+  {
+    "id": "m12",
+    "subject": "Acme role",
+    "from": "hr@gamma.com",
+    "body": "The position has been filled and is no longer under consideration.",
+    "expected": "rejection"
+  },
+  {
+    "id": "m13",
+    "subject": "Offer letter - Backend Engineer",
+    "from": "hr@acme.com",
+    "body": "We are pleased to offer you the role. Please review the compensation package.",
+    "expected": "offer"
+  },
+  {
+    "id": "m14",
+    "subject": "Job offer from Beta",
+    "from": "founder@beta.com",
+    "body": "Attached is your offer letter and joining bonus details.",
+    "expected": "offer"
+  },
+  {
+    "id": "m15",
+    "subject": "Exciting opportunity at Beta",
+    "from": "recruiter@agency.com",
+    "body": "I am reaching out about an exciting role. Would you be interested?",
+    "expected": "recruiter_outreach"
+  },
+  {
+    "id": "m16",
+    "subject": "Quick chat about a role",
+    "from": "talent@startup.com",
+    "body": "I am a recruiter sourcing backend engineers. Open to a new opportunity?",
+    "expected": "recruiter_outreach"
+  },
+  {
+    "id": "m17",
+    "subject": "Senior backend role",
+    "from": "sourcing@firm.com",
+    "body": "Reaching out about a role that matches your profile.",
+    "expected": "recruiter_outreach"
+  },
+  {
+    "id": "m18",
+    "subject": "Newsletter",
+    "from": "news@techweekly.com",
+    "body": "This week in technology: five new frameworks.",
+    "expected": "other"
+  },
+  {
+    "id": "m19",
+    "subject": "Your order has shipped",
+    "from": "orders@shop.com",
+    "body": "Your package is on the way.",
+    "expected": "other"
+  },
+  {
+    "id": "m20",
+    "subject": "Welcome to the community",
+    "from": "hello@community.org",
+    "body": "Thanks for joining our forum.",
+    "expected": "other"
+  }
+]
