@@ -30,6 +30,7 @@ import { handleApprovals } from "./routes/approvals.mjs";
 import { handleAssist } from "./routes/assist.mjs";
 import { handleDiagnostics } from "./routes/diagnostics.mjs";
 import { handleMcp } from "./routes/mcp.mjs";
+import { handleIntake } from "./routes/intake.mjs";
 import { createAuth } from "./services/auth.mjs";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -176,6 +177,7 @@ export { reviewJob };
 const ROUTES = [
   handleAssist,
   handleDiagnostics,
+  handleIntake,
   handleMcp,
   handleAuth,
   handleApprovals,
@@ -210,7 +212,8 @@ const context = {
 
 async function handleApi(req, res, url) {
   const assistRequest =
-    url.pathname === "/api/assist/plan" && req.method === "POST"
+    ["/api/assist/plan", "/api/intake/capture"].includes(url.pathname) &&
+    req.method === "POST"
       ? await (async () => {
           const expected = await getAssistToken();
           const provided = String(
@@ -225,7 +228,7 @@ async function handleApi(req, res, url) {
         })()
       : false;
   if (
-    url.pathname === "/api/assist/plan" &&
+    ["/api/assist/plan", "/api/intake/capture"].includes(url.pathname) &&
     req.method === "POST" &&
     !assistRequest
   )

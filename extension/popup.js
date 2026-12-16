@@ -57,3 +57,46 @@ document.getElementById("fill").addEventListener("click", async () => {
     status.textContent = `Could not fill: ${error.message}`;
   }
 });
+
+document.getElementById("capture").addEventListener("click", async () => {
+  status.textContent = "Reading visible job text…";
+  await chrome.storage.local.set({
+    apiUrl: api.value.trim(),
+    assistToken: token.value.trim(),
+  });
+  try {
+    const [tab] = await chrome.tabs.query({
+      active: true,
+      currentWindow: true,
+    });
+    if (!tab || !/^https:\/\//.test(tab.url || "")) {
+      status.textContent = "Open a job posting tab first.";
+      return;
+    }
+    const [{ result: pageText }] = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: () => (document.body ? document.body.innerText.slice(0, 8000) : ""),
+    });
+    const response = await fetch(
+      `${api.value.trim().replace(/\/$/, "")}/api/intake/capture`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-northstar-assist-token": token.value.trim(),
+        },
+        body: JSON.stringify({
+          channel: "browser",
+          url: tab.url,
+          text: pageText,
+        }),
+      },
+    );
+    const result = await response.json();
+    status.textContent = result.ok
+      ? `Added: ${result.job.title}. It will be scored and included in the next digest.`
+      : result.reason || result.error || "Capture failed.";
+  } catch (error) {
+    status.textContent = `Could not capture: ${error.message}`;
+  }
+});
