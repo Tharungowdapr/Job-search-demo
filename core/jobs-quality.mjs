@@ -370,7 +370,6 @@ export function buildFreshPush({
   lastPushAt = null,
   limit = 10,
 } = {}) {
-  const settings = data.settings || {};
   const since = lastPushAt ? new Date(lastPushAt).getTime() : 0;
   const unseen = jobs.filter((job) => {
     if (

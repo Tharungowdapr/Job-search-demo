@@ -28,7 +28,7 @@ export function createAssistGuard(tokenProvider) {
 }
 
 export async function handleAssist(ctx, req, res, url) {
-  const { send, readJson, readState, writeState, DATA_DIR } = ctx;
+  const { send, readJson, readState, writeState } = ctx;
   if (url.pathname !== "/api/assist/plan" || req.method !== "POST")
     return false;
   const input = await readJson(req, 200_000);

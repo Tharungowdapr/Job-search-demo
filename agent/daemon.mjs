@@ -10,6 +10,13 @@ import { appendAudit } from "../core/audit.mjs";
 import { discoverJobs, removeDeadBoards } from "../sources.mjs";
 import { createApplyHandlers } from "../apply/runner.mjs";
 import { backupWorkspace } from "../services/backups.mjs";
+import { createSecretVault } from "../llm/vault.mjs";
+import { createModelRouter } from "../llm/router.mjs";
+import {
+  googleClientId,
+  readStoredGoogle,
+  syncGmail,
+} from "../services/gmail-sync.mjs";
 
 export function logEvent(level, event, details = {}) {
   process.stdout.write(
@@ -28,7 +35,37 @@ async function defaultScanProviders({ data, now }) {
       if (!entriesByProvider[provider.id]?.length)
         entriesByProvider[provider.id] = [{ provider: provider.id }];
     }
-    return await runScan({ registry, data, entriesByProvider, now });
+    // Sample across providers so one daily run stays polite and bounded.
+    const limit = Math.min(
+      200,
+      Math.max(10, Number(data.settings?.scanLimit) || 100),
+    );
+    const sampled = {};
+    const providerIds = Object.keys(entriesByProvider);
+    let taken = 0;
+    let index = 0;
+    while (taken < limit) {
+      let progressed = false;
+      for (const id of providerIds) {
+        const list = entriesByProvider[id] || [];
+        if (index < list.length && taken < limit) {
+          sampled[id] = sampled[id] || [];
+          sampled[id].push(list[index]);
+          taken += 1;
+          progressed = true;
+        }
+      }
+      if (!progressed) break;
+      index += 1;
+    }
+    for (const id of providerIds) entriesByProvider[id] = sampled[id] || [];
+    return await runScan({
+      registry,
+      data,
+      entriesByProvider,
+      now,
+      sinceDays: Number(data.settings?.scanSinceDays) || 7,
+    });
   } finally {
     registry.close();
   }
@@ -45,16 +82,20 @@ export function createDaemon({
   backupDir = null,
   handlers = {},
   log = () => {},
+  dataDir = null,
+  modelRouter = null,
 } = {}) {
   const stepMap =
     steps ||
     createSteps({
       workspace,
+      dataDir,
       discoverJobs: handlers.discoverJobs || discoverJobs,
       removeDeadBoards,
       scanProviders: handlers.scanProviders || defaultScanProviders,
       notifier,
       handlers,
+      modelRouter,
       now: clock,
     });
 
@@ -310,6 +351,36 @@ export async function startDaemon({
     dataDir,
     now,
   });
+  const vault = createSecretVault({ directory: dataDir });
+  const modelRouter = createModelRouter({ vault });
+  const mailSync = async () => {
+    const clientId = googleClientId();
+    if (!clientId) return { summary: { skipped: "google-not-configured" } };
+    const current = await workspace.read();
+    if (!current) return { summary: { skipped: "no-workspace" } };
+    const { payload } = await readStoredGoogle(vault);
+    if (!payload || (!payload.refreshToken && !payload.accessToken))
+      return { summary: { skipped: "google-not-connected" } };
+    const result = await syncGmail({
+      data: current,
+      clientId,
+      vault,
+      dataDir,
+      modelRouter,
+      now: now(),
+    });
+    await workspace.write(current);
+    return {
+      summary: {
+        fetched: result.fetched,
+        newMessages: result.newMessages,
+        proposals: result.proposals,
+        statusUpdated: result.statusUpdated,
+        calendarPushed: result.calendarPushed,
+        prepPacks: result.prepPacks,
+      },
+    };
+  };
   const daemon = createDaemon({
     workspace,
     queue,
@@ -317,7 +388,13 @@ export async function startDaemon({
     clock: now,
     log: logEvent,
     backupDir: dataDir,
-    handlers: { prepare: applyHandlers.prepare, apply: applyHandlers.apply },
+    dataDir,
+    modelRouter,
+    handlers: {
+      prepare: applyHandlers.prepare,
+      apply: applyHandlers.apply,
+      mailSync,
+    },
   });
   logEvent("info", "daemon_started", {
     owner: daemon.owner,

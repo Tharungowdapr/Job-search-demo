@@ -1,6 +1,3 @@
-import fs from "node:fs/promises";
-import path from "node:path";
-import { randomUUID } from "node:crypto";
 import {
   discoverJobs,
   removeDeadBoards,
@@ -8,15 +5,8 @@ import {
 } from "../sources.mjs";
 let discoveryInProgress = false;
 export async function handleDiscovery(ctx, req, res, url) {
-  const {
-    send,
-    readJson,
-    readState,
-    writeState,
-    reviewJob,
-    mergeJobs,
-    normalizeSources,
-  } = ctx;
+  const { send, readJson, readState, writeState, mergeJobs, normalizeSources } =
+    ctx;
   if (url.pathname === "/api/discover" && req.method === "POST") {
     if (discoveryInProgress)
       return send(res, 409, {

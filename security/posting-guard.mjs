@@ -28,8 +28,6 @@ const INSTRUCTION_PATTERNS = [
   /\b(?:run|execute)\s+(?:this\s+)?(?:command|script|code)\b/i,
 ];
 
-const SEVERITY = { blocked: 3, suspicious: 2, info: 1 };
-
 function decodeHtmlEntities(value = "") {
   return String(value)
     .replace(/&nbsp;/gi, " ")
@@ -298,7 +296,6 @@ export function postingGuard(raw) {
 
   // Instruction-shaped lines: quoted in findings, kept in cleanText only for review.
   const lines = text.split(/\n+/);
-  let instructionCount = 0;
   for (const line of lines) {
     const normalized = line.replace(
       /[0145]/g,
@@ -309,7 +306,6 @@ export function postingGuard(raw) {
         (pattern) => pattern.test(line) || pattern.test(normalized),
       )
     ) {
-      instructionCount += 1;
       add(
         "suspicious",
         "instruction_shaped_line",

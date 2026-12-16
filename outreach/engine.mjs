@@ -116,10 +116,6 @@ function profileGradYear(profile = {}) {
   );
 }
 
-function roleFamilies(profile = {}) {
-  return profile.preferences?.roleFamilies || profile.roleFamilies || [];
-}
-
 export function targetBuilder({ job = {}, profile = {} } = {}) {
   const company = job.company || "";
   const role = job.title || "";

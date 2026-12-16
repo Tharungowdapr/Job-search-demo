@@ -11,7 +11,7 @@ import {
 import { APPLICATION_STATES, addHumanBarrier } from "./workflow.mjs";
 import { closeApplicationBrowser } from "./browser-agent.mjs";
 import { createSecretVault } from "./llm/vault.mjs";
-import { createModelRouter, modelProviders } from "./llm/router.mjs";
+import { createModelRouter } from "./llm/router.mjs";
 import {
   createWorkspaceStore,
   migrateWorkspaceJson,

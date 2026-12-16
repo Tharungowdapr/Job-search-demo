@@ -1,6 +1,5 @@
 // Jobspresso public feed provider. Ported (MIT) concept from career-ops providers/jobspresso.mjs
 // Copyright (c) 2026 Santiago Fernández de Valderrama. See NOTICE.md / docs/ATTRIBUTION.md.
-import { normalizeLocation, parseRss } from "./_shared.mjs";
 
 export default {
   id: "jobspresso",

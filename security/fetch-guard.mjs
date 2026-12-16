@@ -117,7 +117,7 @@ export async function guardedFetch(
     timeoutMs = DEFAULT_TIMEOUT_MS,
     maxBytes = MAX_BYTES,
     maxRedirects = MAX_REDIRECTS,
-    now = () => Date.now(),
+    now: _now = () => Date.now(),
   } = {},
 ) {
   let current = value;

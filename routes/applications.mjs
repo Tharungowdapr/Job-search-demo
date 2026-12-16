@@ -1,5 +1,3 @@
-import fs from "node:fs/promises";
-import path from "node:path";
 import { randomUUID } from "node:crypto";
 import {
   prepareApplicationForm,
@@ -26,15 +24,7 @@ export async function handleApplications(ctx, req, res, url) {
     readState,
     writeState,
     DATA_DIR,
-    GMAIL_CLIENT_ID,
-    secretVault,
-    modelRouter,
     recoverInterruptedSubmissions,
-    reviewJob,
-    mergeJobs,
-    normalizeSources,
-    emptyStructuredProfile,
-    validateStructuredProfile,
   } = ctx;
   const applicationBusy = ctx.applicationBusy;
   if (url.pathname === "/api/applications/prepare" && req.method === "POST") {

@@ -208,7 +208,7 @@ export function createHttpClient({
       kind = "api",
       maxRedirects,
       useCache = true,
-      source = "",
+      source: _source = "",
     } = {},
   ) {
     const parsed = new URL(url);

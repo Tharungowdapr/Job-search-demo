@@ -3,9 +3,140 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { selectAdapter } from "./adapters.mjs";
 import { checkApplyPolicy } from "./policy.mjs";
-import { addAnswer, findAnswer, suggestAnswer } from "../core/answer-bank.mjs";
+import { addAnswer, suggestAnswer } from "../core/answer-bank.mjs";
 import { appendAudit } from "../core/audit.mjs";
 import { selectedResumeIdForJob } from "../application-resume.mjs";
+import {
+  createTailoredVariant,
+  resumeTextFromProfile,
+  selectResumeForJob,
+} from "../core/resume-library.mjs";
+import {
+  atsCheck,
+  checkTitleAgainstMaster,
+  verifyCvFacts,
+} from "../core/application-quality.mjs";
+import { RESUME_TEMPLATES, generateCoverLetter } from "../profile.mjs";
+
+function variantForProfile(_profile = {}, job = {}) {
+  const text = `${job.title || ""} ${job.description || ""}`.toLowerCase();
+  if (
+    /(data analyst|data engineer|analytics|business intelligence|\bbi\b|sql)/.test(
+      text,
+    )
+  )
+    return "data";
+  if (
+    /(machine learning|\bml\b|\bai\b|deep learning|nlp|computer vision|data scien)/.test(
+      text,
+    )
+  )
+    return "ml";
+  return "sde";
+}
+
+async function buildApplicationPackage({
+  profile = {},
+  job = {},
+  now = new Date(),
+}) {
+  const result = {
+    resumePick: null,
+    tailoredResume: null,
+    coverLetter: null,
+    checks: { facts: null, title: null, ats: null },
+  };
+  const structured = profile && profile.schemaVersion === 1 ? profile : null;
+  if (!structured) return result;
+  try {
+    const masterText = resumeTextFromProfile(structured);
+    const resumes = [{ id: "master", roleFamily: "master", text: masterText }];
+    result.resumePick = await selectResumeForJob({
+      job,
+      resumes,
+      threshold: 70,
+    });
+    if (result.resumePick?.needsTailor) {
+      const variant = createTailoredVariant({ profile: structured, job, now });
+      result.tailoredResume = {
+        ...variant,
+        jobId: job.id || null,
+        jobTitle: job.title || "",
+        company: job.company || "",
+      };
+    }
+    const variant = variantForProfile(structured, job);
+    try {
+      result.coverLetter = generateCoverLetter({
+        profile: structured,
+        job: { title: job.title || "Role", company: job.company || "Company" },
+        variant: RESUME_TEMPLATES[variant] ? variant : "sde",
+      });
+    } catch {
+      result.coverLetter = null;
+    }
+    const documentText = [masterText, result.coverLetter?.text || ""].join(
+      "\n\n",
+    );
+    result.checks.facts = verifyCvFacts({
+      text: documentText,
+      profile: structured,
+    });
+    result.checks.title = checkTitleAgainstMaster({
+      tailoredText: result.tailoredResume
+        ? JSON.stringify(result.tailoredResume.selectedBullets || [])
+        : "",
+      masterText,
+      profile: structured,
+    });
+    result.checks.ats = atsCheck({
+      pdfText: documentText,
+      profile: structured,
+      job,
+      contact: structured.identity || {},
+    });
+  } catch {
+    // Quality checks are advisory here; export and submit re-check strictly.
+  }
+  return result;
+}
+
+async function saveApplicationArtifacts(
+  dataDir,
+  application,
+  job,
+  extras = {},
+) {
+  if (!dataDir) return;
+  const dir = path.join(dataDir, "applications", application.id);
+  await fs.mkdir(dir, { recursive: true, mode: 0o700 });
+  const write = (name, content) =>
+    fs.writeFile(path.join(dir, name), String(content || ""), { mode: 0o600 });
+  await write(
+    "posting.txt",
+    `${job?.title || ""}\n${job?.company || ""}\n${job?.url || ""}\n\n${job?.description || ""}`,
+  );
+  await write(
+    "answers.json",
+    JSON.stringify(
+      (application.fields || []).map((field) => ({
+        label: field.label,
+        value: field.value,
+        source: field.source,
+      })),
+      null,
+      2,
+    ),
+  );
+  if (extras.coverLetter) await write("cover-letter.txt", extras.coverLetter);
+  if (extras.resumeText) await write("resume.txt", extras.resumeText);
+  if (extras.tailored)
+    await write(
+      "tailored-resume.json",
+      JSON.stringify(extras.tailored, null, 2),
+    );
+  application.artifactsDir = dir;
+}
 
 export function buildFieldPlan(data, job, fields = []) {
   const adapter = selectAdapter(job?.url || "", data.settings || {});
@@ -138,6 +269,23 @@ export function createApplyHandlers({
     for (const job of candidates) {
       const adapter = selectAdapter(job.url || "", settings);
       const plan = buildFieldPlan(data, job, fields);
+      const pkg = await buildApplicationPackage({
+        profile: data.structuredProfile || {},
+        job,
+        now: current,
+      });
+      // Answer "why this role" style fields from the confirmed cover letter only.
+      if (pkg.coverLetter?.text) {
+        for (const field of plan) {
+          if (
+            !field.value &&
+            /why|motivat|cover letter|about you|interest/i.test(field.label)
+          ) {
+            field.value = pkg.coverLetter.text;
+            field.source = "generated-from-profile";
+          }
+        }
+      }
       const unknown = plan.filter(
         (field) =>
           field.required &&
@@ -156,6 +304,17 @@ export function createApplyHandlers({
           data.structuredProfile || {},
           data.resumeSelections || {},
         ),
+        resumedFromMaster: Boolean(pkg.resumePick),
+        tailoredResume: pkg.tailoredResume,
+        resumeFitScore: pkg.resumePick?.score ?? null,
+        coverLetter: pkg.coverLetter
+          ? {
+              text: pkg.coverLetter.text,
+              factIds: pkg.coverLetter.factIds || [],
+              wordCount: pkg.coverLetter.wordCount || 0,
+            }
+          : null,
+        checks: pkg.checks,
         fields: plan,
         unknownFields: unknown.map((field) => field.label),
         state: unknown.length
@@ -169,6 +328,29 @@ export function createApplyHandlers({
         updatedAt: current.toISOString(),
       };
       application.previewPath = await savePreviewArtifact(dataDir, application);
+      await saveApplicationArtifacts(dataDir, application, job, {
+        coverLetter: pkg.coverLetter?.text || "",
+        resumeText: resumeTextFromProfile(data.structuredProfile || {}),
+        tailored: pkg.tailoredResume,
+      });
+      if (pkg.tailoredResume) {
+        data.tailoredResumes = [
+          {
+            id: pkg.tailoredResume.id,
+            applicationId: application.id,
+            jobId: job.id,
+            jobTitle: job.title,
+            company: job.company,
+            roleFamily: pkg.tailoredResume.roleFamily,
+            createdAt: current.toISOString(),
+            valid: pkg.tailoredResume.valid,
+            unsupportedClaims: pkg.tailoredResume.unsupportedClaims || [],
+            diff: pkg.tailoredResume.diff,
+            variant: pkg.tailoredResume,
+          },
+          ...(data.tailoredResumes || []),
+        ].slice(0, 40);
+      }
       existing.push(application);
       created.push(application.id);
       appendAudit(data, {
@@ -181,6 +363,8 @@ export function createApplyHandlers({
           adapter: adapter.name,
           dryRun,
           unknownFields: application.unknownFields.length,
+          tailored: Boolean(pkg.tailoredResume),
+          resumeFitScore: application.resumeFitScore,
         },
       });
       if (unknown.length && !help)
@@ -199,7 +383,7 @@ export function createApplyHandlers({
     return { summary: { prepared: created.length, ids: created } };
   }
 
-  async function apply({ payload = {} } = {}) {
+  async function apply() {
     const data = await workspace.read();
     if (!data) return { summary: { skipped: "no-workspace" } };
     const current = now();

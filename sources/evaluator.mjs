@@ -10,7 +10,6 @@ import {
   PROMPT_VERSION,
   createEvaluationCache,
   evaluationCacheKey,
-  extractYears,
   profileYears,
   spendTierRoute,
   triageJob,
@@ -51,7 +50,7 @@ export function rulesOnlyEvaluation(job = {}, profile = {}, settings = {}) {
   };
 }
 
-function normalizeEvaluation(raw, { job, profile, settings, model }) {
+function normalizeEvaluation(raw, { settings, model }) {
   const applyLine = Number(settings.applyLine ?? DEFAULT_APPLY_LINE);
   const requirements = Array.isArray(raw.requirements) ? raw.requirements : [];
   const allEstimated =
@@ -260,7 +259,6 @@ export async function evaluateBatch({
   cache = createEvaluationCache(),
   batchSize = 8,
   stats = { byModel: {} },
-  data = null,
   now = new Date(),
 } = {}) {
   const size = Math.min(10, Math.max(5, Number(batchSize) || 8));

@@ -1,6 +1,5 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { randomUUID } from "node:crypto";
 import { modelProviders } from "../llm/router.mjs";
 import {
   normalizeOllamaBaseUrl,
@@ -13,10 +12,6 @@ import {
   confirmedApplicationFacts,
   validateApplicationDrafts,
 } from "../llm/application-drafts.mjs";
-import {
-  emptyStructuredProfile,
-  validateStructuredProfile,
-} from "../profile.mjs";
 export async function handleSystem(ctx, req, res, url) {
   const {
     HOST,
@@ -28,10 +23,6 @@ export async function handleSystem(ctx, req, res, url) {
     GMAIL_CLIENT_ID,
     secretVault,
     modelRouter,
-    recoverInterruptedSubmissions,
-    reviewJob,
-    mergeJobs,
-    normalizeSources,
     emptyStructuredProfile,
     validateStructuredProfile,
   } = ctx;

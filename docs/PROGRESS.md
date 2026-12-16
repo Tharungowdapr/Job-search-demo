@@ -186,3 +186,25 @@ Docs: `docs/SOURCES.md`, `docs/PROVIDERS.md`, `docs/ATTRIBUTION.md`, `NOTICE.md`
 6. Gmail fixture >=90% classification with approval proposals; LinkedIn CSV import shows warm contacts for two target companies.
 7. Instahyre/Internshala/Wellfound remain OFF on fresh install, with toggle on without consent, and on scheduled runs; enabling with consent logs it.
 8. `node --test`: 197 tests pass; ESLint 0 errors (warnings only); Prettier clean; `npm run typecheck` clean; `npm audit --audit-level=high` 0 vulnerabilities; `npm run license:check` passes; no secrets committed.
+
+### Final phase — resume fix, calm UI, full wiring and smoke (2026-12-16)
+
+- Resume: `resume-parser.mjs` destroys the pdf.js loading task (`documentTask.destroy()`) in `finally`; regression tests pass (text PDF, multi-page PDF, DOCX, OCR path, corrupt, >10 MB, password PDF, review groups).
+- UI: 5 pages (Today, Jobs, Applications, Profile, Settings) built on `web/design.css` with fixed tokens, progressive disclosure and Advanced area; wizard, status chip, plain-language labels. Screenshots captured with Playwright at 360/768/1280 (not committed).
+- Pipeline: daemon wires model router, Google status/sync, mail sync, follow-ups, weekly report/tuner/adapter self-test; steps gated by settings; scan samples providers; 12-step chain runs end to end.
+- Smoke (`npm run smoke`) output:
+
+```
+PASS resume: PDF parsed and profile auto-filled
+PASS pipeline: scan -> triage -> score 73 -> digest -> notify
+PASS approval: signed link verified and job approved
+PASS prepare: unknown question sent to owner
+PASS resume: answer saved and application prepared
+PASS apply: dry-run ready; greenhouse fixture green
+PASS mail: confirmation email updated status to tracking
+PASS interview: calendar event and prep pack created
+SMOKE OK
+```
+
+- Checks: `node --test` 204 pass, 0 fail; ESLint 0 errors / 1 warning; `npm run format:check` clean; `npm run typecheck` clean; `npm run license:check` passes; `npm audit --audit-level=high` 0 vulnerabilities.
+- Not run live: Google OAuth against a real account, ntfy/Telegram push, real Ollama scoring, Windows reboot acceptance; these need owner credentials/hardware.

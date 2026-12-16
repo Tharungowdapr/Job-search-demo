@@ -9,7 +9,7 @@ import {
 
 function mockFetch({ readme = "", demoStatus = 200, repo = {} } = {}) {
   const calls = [];
-  const fetchImpl = async (url, options = {}) => {
+  const fetchImpl = async (url, _options = {}) => {
     calls.push(String(url));
     if (String(url).includes("api.github.com/repos/")) {
       return {

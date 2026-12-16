@@ -176,7 +176,7 @@ export async function runScan({
   registry,
   data = { jobs: [], scanRuns: [], settings: {} },
   entriesByProvider = {},
-  now = new Date(),
+  now: _now = new Date(),
   clock = () => new Date(),
   budgetMs = SCAN_BUDGET_MS,
   sinceDays = null,

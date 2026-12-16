@@ -675,7 +675,7 @@ export function gambitLane({
 export function interviewPrepPlan({
   stage = "technical",
   job = {},
-  profile = {},
+  profile: _profile = {},
   now = new Date(),
 } = {}) {
   const blocks = {

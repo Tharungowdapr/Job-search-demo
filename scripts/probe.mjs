@@ -2,7 +2,6 @@
 // Adapted from career-ops (https://github.com/career-ops-hq/career-ops, MIT, Copyright (c) Santiago Fernandez de Valderrama) and ai-job-search (https://github.com/ai-job-search-dev/ai-job-search, MIT, Copyright (c) Mads Lorentzen and contributors). See NOTICE.md and docs/ATTRIBUTION.md.
 // Probe providers against live public endpoints and save trimmed fixtures.
 // Usage: npm run probe -- <provider>   |   npm run probe:all
-import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
 import { createRegistry } from "../sources/registry.mjs";

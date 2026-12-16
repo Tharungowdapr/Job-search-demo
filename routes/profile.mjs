@@ -1,10 +1,5 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { randomUUID } from "node:crypto";
-import {
-  emptyStructuredProfile,
-  validateStructuredProfile,
-} from "../profile.mjs";
 import {
   buildResumeCacheKey,
   generateResumeDocx,
@@ -17,13 +12,6 @@ export async function handleProfile(ctx, req, res, url) {
     readState,
     writeState,
     DATA_DIR,
-    GMAIL_CLIENT_ID,
-    secretVault,
-    modelRouter,
-    recoverInterruptedSubmissions,
-    reviewJob,
-    mergeJobs,
-    normalizeSources,
     emptyStructuredProfile,
     validateStructuredProfile,
   } = ctx;

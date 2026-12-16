@@ -1,24 +1,11 @@
-import fs from "node:fs/promises";
-import path from "node:path";
-import { randomUUID } from "node:crypto";
-import {
-  emptyStructuredProfile,
-  validateStructuredProfile,
-} from "../profile.mjs";
 export async function handleWorkspace(ctx, req, res, url) {
   const {
     send,
     readJson,
     readState,
     writeState,
-    DATA_DIR,
-    GMAIL_CLIENT_ID,
-    secretVault,
-    modelRouter,
     recoverInterruptedSubmissions,
     reviewJob,
-    mergeJobs,
-    normalizeSources,
     emptyStructuredProfile,
     validateStructuredProfile,
   } = ctx;

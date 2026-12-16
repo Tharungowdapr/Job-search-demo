@@ -35,7 +35,7 @@ export function checkApplyPolicy({
   now = new Date(),
   settings = data?.settings || {},
   adapter = null,
-  rng = Math.random,
+  rng: _rng = Math.random,
 }) {
   const caps = { ...DEFAULT_CAPS, ...(settings.applyCaps || {}) };
   const block = (reason) => ({

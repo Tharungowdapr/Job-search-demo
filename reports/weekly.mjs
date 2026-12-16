@@ -234,7 +234,7 @@ export function weeklyReport({ data = {}, now = new Date() } = {}) {
 }
 
 /** Suggest threshold/cap changes only after >= 30 resolved applications. */
-export function thresholdTuner({ data = {}, now = new Date() } = {}) {
+export function thresholdTuner({ data = {}, now: _now = new Date() } = {}) {
   const threshold = Number(data.settings?.scoreThreshold ?? 60);
   const cap = Number(data.settings?.dailyApplyCap ?? 15);
   const resolved = (data.applications || []).filter((app) =>
@@ -312,7 +312,7 @@ export function applyTunerDecision({
   return { changed: false, ignored: true };
 }
 
-function pickWeights(group = {}, key = "resume") {
+function pickWeights(group = {}, _key = "resume") {
   const best = Object.entries(group)
     .filter(([, value]) => value.applied >= 3)
     .sort((a, b) => b[1].responseRate - a[1].responseRate)[0];

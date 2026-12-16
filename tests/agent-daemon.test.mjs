@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createTaskQueue } from "../agent/queue.mjs";
 import { createDaemon } from "../agent/daemon.mjs";
+import { DAILY_CHAIN } from "../agent/steps.mjs";
 
 function memoryWorkspace(initial) {
   let data = initial;
@@ -106,7 +107,7 @@ test("daemon runs the full chain once, builds a digest and notifies", async () =
     assert.ok(f.messages.some((m) => /daily digest/i.test(m.title)));
     assert.equal(
       f.queue.getStatus().counts.done,
-      11,
+      DAILY_CHAIN.length,
       "all chain tasks are idempotent and complete",
     );
 
