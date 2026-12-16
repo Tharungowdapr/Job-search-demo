@@ -9,6 +9,7 @@ import { createNotifier } from "../notify/index.mjs";
 import { appendAudit } from "../core/audit.mjs";
 import { discoverJobs, removeDeadBoards } from "../sources.mjs";
 import { createApplyHandlers } from "../apply/runner.mjs";
+import { backupWorkspace } from "../services/backups.mjs";
 
 export function logEvent(level, event, details = {}) {
   process.stdout.write(
@@ -24,6 +25,7 @@ export function createDaemon({
   notifier = null,
   clock = () => new Date(),
   leaseMs = 90_000,
+  backupDir = null,
   handlers = {},
   log = () => {},
 } = {}) {
@@ -182,6 +184,17 @@ export function createDaemon({
       queue.kvSet("lastSeenAt", now.toISOString());
       const data = await workspace.read();
       if (!data) return { skipped: "no-workspace" };
+      if (backupDir) {
+        const dayKey = now.toISOString().slice(0, 10);
+        if (queue.kvGet("lastBackupDate") !== dayKey) {
+          try {
+            await backupWorkspace({ dataDir: backupDir, data, now });
+            queue.kvSet("lastBackupDate", dayKey);
+          } catch (error) {
+            log("error", "backup_failed", { message: error.message });
+          }
+        }
+      }
       if (data.settings?.paused) {
         await runDueTasks(now);
         return { skipped: "paused" };
@@ -285,6 +298,7 @@ export async function startDaemon({
     notifier,
     clock: now,
     log: logEvent,
+    backupDir: dataDir,
     handlers: { prepare: applyHandlers.prepare, apply: applyHandlers.apply },
   });
   logEvent("info", "daemon_started", {

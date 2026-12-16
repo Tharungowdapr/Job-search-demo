@@ -131,3 +131,56 @@ Resume uploads and text parsing stay within the local app. PDF.js and Mammoth ex
 - [OpenClaw browser docs](https://docs.openclaw.ai/browser) describe general browser automation, but OpenClaw is not the job-specific dashboard, eligibility model, or review ledger. It is not the selected foundation for this build.
 
 These are README/docs-level comparisons, not security audits. Inspect current source, dependencies, licenses, and site terms before adopting or integrating any upstream code.
+
+## Hands-off daily agent (new)
+
+Northstar now runs as a background job agent with the same pipeline locally,
+in the cloud, or both. See `docs/DEPLOY.md` for Neon, GitHub Actions and Render
+setup and `docs/SECURITY.md` for CSRF, vault protection and git-history notes.
+
+- **Storage:** SQLite by default (`data/northstar.db`), Neon when `DATABASE_URL`
+  is set, legacy JSON with `NORTHSTAR_STORAGE=json`. One-time
+  `workspace.json` migration keeps a backup in `data/backups/` and can roll back.
+- **Background agent:** `npm run daemon` (or `npm run daemon:once`). SQLite
+  queue with leases, catch-up after sleep/boot, pipeline:
+  fetch → dedupe → eligibility → score → digest → notify → prepare → apply →
+  mail-sync → followups. Windows autostart:
+  `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-autostart.ps1`
+  (uninstall with `scripts/uninstall-autostart.ps1`; Linux `scripts/install-systemd.sh`,
+  macOS `scripts/install-launchd.sh`).
+- **Local models:** the Settings agent panel scans Ollama, recommends a model
+  for your RAM, downloads it only with consent, and sets it as the default for
+  score/parse/classify with cloud routes kept as fallbacks.
+- **Notifications and approvals:** ntfy, Telegram, Slack, Gmail send hook and
+  Windows toast with quiet hours and rate limits. Digest items have Approve/Skip
+  buttons in the UI and in ntfy; signed single-use email links expire after 72h
+  (`APPROVAL_LINK_SECRET`). Unknown form questions become `needs_help`
+  notifications; owner answers save to the Answer Bank and resume the task.
+- **Auto-apply guardrails:** digest approval required, `autoSubmitApproved` is
+  OFF on fresh installs, dry-run mode by default (`settings.applyMode`), 15/day
+  cap, 2 attempts, 30-day duplicate company+role block, quiet hours, CAPTCHA/MFA
+  and unknown fields always route to `needs_help`. Workable and generic
+  fill-only adapters stay behind `featureFlags`. Naukri/LinkedIn/Indeed/
+  Glassdoor/Instahyre use the `extension/` MV3 assist extension only (owner
+  presses Submit). No scraping, no CAPTCHA/MFA bypass.
+- **Resumes:** multiple resumes by role family, scored per job, tailored
+  variants reuse confirmed profile facts only (validated), library cards in UI.
+- **Profile extraction:** PDF/DOCX/image text with OCR fallback, LLM structured
+  extraction with per-field quote + confidence and conflict-safe merge.
+- **Mail/calendar/tracker/outreach:** Google OAuth loopback+PKCE core, rules
+  mail classifier with LLM fallback, calendar events with thread de-dupe,
+  tracker filters/sort/CSV, outreach drafts <= 90 words and 7-day follow-ups.
+- **MCP connectors:** HTTPS-only SSRF-guarded manager with OAuth 2.1 (discovery,
+  dynamic registration, PKCE, state, refresh rotation), allow-lists and approval
+  gating for send/delete/apply tools. Import `extension/` in Chrome for assist.
+- **Quality:** structured rotating logs, diagnostics export (`/api/diagnostics`,
+  secrets redacted), scheduled backups (`data/backups/`), PWA manifest + service
+  worker, onboarding checklist, dark mode.
+
+### First dry-run
+
+1. `npm ci` then `npm start`; open `http://127.0.0.1:8765/`.
+2. Save your profile and add at least one public ATS board in Settings.
+3. Start the agent with `npm run daemon` (or install autostart).
+4. Click **Run now** in the Background agent panel (dry-run) and inspect the
+   digest, dry-run form previews in `data/screenshots/`, and `/api/diagnostics`.

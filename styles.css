@@ -2287,3 +2287,27 @@ strong {
     white-space: nowrap;
   }
 }
+
+@media (prefers-color-scheme: dark) {
+  body {
+    background: #0f172a;
+    color: #e2e8f0;
+  }
+  .panel,
+  .application-card,
+  .main-content {
+    background: #111c33;
+    color: #e2e8f0;
+    border-color: #24324a;
+  }
+  input,
+  select,
+  textarea {
+    background: #0b1526;
+    color: #e2e8f0;
+    border-color: #334155;
+  }
+  a {
+    color: #93c5fd;
+  }
+}

@@ -28,6 +28,8 @@ import { handleAgent } from "./routes/agent.mjs";
 import { handleAuth } from "./routes/auth.mjs";
 import { handleApprovals } from "./routes/approvals.mjs";
 import { handleAssist } from "./routes/assist.mjs";
+import { handleDiagnostics } from "./routes/diagnostics.mjs";
+import { handleMcp } from "./routes/mcp.mjs";
 import { createAuth } from "./services/auth.mjs";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -173,6 +175,8 @@ export { reviewJob };
 
 const ROUTES = [
   handleAssist,
+  handleDiagnostics,
+  handleMcp,
   handleAuth,
   handleApprovals,
   handleSystem,

@@ -119,3 +119,9 @@ Phase 20 (task Phase 9) — MCP connector manager (core complete)
 
 - Added `mcp/security.mjs` (HTTPS-only SSRF guard blocking localhost/private/link-local targets), `mcp/oauth.mjs` (OAuth 2.1 discovery, dynamic client registration, Auth Code+PKCE, state check, token exchange, refresh rotation), `mcp/presets.mjs` (Indeed, Dice, ZipRecruiter, Upwork, Slack, GitHub, Notion verified HTTPS presets; Google presets disabled until public URLs exist), and `mcp/manager.mjs` (add/list/connect/disconnect, tool allow-list, gated send/delete/apply tools requiring explicit approval, full audit logging).
 - Tests cover SSRF guard, presets, OAuth discovery/registration/PKCE/state/refresh with mock server, and manager connect/list/allow-list/gated calls/audit.
+
+Phase 21 (task Phase 10) — UX, reliability and diagnostics (complete)
+
+- Added rotating JSON logger, redacted diagnostics bundle endpoint, scheduled/encrypted workspace backups with restore, PWA manifest + offline shell service worker, onboarding checklist, connectors panel, dark-mode styles, honest run history/status API.
+- Added tests for log rotation, diagnostics secret redaction, and backup round-trip/encryption/pruning. Updated README and docs/DEPLOY.md and docs/SECURITY.md.
+- Validation: full test suite pass, ESLint 0 errors, Prettier check, and local server smoke test of status/diagnostics/MCP/run endpoints.

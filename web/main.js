@@ -1,3 +1,5 @@
+import "./onboarding.js";
+import "./connectors-panel.js";
 import "./agent-panel.js";
 import "./digest-panel.js";
 import "./resume-panel.js";

@@ -1,0 +1,17 @@
+{
+  "name": "Northstar Job Agent",
+  "short_name": "Northstar",
+  "description": "Hands-off daily job search agent with digest approvals and answer memory.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "/web/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
