@@ -634,7 +634,7 @@ textarea[aria-invalid="true"] {
 }
 .search-row {
   display: grid;
-  grid-template-columns: minmax(180px, 1.6fr) repeat(3, minmax(120px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: var(--s-2);
   margin-bottom: var(--s-3);
 }
@@ -1285,6 +1285,49 @@ details.collapsible > summary .meta {
   display: flex;
   gap: 4px;
   margin-bottom: var(--s-3);
+}
+.chip-set,
+.chip-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--text-12);
+  font-weight: 600;
+}
+.chip-x {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0 4px;
+}
+.chip-suggestion {
+  border: 1px dashed var(--line-strong, var(--line));
+  background: var(--surface-2);
+  color: var(--ink-2);
+  cursor: pointer;
+  padding: 3px 10px;
+  font-weight: 500;
+}
+.check-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-4);
+}
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
 }
 .wizard-progress span {
   height: 4px;

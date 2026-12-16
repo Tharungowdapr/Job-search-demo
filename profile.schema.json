@@ -115,6 +115,23 @@
         },
         "remoteFromIndia": { "type": "boolean" },
         "relocation": { "type": "boolean" },
+        "employmentTypes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "full-time",
+              "internship",
+              "part-time",
+              "contract",
+              "freelance"
+            ]
+          }
+        },
+        "maxYearsExperience": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 50
+        },
         "batchYear": { "type": "string", "maxLength": 4 },
         "blacklistCompanies": {
           "type": "array",

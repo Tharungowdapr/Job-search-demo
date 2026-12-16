@@ -2,6 +2,12 @@
 import { createHash } from "node:crypto";
 import { postingGuard } from "../security/posting-guard.mjs";
 import { normalizeLocation } from "./providers/_shared.mjs";
+import {
+  ROLE_FAMILY_TERMS,
+  extractYears,
+  detectEmploymentTypes,
+} from "./triage.mjs";
+import { parsePay, DEFAULT_FX_RATES } from "../core/pay.mjs";
 
 export const SCAN_BUDGET_MS = 10 * 60_000;
 export const SIMILARITY_THRESHOLD = 0.82;
@@ -102,6 +108,100 @@ function inferLaneFromJob(job = {}, provider = "") {
   return "standard";
 }
 
+/**
+ * Decide whether a normalized job matches the candidate's profile preferences.
+ * Used during scanning so jobs that cannot fit are not stored or scored.
+ * An empty/missing profile accepts every job (backward compatible).
+ */
+export function profileMatch(job = {}, profile = {}) {
+  const mergedPrefs =
+    (profile &&
+      (profile.preferences || profile.structuredProfile?.preferences)) ||
+    {};
+  const p = mergedPrefs && typeof mergedPrefs === "object" ? mergedPrefs : {};
+  const reasons = [];
+  const families = Array.isArray(p.roleFamilies)
+    ? p.roleFamilies.filter(Boolean)
+    : Array.isArray(profile?.roleFamilies)
+      ? profile.roleFamilies.filter(Boolean)
+      : [];
+  const text = `${job.title || ""}\n${job.description || ""}`.toLowerCase();
+  if (families.length) {
+    const matched = families.some((family) => {
+      const terms = ROLE_FAMILY_TERMS[family] || [String(family).toLowerCase()];
+      return terms.some((term) =>
+        text.includes(String(term).toLowerCase().trim()),
+      );
+    });
+    if (!matched) reasons.push("role_family_mismatch");
+  }
+  const wantedTypes = Array.isArray(p.employmentTypes)
+    ? p.employmentTypes.filter(Boolean)
+    : [];
+  if (wantedTypes.length) {
+    const jobTypes = detectEmploymentTypes(job);
+    if (jobTypes.length && !jobTypes.some((type) => wantedTypes.includes(type)))
+      reasons.push("employment_type_mismatch");
+  }
+  const rawMax = p.maxYearsExperience ?? profile?.maxYearsExperience;
+  const maxYears =
+    rawMax === null || rawMax === undefined || rawMax === ""
+      ? null
+      : Number(rawMax);
+  if (maxYears != null && Number.isFinite(maxYears)) {
+    const years = extractYears(`${job.title || ""}\n${job.description || ""}`);
+    if (years.min != null && years.min > maxYears)
+      reasons.push("experience_too_high");
+  }
+  const minComp = p.minimumCompensation || profile?.minimumCompensation || null;
+  if (minComp && typeof minComp === "object") {
+    const amount = Number(minComp.amount);
+    const currency = String(minComp.currency || "INR").toUpperCase();
+    if (Number.isFinite(amount) && amount > 0) {
+      const salaryText = [job.salaryText, job.salary, job.compensation, job.pay]
+        .filter(Boolean)
+        .join(" ");
+      if (salaryText) {
+        try {
+          const pay = parsePay(salaryText);
+          const floorInr =
+            currency === "INR"
+              ? amount
+              : amount *
+                (DEFAULT_FX_RATES?.[currency] || DEFAULT_FX_RATES?.USD || 1);
+          // Use annualInr from parsePay for comparison when currency differs.
+          const jobAnnualInr = pay?.minAnnualInr ?? pay?.annualInr;
+          if (
+            Number.isFinite(jobAnnualInr) &&
+            jobAnnualInr > 0 &&
+            jobAnnualInr < floorInr
+          )
+            reasons.push("pay_below_floor");
+        } catch {
+          // Unparseable salary: do not reject.
+        }
+      }
+    }
+  }
+  const avoid = Array.isArray(p.avoidKeywords) ? p.avoidKeywords : [];
+  if (avoid.length) {
+    if (
+      avoid.some((kw) => kw && text.includes(String(kw).toLowerCase().trim()))
+    )
+      reasons.push("avoid_keyword");
+  }
+  const mustHave = Array.isArray(p.mustHaveKeywords) ? p.mustHaveKeywords : [];
+  if (mustHave.length) {
+    if (
+      !mustHave.every(
+        (kw) => !kw || text.includes(String(kw).toLowerCase().trim()),
+      )
+    )
+      reasons.push("missing_must_have");
+  }
+  return { ok: reasons.length === 0, reasons };
+}
+
 export function dedupeJobs(jobs = []) {
   const merged = [];
   for (const job of jobs) {
@@ -175,6 +275,7 @@ export function jobUrlKeys(job) {
 export async function runScan({
   registry,
   data = { jobs: [], scanRuns: [], settings: {} },
+  profileInput = null,
   entriesByProvider = {},
   now: _now = new Date(),
   clock = () => new Date(),
@@ -203,6 +304,19 @@ export async function runScan({
       }
       return true;
     });
+  // Resolve profile: accept param, fall back to data.structuredProfile, then data.profile
+  let resolvedProfile = profileInput;
+  if (!resolvedProfile && data && data.structuredProfile)
+    resolvedProfile = data.structuredProfile;
+  if (!resolvedProfile && data && data.profile) resolvedProfile = data.profile;
+  const profile = resolvedProfile;
+  const profilePref =
+    profile && profile.preferences && typeof profile.preferences === "object"
+      ? profile.preferences
+      : profile && typeof profile === "object"
+        ? profile
+        : {};
+  const filteredCount = { value: 0 };
   const checkpointState = checkpoint || {
     runId: `scan-${startedAt.getTime()}`,
     done: [],
@@ -241,6 +355,7 @@ export async function runScan({
     const overrides = fetchImpl ? { fetchImpl } : {};
     const result = await registry.runProvider(provider.id, entries, overrides);
     const guardedJobs = [];
+    let providerFiltered = 0;
     for (const raw of result.jobs || []) {
       const normalized = normalizeJob(raw, {
         provider: provider.id,
@@ -249,6 +364,19 @@ export async function runScan({
       });
       if (!normalized) continue;
       jobUrlKeys(normalized);
+      // --- profile preference filter ---
+      const { ok, reasons } = profileMatch(normalized, profilePref);
+      if (!ok) {
+        providerFiltered += 1;
+        filteredCount.value += 1;
+        perProvider.push({
+          provider: provider.id,
+          filtered: normalized.url,
+          reasons,
+        });
+        continue;
+      }
+      // --------------------------------
       if (
         blacklist.some(
           (name) => name && normalized.company.toLowerCase().includes(name),
@@ -293,6 +421,7 @@ export async function runScan({
       ok: result.ok,
       count: result.count || 0,
       kept: guardedJobs.length,
+      filtered: providerFiltered,
       error: result.error || (result.errors || []).join("; ") || null,
       ms: result.ms || 0,
     });
@@ -357,6 +486,7 @@ export async function runScan({
     tokensUsed: 0,
     cost: "zero LLM tokens",
     verify: Boolean(verify),
+    filteredByProfile: filteredCount.value,
   };
   if (!dryRun) {
     data.jobs = merged;

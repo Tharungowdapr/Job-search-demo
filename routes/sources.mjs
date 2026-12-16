@@ -80,6 +80,7 @@ export async function handleSources(ctx, req, res, url) {
         const result = await runScan({
           registry,
           data,
+          profile: data.structuredProfile || data.profile || null,
           entriesByProvider,
           now,
           sinceDays,

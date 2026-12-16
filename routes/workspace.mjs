@@ -18,7 +18,8 @@ export async function handleWorkspace(ctx, req, res, url) {
     return send(res, 200, { data });
   }
   if (url.pathname === "/api/data" && req.method === "PUT") {
-    const data = await readJson(req);
+    // The workspace includes the whole job list, which can pass 2 MB after a scan.
+    const data = await readJson(req, 25_000_000);
     if (
       !data ||
       typeof data !== "object" ||

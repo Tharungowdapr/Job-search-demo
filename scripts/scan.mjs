@@ -92,6 +92,7 @@ export async function scanCli(argv = process.argv.slice(2)) {
     const result = await runScan({
       registry,
       data,
+      profile: data.structuredProfile || data.profile || null,
       entriesByProvider,
       now: new Date(),
       sinceDays: args.since ? Number(args.since) : null,

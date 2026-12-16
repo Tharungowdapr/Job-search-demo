@@ -32,6 +32,20 @@ const PROFICIENCIES = [
 ];
 const CURRENCIES = ["INR", "USD", "EUR", "GBP"];
 const BASES = ["annual", "monthly", "total"];
+const EMPLOYMENT_TYPES = [
+  ["full-time", "Full-time"],
+  ["internship", "Internship"],
+  ["part-time", "Part-time"],
+  ["contract", "Contract"],
+  ["freelance", "Freelance"],
+];
+
+function yearsLabelText(value) {
+  const years = Number(value);
+  if (!Number.isFinite(years) || years <= 0) return "Fresher only (0 years)";
+  if (years >= 10) return "10+ years (no strong limit)";
+  return `Up to ${years} year${years === 1 ? "" : "s"}`;
+}
 
 function mkId(prefix) {
   return `${prefix}-${Math.random().toString(36).slice(2, 10)}`;
@@ -182,6 +196,13 @@ function collectDraft(root, target) {
   prefs.relocation = Boolean(
     root.querySelector('[data-pref="relocation"]')?.checked,
   );
+  prefs.employmentTypes = [
+    ...root.querySelectorAll("[data-pref-employment]:checked"),
+  ].map((box) => box.dataset.prefEmployment);
+  const yearsValue = Number(prefValue("maxYearsExperience"));
+  prefs.maxYearsExperience = Number.isFinite(yearsValue)
+    ? Math.min(10, Math.max(0, yearsValue))
+    : null;
   const payAmount = prefValue("payAmount");
   const amount = Number(payAmount);
   if (payAmount && Number.isFinite(amount) && amount > 0) {
@@ -318,6 +339,21 @@ function renderOverview(root) {
       <label class="check"><input type="checkbox" data-pref="remoteFromIndia" ${profile.preferences.remoteFromIndia !== false ? "checked" : ""} /><span>Open to remote roles</span></label>
       <label class="check"><input type="checkbox" data-pref="relocation" ${profile.preferences.relocation !== false ? "checked" : ""} /><span>Open to moving city or country</span></label>
     </div>
+    <div class="field full">
+      <span>Employment type (pick one or more)</span>
+      <div class="check-grid">
+        ${EMPLOYMENT_TYPES.map(
+          ([value, label]) =>
+            `<label class="check"><input type="checkbox" data-pref-employment="${value}" ${(profile.preferences.employmentTypes || []).includes(value) ? "checked" : ""} /><span>${label}</span></label>`,
+        ).join("")}
+      </div>
+      <small>Leave all empty to allow any type.</small>
+    </div>
+    <label class="field full">
+      <span>Experience a job can ask for: <strong data-years-label>${escapeHtml(yearsLabelText(profile.preferences.maxYearsExperience ?? 0))}</strong></span>
+      <input type="range" data-pref="maxYearsExperience" min="0" max="10" step="1" value="${Math.min(10, Math.max(0, Number(profile.preferences.maxYearsExperience) || 0))}" />
+      <small>Pick 0 if you are a fresher. Jobs that ask for more years get a lower score.</small>
+    </label>
     <label class="field"><span>Graduation year</span><input type="text" data-pref="batchYear" value="${escapeHtml(profile.preferences.batchYear || "")}" placeholder="2027" /></label>
     <label class="field"><span>Notice period</span><input type="text" data-pref="noticePeriod" value="${escapeHtml(profile.preferences.noticePeriod || "")}" placeholder="30 days" /></label>
     <label class="field full"><span>Companies to avoid</span><input type="text" data-pref="blacklistCompanies" value="${escapeHtml((profile.preferences.blacklistCompanies || []).join(", "))}" placeholder="Company A, Company B" /></label>
@@ -351,6 +387,13 @@ function renderOverview(root) {
       else openSections.delete(details.dataset.section);
     });
   });
+  const yearsInput = root.querySelector('[data-pref="maxYearsExperience"]');
+  const yearsLabel = root.querySelector("[data-years-label]");
+  if (yearsInput && yearsLabel) {
+    yearsInput.addEventListener("input", () => {
+      yearsLabel.textContent = yearsLabelText(yearsInput.value);
+    });
+  }
   root.querySelectorAll("[data-save-profile]").forEach((button) =>
     button.addEventListener("click", async () => {
       collectDraft(root, draft);

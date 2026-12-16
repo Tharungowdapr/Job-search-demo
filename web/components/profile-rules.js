@@ -25,6 +25,8 @@ export function emptyStructuredProfile() {
       minimumCompensation: null,
       remoteFromIndia: true,
       relocation: true,
+      employmentTypes: [],
+      maxYearsExperience: null,
       batchYear: "",
       blacklistCompanies: [],
       mustHaveKeywords: [],

@@ -29,9 +29,28 @@ const view = {
   role: "",
   location: "",
   source: "",
+  employment: "",
   limit: 50,
   selected: new Set(),
 };
+
+const EMPLOYMENT_FILTERS = [
+  "Full-time",
+  "Internship",
+  "Part-time",
+  "Contract",
+  "Freelance",
+];
+
+function employmentOf(job) {
+  const text = `${job.employmentType || ""} ${job.title || ""}`.toLowerCase();
+  if (/intern/.test(text)) return "Internship";
+  if (/part[- ]?time/.test(text)) return "Part-time";
+  if (/contract|contractor|fixed[- ]?term/.test(text)) return "Contract";
+  if (/freelanc/.test(text)) return "Freelance";
+  if (/full[- ]?time|permanent/.test(text)) return "Full-time";
+  return "";
+}
 
 const TABS = [
   ["recommended", "Recommended"],
@@ -54,6 +73,7 @@ function filtered(jobs) {
     if (view.location && locationGroup(job) !== view.location) return false;
     if (view.source && (job.sourceName || job.source || "") !== view.source)
       return false;
+    if (view.employment && employmentOf(job) !== view.employment) return false;
     if (!query) return true;
     return `${job.title || ""} ${job.company || ""} ${job.location || ""} ${job.description || ""}`
       .toLowerCase()
@@ -165,6 +185,7 @@ function openAddJobDialog(ctx) {
         view.role = "";
         view.location = "";
         view.source = "";
+        view.employment = "";
         toast("Job added");
         ctx.rerender();
       } catch (error) {
@@ -341,6 +362,13 @@ export function renderJobs(root, ctx) {
             )
             .join("")}
         </select>
+        <select id="jobs-employment" aria-label="Work type">
+          <option value="">All work types</option>
+          ${EMPLOYMENT_FILTERS.map(
+            (type) =>
+              `<option value="${type}" ${view.employment === type ? "selected" : ""}>${type}</option>`,
+          ).join("")}
+        </select>
         <select id="jobs-source" aria-label="Source">
           <option value="">All sources</option>
           ${sources
@@ -429,6 +457,10 @@ export function renderJobs(root, ctx) {
   });
   root.querySelector("#jobs-source").addEventListener("change", (event) => {
     view.source = event.target.value;
+    applyFilters();
+  });
+  root.querySelector("#jobs-employment").addEventListener("change", (event) => {
+    view.employment = event.target.value;
     applyFilters();
   });
   root.querySelectorAll("[data-pick]").forEach((box) =>

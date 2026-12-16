@@ -12,6 +12,51 @@ const STEP_LABELS = [
   "Alerts & search",
 ];
 
+const EMPLOYMENT_TYPES = [
+  ["full-time", "Full-time"],
+  ["internship", "Internship"],
+  ["part-time", "Part-time"],
+  ["contract", "Contract"],
+  ["freelance", "Freelance"],
+];
+const ROLE_SUGGESTIONS = [
+  "Software Engineer",
+  "Backend Engineer",
+  "AI / ML Engineer",
+  "Full Stack Developer",
+  "Data Analyst",
+];
+const PLACE_SUGGESTIONS = [
+  "Bengaluru",
+  "Hyderabad",
+  "Pune",
+  "Chennai",
+  "Mumbai",
+  "Remote from India",
+];
+
+function yearsLabelText(value) {
+  const years = Number(value);
+  if (!Number.isFinite(years) || years <= 0) return "Fresher only (0 years)";
+  if (years >= 10) return "10+ years (no strong limit)";
+  return `Up to ${years} year${years === 1 ? "" : "s"}`;
+}
+
+function chipHtml(items, inputId, placeholder) {
+  return `
+    <div class="chip-set" data-chip-set>${items
+      .map(
+        (item, index) =>
+          `<span class="chip">${escapeHtml(item)}<button type="button" class="chip-x" data-chip-remove="${index}" aria-label="Remove ${escapeHtml(item)}">×</button></span>`,
+      )
+      .join("")}</div>
+    <div class="row">
+      <input type="text" id="${inputId}" class="grow" placeholder="${escapeHtml(placeholder)}" />
+      <button type="button" class="btn btn-secondary btn-sm" data-chip-add="${inputId}">Add</button>
+    </div>
+  `;
+}
+
 export function shouldShowWizard() {
   if (localStorage.getItem("northstar-wizard-done") === "1") return false;
   if (store.data?.settings?.onboardingComplete === true) return false;
@@ -60,16 +105,52 @@ export function openWizard({ onDone } = {}) {
       primaryLabel = "Continue";
     } else if (step === 2) {
       const prefs = store.data?.structuredProfile?.preferences || {};
+      state.prefs = {
+        roles: Array.isArray(prefs.roleFamilies) ? [...prefs.roleFamilies] : [],
+        places: Array.isArray(prefs.locations) ? [...prefs.locations] : [],
+        employmentTypes:
+          Array.isArray(prefs.employmentTypes) && prefs.employmentTypes.length
+            ? [...prefs.employmentTypes]
+            : ["full-time", "internship"],
+        maxYears:
+          Number.isFinite(Number(prefs.maxYearsExperience)) &&
+          prefs.maxYearsExperience !== null &&
+          prefs.maxYearsExperience !== undefined
+            ? Math.min(10, Math.max(0, Number(prefs.maxYearsExperience)))
+            : 0,
+      };
+      const pstate = state.prefs;
       body = `
         <p>What kind of role do you want? This helps Northstar score jobs for you.</p>
-        <div class="form-grid">
-          <label class="field full"><span>Roles</span><input type="text" id="wizard-roles" value="${escapeHtml((prefs.roleFamilies || []).join(", "))}" placeholder="Software Engineer, ML Engineer" /></label>
-          <label class="field full"><span>Places</span><input type="text" id="wizard-locations" value="${escapeHtml((prefs.locations || []).join(", "))}" placeholder="Bengaluru, Remote from India" /></label>
+        <div class="stack-sm">
+          <div class="field"><span>Roles (you can add many)</span>
+            <div id="wizard-roles-box">${chipHtml(pstate.roles, "wizard-roles", "Type a role, e.g. Software Engineer")}</div>
+            <div class="chip-suggest" id="wizard-role-suggestions"></div>
+          </div>
+          <div class="field"><span>Places (you can add many)</span>
+            <div id="wizard-places-box">${chipHtml(pstate.places, "wizard-places", "Type a place, e.g. Bengaluru")}</div>
+            <div class="chip-suggest" id="wizard-place-suggestions"></div>
+          </div>
           <label class="field"><span>Lowest pay you will accept (per year, INR)</span><input type="number" id="wizard-pay" min="0" value="${prefs.minimumCompensation?.amount || ""}" placeholder="Optional" /></label>
-        </div>
-        <div class="row">
-          <label class="check"><input type="checkbox" id="wizard-remote" ${prefs.remoteFromIndia !== false ? "checked" : ""} /><span>Open to remote roles</span></label>
-          <label class="check"><input type="checkbox" id="wizard-relocation" ${prefs.relocation !== false ? "checked" : ""} /><span>Open to relocation</span></label>
+          <div class="field">
+            <span>Employment type (pick one or more)</span>
+            <div class="check-grid">
+              ${EMPLOYMENT_TYPES.map(
+                ([value, label]) =>
+                  `<label class="check"><input type="checkbox" data-employment-type value="${value}" ${pstate.employmentTypes.includes(value) ? "checked" : ""} /><span>${label}</span></label>`,
+              ).join("")}
+            </div>
+            <small>Leave all empty to allow any type.</small>
+          </div>
+          <label class="field">
+            <span>Experience a job can ask for: <strong id="wizard-years-label">${escapeHtml(yearsLabelText(pstate.maxYears))}</strong></span>
+            <input type="range" id="wizard-years" min="0" max="10" step="1" value="${pstate.maxYears}" />
+            <small>Pick 0 if you are a fresher. Jobs that ask for more years get a lower score.</small>
+          </label>
+          <div class="row">
+            <label class="check"><input type="checkbox" id="wizard-remote" ${prefs.remoteFromIndia !== false ? "checked" : ""} /><span>Open to remote roles</span></label>
+            <label class="check"><input type="checkbox" id="wizard-relocation" ${prefs.relocation !== false ? "checked" : ""} /><span>Open to relocation</span></label>
+          </div>
         </div>
       `;
       primaryLabel = "Save and continue";
@@ -167,25 +248,127 @@ export function openWizard({ onDone } = {}) {
         );
     }
     if (step === 2) {
+      const pstate = state.prefs;
+      const addTo = (list, raw) => {
+        for (const part of String(raw || "").split(/[,;]+/)) {
+          const value = part.trim();
+          if (
+            value &&
+            !list.some((item) => item.toLowerCase() === value.toLowerCase())
+          )
+            list.push(value);
+        }
+      };
+      const renderChips = () => {
+        const draw = (
+          boxSelector,
+          list,
+          inputId,
+          placeholder,
+          suggestionsBox,
+          suggestions,
+        ) => {
+          const box = dialog.querySelector(boxSelector);
+          box.innerHTML = chipHtml(list, inputId, placeholder);
+          box.querySelector("[data-chip-add]").addEventListener("click", () => {
+            const input = box.querySelector(`#${inputId}`);
+            addTo(list, input.value);
+            input.value = "";
+            renderChips();
+            box.querySelector(`#${inputId}`)?.focus();
+          });
+          box
+            .querySelector(`#${inputId}`)
+            .addEventListener("keydown", (event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                box.querySelector("[data-chip-add]").click();
+              }
+            });
+          box.querySelectorAll("[data-chip-remove]").forEach((button) =>
+            button.addEventListener("click", () => {
+              list.splice(Number(button.dataset.chipRemove), 1);
+              renderChips();
+            }),
+          );
+          const sugBox = dialog.querySelector(suggestionsBox);
+          sugBox.innerHTML = suggestions
+            .filter(
+              (item) =>
+                !list.some(
+                  (entry) => entry.toLowerCase() === item.toLowerCase(),
+                ),
+            )
+            .map(
+              (item) =>
+                `<button type="button" class="chip chip-suggestion" data-suggest="${escapeHtml(item)}">+ ${escapeHtml(item)}</button>`,
+            )
+            .join("");
+          sugBox.querySelectorAll("[data-suggest]").forEach((button) =>
+            button.addEventListener("click", () => {
+              addTo(list, button.dataset.suggest);
+              renderChips();
+            }),
+          );
+        };
+        draw(
+          "#wizard-roles-box",
+          pstate.roles,
+          "wizard-roles",
+          "Type a role, e.g. Software Engineer",
+          "#wizard-role-suggestions",
+          ROLE_SUGGESTIONS,
+        );
+        draw(
+          "#wizard-places-box",
+          pstate.places,
+          "wizard-places",
+          "Type a place, e.g. Bengaluru",
+          "#wizard-place-suggestions",
+          PLACE_SUGGESTIONS,
+        );
+      };
+      renderChips();
+      const yearsInput = dialog.querySelector("#wizard-years");
+      const updateYearsLabel = () => {
+        dialog.querySelector("#wizard-years-label").textContent =
+          yearsLabelText(yearsInput.value);
+      };
+      yearsInput.addEventListener("input", updateYearsLabel);
+      updateYearsLabel();
+
       dialog
-        .querySelector(primaryId ? "#wizard-next" : "#wizard-next")
+        .querySelector("#wizard-next")
         .addEventListener("click", async () => {
           const button = dialog.querySelector("#wizard-next");
+          const message = dialog.querySelector("#wizard-message");
+          // Add a role or place that was typed but not yet added.
+          addTo(
+            pstate.roles,
+            dialog.querySelector("#wizard-roles")?.value || "",
+          );
+          addTo(
+            pstate.places,
+            dialog.querySelector("#wizard-places")?.value || "",
+          );
+          if (!pstate.roles.length) {
+            message.textContent = "Add at least one role you want.";
+            return;
+          }
           button.disabled = true;
           button.innerHTML = `<span class="spinner"></span> Saving...`;
           try {
             const next = structuredClone(store.data.structuredProfile);
             next.preferences ||= {};
-            next.preferences.roleFamilies = dialog
-              .querySelector("#wizard-roles")
-              .value.split(/[,;]+/)
-              .map((item) => item.trim())
-              .filter(Boolean);
-            next.preferences.locations = dialog
-              .querySelector("#wizard-locations")
-              .value.split(/[,;]+/)
-              .map((item) => item.trim())
-              .filter(Boolean);
+            next.preferences.roleFamilies = [...pstate.roles];
+            next.preferences.locations = [...pstate.places];
+            next.preferences.employmentTypes = [
+              ...dialog.querySelectorAll("[data-employment-type]:checked"),
+            ].map((box) => box.value);
+            next.preferences.maxYearsExperience = Math.min(
+              10,
+              Math.max(0, Number(yearsInput.value) || 0),
+            );
             next.preferences.remoteFromIndia =
               dialog.querySelector("#wizard-remote").checked;
             next.preferences.relocation =
@@ -197,10 +380,12 @@ export function openWizard({ onDone } = {}) {
                 : null;
             const { saveProfile } = await import("./store.js");
             await saveProfile(next);
+            pstate.employmentTypes = next.preferences.employmentTypes;
+            pstate.maxYears = next.preferences.maxYearsExperience;
             state.step = 3;
             renderStep();
           } catch (error) {
-            dialog.querySelector("#wizard-message").textContent = error.message;
+            message.textContent = error.message;
             button.disabled = false;
             button.textContent = "Save and continue";
           }

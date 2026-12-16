@@ -62,6 +62,7 @@ async function defaultScanProviders({ data, now }) {
     return await runScan({
       registry,
       data,
+      profile: data.structuredProfile || data.profile || null,
       entriesByProvider,
       now,
       sinceDays: Number(data.settings?.scanSinceDays) || 7,

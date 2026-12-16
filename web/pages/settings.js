@@ -17,6 +17,21 @@ const SUBS = [
 ];
 
 const view = { sub: "general" };
+const EMPLOYMENT_TYPES = [
+  ["full-time", "Full-time"],
+  ["internship", "Internship"],
+  ["part-time", "Part-time"],
+  ["contract", "Contract"],
+  ["freelance", "Freelance"],
+];
+
+function yearsLabelText(value) {
+  const years = Number(value);
+  if (!Number.isFinite(years) || years <= 0) return "Fresher only (0 years)";
+  if (years >= 10) return "10+ years (no strong limit)";
+  return `Up to ${years} year${years === 1 ? "" : "s"}`;
+}
+
 const PAY_OPTIONS = [
   ["annual", "INR", "Per year (INR)"],
   ["monthly", "INR", "Per month (INR)"],
@@ -142,6 +157,21 @@ function renderPreferences(body, ctx) {
         <label class="check"><input type="checkbox" id="pref-remote" ${prefs.remoteFromIndia !== false ? "checked" : ""} /><span>Open to remote roles</span></label>
         <label class="check"><input type="checkbox" id="pref-relocation" ${prefs.relocation !== false ? "checked" : ""} /><span>Open to moving city or country</span></label>
       </div>
+      <div class="field">
+        <span>Employment type (pick one or more)</span>
+        <div class="check-grid">
+          ${EMPLOYMENT_TYPES.map(
+            ([value, label]) =>
+              `<label class="check"><input type="checkbox" data-pref-employment="${value}" ${(prefs.employmentTypes || []).includes(value) ? "checked" : ""} /><span>${label}</span></label>`,
+          ).join("")}
+        </div>
+        <small>Leave all empty to allow any type.</small>
+      </div>
+      <label class="field" style="max-width: 360px">
+        <span>Experience a job can ask for: <strong id="pref-years-label">${escapeHtml(yearsLabelText(prefs.maxYearsExperience ?? 0))}</strong></span>
+        <input type="range" id="pref-years" min="0" max="10" step="1" value="${Math.min(10, Math.max(0, Number(prefs.maxYearsExperience) || 0))}" />
+        <small>Pick 0 if you are a fresher. Jobs that ask for more years get a lower score.</small>
+      </label>
       <label class="field" style="max-width: 220px"><span>Graduation year</span><input type="text" id="pref-batch" maxlength="4" value="${escapeHtml(prefs.batchYear || "")}" placeholder="2027" /></label>
 
       <details class="collapsible">
@@ -159,6 +189,12 @@ function renderPreferences(body, ctx) {
       </div>
     </form>
   `;
+  const prefYears = body.querySelector("#pref-years");
+  prefYears.addEventListener("input", () => {
+    body.querySelector("#pref-years-label").textContent = yearsLabelText(
+      prefYears.value,
+    );
+  });
   body
     .querySelector("#settings-preferences-form")
     .addEventListener("submit", async (event) => {
@@ -191,6 +227,13 @@ function renderPreferences(body, ctx) {
       next.preferences.noticePeriod = body
         .querySelector("#pref-notice")
         .value.trim();
+      next.preferences.employmentTypes = [
+        ...body.querySelectorAll("[data-pref-employment]:checked"),
+      ].map((box) => box.dataset.prefEmployment);
+      next.preferences.maxYearsExperience = Math.min(
+        10,
+        Math.max(0, Number(body.querySelector("#pref-years").value) || 0),
+      );
       const amount = Number(body.querySelector("#pref-pay-amount").value);
       const [currency, basis] = body
         .querySelector("#pref-pay-unit")

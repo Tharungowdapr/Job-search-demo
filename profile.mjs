@@ -31,6 +31,8 @@ export function emptyStructuredProfile() {
       minimumCompensation: null,
       remoteFromIndia: true,
       relocation: true,
+      employmentTypes: [],
+      maxYearsExperience: null,
       batchYear: "",
       blacklistCompanies: [],
       mustHaveKeywords: [],
@@ -115,6 +117,37 @@ export function validateStructuredProfile(profile) {
     throw new TypeError(
       "Preference remoteFromIndia and relocation must be boolean.",
     );
+  if (profile.preferences.employmentTypes !== undefined) {
+    if (
+      !Array.isArray(profile.preferences.employmentTypes) ||
+      profile.preferences.employmentTypes.some(
+        (item) =>
+          typeof item !== "string" ||
+          ![
+            "full-time",
+            "internship",
+            "part-time",
+            "contract",
+            "freelance",
+          ].includes(item),
+      )
+    )
+      throw new TypeError(
+        "preferences.employmentTypes must list full-time, internship, part-time, contract, or freelance.",
+      );
+  }
+  const maxYearsExperience = profile.preferences.maxYearsExperience;
+  if (maxYearsExperience !== undefined && maxYearsExperience !== null) {
+    if (
+      typeof maxYearsExperience !== "number" ||
+      !Number.isFinite(maxYearsExperience) ||
+      maxYearsExperience < 0 ||
+      maxYearsExperience > 50
+    )
+      throw new TypeError(
+        "preferences.maxYearsExperience must be a number from 0 to 50 or null.",
+      );
+  }
   const compensation = profile.preferences.minimumCompensation;
   if (compensation !== null) {
     if (!compensation || typeof compensation !== "object")

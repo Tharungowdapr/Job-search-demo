@@ -28,7 +28,7 @@ export function extractYears(text = "") {
   return { min: null, max: null, raw: "" };
 }
 
-const ROLE_FAMILY_TERMS = {
+export const ROLE_FAMILY_TERMS = {
   "sde-backend": [
     "backend",
     "back-end",
@@ -97,6 +97,23 @@ export function profileYears(profile = {}) {
   return Number.isFinite(value) ? value : 0;
 }
 
+const EMPLOYMENT_PATTERNS = [
+  ["internship", /\b(intern|internship|trainee)\b/i],
+  ["part-time", /\bpart[- ]?time\b/i],
+  ["contract", /\b(contract|contractor|fixed[- ]term)\b/i],
+  ["freelance", /\bfreelanc(?:e|er)\b/i],
+  ["full-time", /\b(full[- ]?time|permanent)\b/i],
+];
+
+/** Work out the employment type words from the job fields and its text. */
+export function detectEmploymentTypes(job = {}) {
+  const text = `${job.employmentType || ""}\n${job.title || ""}`;
+  const found = new Set();
+  for (const [type, pattern] of EMPLOYMENT_PATTERNS)
+    if (pattern.test(text)) found.add(type);
+  return [...found];
+}
+
 /**
  * Zero-token triage: rule-based 0-100 score from title, skills, location,
  * seniority/years, pay floor and batch year. No LLM call.
@@ -143,8 +160,19 @@ export function triageJob(job = {}, profile = {}, settings = {}) {
     reasons.push(`skills overlap: ${matchedSkills.slice(0, 4).join(", ")}`);
   const years = extractYears(`${title}\n${job.description || ""}`);
   const mine = profileYears(profile);
+  const rawMaxYears = profile.preferences?.maxYearsExperience;
+  const maxYears =
+    rawMaxYears === null || rawMaxYears === undefined || rawMaxYears === ""
+      ? null
+      : Number(rawMaxYears);
   if (years.min != null) {
-    if (mine + 1 >= years.min && (years.max == null || mine <= years.max + 2)) {
+    if (maxYears != null && Number.isFinite(maxYears) && years.min > maxYears) {
+      score -= 25;
+      reasons.push(`asks ${years.min}+ years; your limit is ${maxYears}`);
+    } else if (
+      mine + 1 >= years.min &&
+      (years.max == null || mine <= years.max + 2)
+    ) {
       score += 15;
       reasons.push(`experience fits (${years.raw}; profile ${mine} years)`);
     } else if (mine < years.min) {
@@ -153,6 +181,21 @@ export function triageJob(job = {}, profile = {}, settings = {}) {
     }
   } else {
     score += 8;
+  }
+  const wantedTypes = Array.isArray(profile.preferences?.employmentTypes)
+    ? profile.preferences.employmentTypes.filter(Boolean)
+    : [];
+  if (wantedTypes.length) {
+    const jobTypes = detectEmploymentTypes(job);
+    if (
+      jobTypes.length &&
+      !jobTypes.some((type) => wantedTypes.includes(type))
+    ) {
+      score -= 20;
+      reasons.push(
+        `employment type ${jobTypes.join("/")} is not in your choices`,
+      );
+    }
   }
   const loc =
     `${job.location || ""} ${job.remote ? "remote" : ""}`.toLowerCase();
