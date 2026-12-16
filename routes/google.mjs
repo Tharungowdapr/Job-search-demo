@@ -22,10 +22,22 @@ const REQUESTED_SCOPES = [
   GOOGLE_SCOPES.calendar,
 ];
 
-function clientSecret() {
+function envClientId() {
+  return String(process.env.GMAIL_CLIENT_ID || "").trim();
+}
+function envClientSecret() {
   return String(
     process.env.GMAIL_CLIENT_SECRET || process.env.GOOGLE_CLIENT_SECRET || "",
   ).trim();
+}
+function googleConfig(data) {
+  const settings = data?.settings || {};
+  return {
+    clientId: String(settings.googleClientId || envClientId() || "").trim(),
+    clientSecret: String(
+      settings.googleClientSecret || envClientSecret() || "",
+    ).trim(),
+  };
 }
 
 function redirectPort(hostValue) {
@@ -36,7 +48,7 @@ function redirectPort(hostValue) {
 }
 
 export async function handleGoogleCallback(ctx, req, res, url) {
-  const { GMAIL_CLIENT_ID, secretVault, readState, writeState } = ctx;
+  const { secretVault, readState, writeState } = ctx;
   const redirect = (query) => {
     res.writeHead(302, {
       Location: `/?${query}#settings`,
@@ -51,11 +63,13 @@ export async function handleGoogleCallback(ctx, req, res, url) {
     const code = url.searchParams.get("code");
     const consumed = stateStore.consume({ state, code });
     if (!consumed.ok) return redirect("google=error");
-    if (!GMAIL_CLIENT_ID) return redirect("google=error");
+    const dataForConfig = await readState();
+    const cfg = googleConfig(dataForConfig);
+    if (!cfg.clientId) return redirect("google=error");
     const entry = consumed.entry;
     const tokens = await exchangeGoogleCode({
-      clientId: GMAIL_CLIENT_ID,
-      clientSecret: clientSecret() || undefined,
+      clientId: cfg.clientId,
+      clientSecret: cfg.clientSecret || undefined,
       code,
       codeVerifier: entry.verifier,
       redirectUri: entry.redirectUri,
@@ -96,21 +110,15 @@ export async function handleGoogleCallback(ctx, req, res, url) {
 }
 
 export async function handleGoogle(ctx, req, res, url) {
-  const {
-    send,
-    readState,
-    writeState,
-    DATA_DIR,
-    GMAIL_CLIENT_ID,
-    secretVault,
-    modelRouter,
-  } = ctx;
+  const { send, readState, writeState, DATA_DIR, secretVault, modelRouter } =
+    ctx;
   const p = url.pathname;
   if (p === "/api/google/status" && req.method === "GET") {
     const { payload } = await readStoredGoogle(secretVault);
     const data = await readState();
+    const cfg = googleConfig(data);
     return send(res, 200, {
-      configured: Boolean(GMAIL_CLIENT_ID),
+      configured: Boolean(cfg.clientId),
       connected: Boolean(
         payload && (payload.refreshToken || payload.accessToken),
       ),
@@ -126,17 +134,19 @@ export async function handleGoogle(ctx, req, res, url) {
     });
   }
   if (p === "/api/google/connect" && req.method === "POST") {
-    if (!GMAIL_CLIENT_ID)
+    const data = await readState();
+    const cfg = googleConfig(data);
+    if (!cfg.clientId)
       return send(res, 400, {
         error:
-          "Google sign-in is not set up yet. Add GMAIL_CLIENT_ID to the .env file in the app folder, then restart Northstar.",
+          "Google sign-in is not set up yet. Save a Google client ID in Settings, Connections, or add GMAIL_CLIENT_ID to .env.",
       });
     const redirectUri = loopbackRedirectUri(
       redirectPort(req.headers.host || ctx.HOST),
     );
     const created = stateStore.create({ redirectUri });
     const authUrl = buildGoogleAuthUrl({
-      clientId: GMAIL_CLIENT_ID,
+      clientId: cfg.clientId,
       redirectUri,
       scopes: REQUESTED_SCOPES,
       state: created.state,
@@ -155,9 +165,10 @@ export async function handleGoogle(ctx, req, res, url) {
     return send(res, 200, { ok: true });
   }
   if (p === "/api/google/sync" && req.method === "POST") {
-    if (!GMAIL_CLIENT_ID)
-      return send(res, 400, { error: "Google sign-in is not set up yet." });
     const data = await readState();
+    const cfg = googleConfig(data);
+    if (!cfg.clientId)
+      return send(res, 400, { error: "Google sign-in is not set up yet." });
     if (!data)
       return send(res, 404, {
         error: "Save your workspace before syncing email.",
@@ -165,7 +176,8 @@ export async function handleGoogle(ctx, req, res, url) {
     try {
       const result = await syncGmail({
         data,
-        clientId: GMAIL_CLIENT_ID,
+        clientId: cfg.clientId,
+        clientSecret: cfg.clientSecret,
         vault: secretVault,
         dataDir: DATA_DIR,
         modelRouter,

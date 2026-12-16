@@ -13,7 +13,7 @@ export function googleClientId() {
   return String(process.env.GMAIL_CLIENT_ID || "").trim();
 }
 
-function clientSecret() {
+function envClientSecret() {
   return String(
     process.env.GMAIL_CLIENT_SECRET || process.env.GOOGLE_CLIENT_SECRET || "",
   ).trim();
@@ -54,7 +54,11 @@ export async function storeGoogleToken(vault, payload) {
   return created.id;
 }
 
-export async function accessTokenFor({ vault, clientId }) {
+export async function accessTokenFor({
+  vault,
+  clientId,
+  clientSecret = envClientSecret(),
+}) {
   const { payload } = await readStoredGoogle(vault);
   if (!payload || (!payload.accessToken && !payload.refreshToken))
     throw new Error("Google is not connected yet. Press Connect Google first.");
@@ -69,7 +73,7 @@ export async function accessTokenFor({ vault, clientId }) {
     );
   const refreshed = await refreshGoogleToken({
     clientId,
-    clientSecret: clientSecret() || undefined,
+    clientSecret: clientSecret || undefined,
     refreshToken: payload.refreshToken,
   });
   await storeGoogleToken(vault, {
@@ -255,6 +259,7 @@ export async function buildPrepPackForEvent({
 export async function syncGmail({
   data,
   clientId = googleClientId(),
+  clientSecret = envClientSecret(),
   vault,
   dataDir = null,
   modelRouter = null,
@@ -266,7 +271,7 @@ export async function syncGmail({
       "Google sign-in is not set up yet. Add GMAIL_CLIENT_ID first.",
     );
   if (!data) throw new Error("Save your workspace before syncing email.");
-  const accessToken = await accessTokenFor({ vault, clientId });
+  const accessToken = await accessTokenFor({ vault, clientId, clientSecret });
   const settings = data.settings || {};
   const query =
     settings.gmailSyncQuery ||

@@ -333,10 +333,16 @@ export async function handleSystem(ctx, req, res, url) {
       error: errors.join("; ").slice(0, 1000),
     });
   }
-  if (url.pathname === "/api/config" && req.method === "GET")
+  if (url.pathname === "/api/config" && req.method === "GET") {
+    const data = await readState().catch(() => null);
+    const settings = data?.settings || {};
+    const clientId = String(
+      settings.googleClientId || process.env.GMAIL_CLIENT_ID || "",
+    ).trim();
     return send(res, 200, {
-      gmailConfigured: Boolean(GMAIL_CLIENT_ID),
-      gmailClientId: GMAIL_CLIENT_ID,
+      gmailConfigured: Boolean(clientId),
+      gmailClientId: clientId,
     });
+  }
   return false;
 }

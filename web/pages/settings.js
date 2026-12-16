@@ -481,14 +481,21 @@ async function renderAi(body, ctx) {
               .join("")}</div>`
           : `<p class="muted small">No model added yet. Add one below.</p>`
       }
-      <details class="collapsible">
-        <summary>Add a model<span class="meta">pick a saved key, type a model name</span></summary>
+      <details class="collapsible" open>
+        <summary>Add a model<span class="meta">pick a saved key, load or type a model name</span></summary>
         <div class="collapsible-body">
           <div class="form-grid">
             <label class="field"><span>Key</span><select id="ai-route-key">${keyOptions || `<option value="">Save a key first</option>`}</select></label>
-            <label class="field"><span>Model name</span><input type="text" id="ai-route-model" placeholder="llama-3.1-8b-instant" /></label>
+            <label class="field"><span>Model</span>
+              <select id="ai-route-model-select"><option value="">Load models or type below</option></select>
+            </label>
+            <label class="field"><span>Or type a model name</span><input type="text" id="ai-route-model" placeholder="llama-3.1-8b-instant" /></label>
           </div>
-          <div><button type="button" class="btn btn-secondary btn-sm" id="ai-route-add">Add model</button></div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-secondary btn-sm" id="ai-route-load-models">Load models from provider</button>
+            <button type="button" class="btn btn-primary btn-sm" id="ai-route-add">Add model</button>
+          </div>
+          <div class="small muted" id="ai-route-model-status" role="status"></div>
         </div>
       </details>
       <div class="small muted" id="ai-route-status" role="status"></div>
@@ -588,6 +595,51 @@ async function renderAi(body, ctx) {
       );
     }),
   );
+  detail
+    .querySelector("#ai-route-load-models")
+    .addEventListener("click", async () => {
+      const keyId = detail.querySelector("#ai-route-key").value;
+      const key = keys.find((item) => item.id === keyId);
+      const statusBox = detail.querySelector("#ai-route-model-status");
+      const select = detail.querySelector("#ai-route-model-select");
+      if (!key) {
+        toast("Save a key first.", { error: true });
+        return;
+      }
+      const button = detail.querySelector("#ai-route-load-models");
+      button.disabled = true;
+      statusBox.textContent = "Loading models...";
+      try {
+        const result = await apiJson(
+          `/api/llm/models?provider=${encodeURIComponent(key.provider)}&keyId=${encodeURIComponent(key.id)}`,
+        );
+        const models = result.models || [];
+        select.innerHTML = models.length
+          ? models
+              .map(
+                (model) =>
+                  `<option value="${escapeHtml(model)}">${escapeHtml(model)}</option>`,
+              )
+              .join("")
+          : `<option value="">No models returned</option>`;
+        statusBox.textContent = models.length
+          ? `${models.length} model${models.length === 1 ? "" : "s"} loaded. Pick one or type your own.`
+          : "No models returned. Type a model name manually.";
+        if (models.length)
+          detail.querySelector("#ai-route-model").value = models[0];
+      } catch (error) {
+        statusBox.textContent = `Could not load models: ${error.message}`;
+        toast(error.message, { error: true });
+      } finally {
+        button.disabled = false;
+      }
+    });
+  detail
+    .querySelector("#ai-route-model-select")
+    ?.addEventListener("change", (event) => {
+      const value = event.target.value;
+      if (value) detail.querySelector("#ai-route-model").value = value;
+    });
   detail.querySelector("#ai-route-add").addEventListener("click", async () => {
     const keyId = detail.querySelector("#ai-route-key").value;
     const model = detail.querySelector("#ai-route-model").value.trim();
@@ -597,7 +649,7 @@ async function renderAi(body, ctx) {
       return;
     }
     if (!model) {
-      toast("Type the model name from your provider.", { error: true });
+      toast("Choose or type a model name first.", { error: true });
       return;
     }
     await saveRoutes(
@@ -788,10 +840,25 @@ async function renderConnections(body, ctx) {
                </div>
                <div class="small muted" role="status" id="google-status">${google.lastSyncAt ? `Last mail sync: ${escapeHtml(new Date(google.lastSyncAt).toLocaleString())}` : ""}</div>
                <details class="collapsible">
+                 <summary>Change Google credentials<span class="meta">client ID and secret</span></summary>
+                 <div class="collapsible-body">
+                   <form class="stack-sm" id="google-creds-form">
+                     <label class="field"><span>Google client ID</span><input type="text" id="google-client-id" value="${escapeHtml(config.gmailClientId || "")}" placeholder="123456-abc.apps.googleusercontent.com" /></label>
+                     <label class="field"><span>Google client secret (optional)</span><input type="password" id="google-client-secret" placeholder="Leave blank to keep the saved one" autocomplete="new-password" /></label>
+                     <div class="btn-row"><button type="submit" class="btn btn-secondary btn-sm">Save</button></div>
+                   </form>
+                 </div>
+               </details>
+               <details class="collapsible">
                  <summary>What Google asks for<span class="meta">permissions</span></summary>
                  <div class="collapsible-body"><ul class="checklist-bullets"><li>Read job-related email</li><li>Create drafts and send email only if you turn it on</li><li>Add interview and deadline events to your calendar</li><li>Save your tracker to a Google Sheet if you use it</li></ul></div>
                </details>`
-            : `<div class="notice notice-amber">Google sign-in needs a free Google Cloud client ID once. Add <strong>GMAIL_CLIENT_ID</strong> to the <code>.env</code> file in the app folder, then restart Northstar.</div>
+            : `<div class="notice notice-amber">Google sign-in needs a free Google Cloud client ID once. You can paste it here (saved on this computer) or set GMAIL_CLIENT_ID in the <code>.env</code> file.</div>
+               <form class="stack-sm" id="google-creds-form" style="margin-top: 8px">
+                 <label class="field"><span>Google client ID</span><input type="text" id="google-client-id" value="${escapeHtml(config.gmailClientId || "")}" placeholder="123456-abc.apps.googleusercontent.com" /></label>
+                 <label class="field"><span>Google client secret (optional for web clients)</span><input type="password" id="google-client-secret" placeholder="Paste the secret if Google gave you one" autocomplete="new-password" /></label>
+                 <div class="btn-row"><button type="submit" class="btn btn-primary btn-sm">Save Google credentials</button></div>
+               </form>
                <details class="collapsible">
                  <summary>Exact setup steps<span class="meta">about 5 minutes, free</span></summary>
                  <div class="collapsible-body">
@@ -843,6 +910,28 @@ async function renderConnections(body, ctx) {
       } catch (error) {
         toast(error.message, { error: true });
         button.disabled = false;
+      }
+    });
+  body
+    .querySelector("#google-creds-form")
+    ?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const clientId = body.querySelector("#google-client-id").value.trim();
+      const secret = body.querySelector("#google-client-secret").value.trim();
+      if (!clientId) {
+        toast("Paste your Google client ID first.", { error: true });
+        return;
+      }
+      try {
+        await saveData((current) => {
+          current.settings = current.settings || {};
+          current.settings.googleClientId = clientId;
+          if (secret) current.settings.googleClientSecret = secret;
+        });
+        toast("Google credentials saved");
+        await renderConnections(body, ctx);
+      } catch (error) {
+        toast(error.message, { error: true });
       }
     });
   body
