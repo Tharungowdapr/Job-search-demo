@@ -98,3 +98,8 @@ Phase 16 (task Phase 5) — Auto-apply guardrails, Answer Bank reuse and assist 
 - Added `apply/policy.mjs` (digest approval required, autoSubmitApproved OFF default, 15/day cap, 30-day company+role duplicate block, max 2 attempts, quiet hours, CAPTCHA/MFA and unknown-field needs_help routing), `apply/adapters.mjs` (Greenhouse/Lever/Ashby auto; Workable + generic heuristic fill-only behind flags; SmartRecruiters/LinkedIn unsupported), and `apply/runner.mjs` dry-run prepare/apply with preview artifacts and audit logs.
 - Wired prepare/apply handlers into local daemon and cloud worker; added extension/ MV3 assist extension (loopback token endpoint `/api/assist/plan`, owner clicks Submit) and assist planner for Naukri/LinkedIn/Indeed/Glassdoor/Instahyre only.
 - Tests cover guardrails/caps/duplicates/needs_help, adapter flags, dry-run/live submission and duplicate blocking.
+
+Phase 17 (task Phase 6) — Resume library and tailoring (complete)
+
+- Added `core/resume-library.mjs`: role-family classification (sde-backend, sde-fullstack, ml-engineer, data-analytics, ai-research, intern, custom), keyword/skill scoring with optional LLM blend, threshold-based selection (default 70), and fact-only tailored variant generation with post-validation against profile claims.
+- Added resume library UI cards (family, last used, win rate, variant count) and tests for classification/scoring/selection/LLM tie-break and unsupported-claim rejection.
