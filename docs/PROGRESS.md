@@ -103,3 +103,8 @@ Phase 17 (task Phase 6) — Resume library and tailoring (complete)
 
 - Added `core/resume-library.mjs`: role-family classification (sde-backend, sde-fullstack, ml-engineer, data-analytics, ai-research, intern, custom), keyword/skill scoring with optional LLM blend, threshold-based selection (default 70), and fact-only tailored variant generation with post-validation against profile claims.
 - Added resume library UI cards (family, last used, win rate, variant count) and tests for classification/scoring/selection/LLM tie-break and unsupported-claim rejection.
+
+Phase 18 (task Phase 7) — Resume text extraction, OCR and LLM structured profile (complete)
+
+- Added `resume-extract.mjs`: PDF/DOCX/text extraction, OCR fallback (`tesseract.js` + `@napi-rs/canvas` rasterization for scanned PDFs, injectable OCR hook), strict-JSON LLM extraction with one repair retry, per-field source quote/confidence validation, conflict-safe merge with provenance and history, and missing-fact questions (work authorization, notice period, expected CTC, relocation).
+- Tests cover quote validation/unsupported-quote rejection, JSON repair retry, conflict preservation, DOCX + OCR fallback paths, and missing-fact detection.
