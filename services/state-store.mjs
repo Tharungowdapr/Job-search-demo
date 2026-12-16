@@ -25,6 +25,18 @@ export async function openWorkspace({
     async write(state) {
       await store.save(state);
     },
+    async acquireLease(options) {
+      return store.acquireLease ? store.acquireLease(options) : true;
+    },
+    async releaseLease(options) {
+      return store.releaseLease ? store.releaseLease(options) : undefined;
+    },
+    async putBlob(blob) {
+      return store.putBlob ? store.putBlob(blob) : null;
+    },
+    async getBlob(id) {
+      return store.getBlob ? store.getBlob(id) : null;
+    },
     async close() {
       await store.close();
     },

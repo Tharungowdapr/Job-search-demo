@@ -7,6 +7,8 @@ function stamp(date = new Date()) {
   return date.toISOString().replace(/[:.]/g, "-");
 }
 
+const memoryLeases = new Map();
+
 /**
  * Pick the workspace store. SQLite is the default local store; Neon (Postgres)
  * is used when DATABASE_URL is set. Set NORTHSTAR_STORAGE=json to keep the
@@ -19,12 +21,38 @@ export function createWorkspaceStore({
 } = {}) {
   const dir = path.resolve(dataDir || "data");
   const jsonPath = path.join(dir, "workspace.json");
+  let store;
   if (String(storageMode || "").toLowerCase() === "json")
-    return createJsonStore({ statePath: jsonPath });
-  return createSqlStore({
-    databaseUrl: String(databaseUrl || "").trim() || undefined,
-    sqlitePath: path.join(dir, "northstar.db"),
-  });
+    store = createJsonStore({ statePath: jsonPath });
+  else
+    store = createSqlStore({
+      databaseUrl: String(databaseUrl || "").trim() || undefined,
+      sqlitePath: path.join(dir, "northstar.db"),
+    });
+  // Shared resource leases decide which process/run owns a task. SQL stores use
+  // resource_leases; JSON fallback keeps an in-process map.
+  if (!store.acquireLease) {
+    store.acquireLease = async ({
+      name,
+      owner,
+      ttlMs = 600_000,
+      now = new Date(),
+    }) => {
+      const stampIso = now.toISOString();
+      const existing = memoryLeases.get(name);
+      if (existing && existing.owner !== owner && existing.expires > stampIso)
+        return false;
+      memoryLeases.set(name, {
+        owner,
+        expires: new Date(now.getTime() + ttlMs).toISOString(),
+      });
+      return true;
+    };
+    store.releaseLease = async ({ name, owner }) => {
+      if (memoryLeases.get(name)?.owner === owner) memoryLeases.delete(name);
+    };
+  }
+  return store;
 }
 
 /**

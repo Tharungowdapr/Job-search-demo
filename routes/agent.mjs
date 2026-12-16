@@ -49,7 +49,7 @@ export async function handleAgent(ctx, req, res, url) {
       queue.close();
     }
     return send(res, 200, {
-      mode: process.env.NORTHSTAR_MODE || "local",
+      mode: settings.mode || process.env.NORTHSTAR_MODE || "local",
       paused: Boolean(settings.paused),
       schedule: {
         enabled: Boolean(settings.scheduleEnabled),
@@ -70,6 +70,22 @@ export async function handleAgent(ctx, req, res, url) {
         paused: Boolean(settings.paused),
       },
     });
+  }
+  if (url.pathname === "/api/settings/mode" && req.method === "POST") {
+    const input = await readJson(req, 5_000);
+    if (!["local", "cloud", "both"].includes(input.mode))
+      return send(res, 400, { error: "Mode must be local, cloud, or both." });
+    const data = await readState();
+    if (!data) return send(res, 404, { error: "Workspace not found." });
+    data.settings ||= {};
+    data.settings.mode = input.mode;
+    appendAudit(data, {
+      actor: "owner",
+      action: "mode_switch",
+      details: { mode: input.mode },
+    });
+    await writeState(data);
+    return send(res, 200, { ok: true, mode: input.mode });
   }
   if (url.pathname === "/api/agent/run" && req.method === "POST") {
     const input = await readJson(req, 5_000).catch(() => ({}));
@@ -165,9 +181,34 @@ export async function handleAgent(ctx, req, res, url) {
     const input = await readJson(req, 20_000).catch(() => ({}));
     const queue = createTaskQueue({ databasePath: queuePath(DATA_DIR) });
     try {
+      const status = queue.getStatus();
+      const task = status.upcoming.find((item) => item.id === resumeRoute[1]);
+      const answer =
+        typeof input.answer === "string" ? input.answer.trim() : "";
+      if (answer && task) {
+        const data = await readState();
+        if (data) {
+          await import("../core/answer-bank.mjs").then(({ addAnswer }) => {
+            addAnswer(data, {
+              question: input.question || task.last_error || "Needs help",
+              answer,
+              scope: input.scope || "global",
+              source: "owner-help-reply",
+            });
+          });
+          appendAudit(data, {
+            actor: "owner",
+            action: "help_answer_saved",
+            entityType: "task",
+            entityId: task.id,
+            details: { answerLength: answer.length },
+          });
+          await writeState(data);
+        }
+      }
       const ok = queue.resumeTask({
         taskId: resumeRoute[1],
-        answer: input.answer ?? null,
+        answer: answer || null,
       });
       return ok
         ? send(res, 200, { ok: true })

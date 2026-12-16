@@ -1,4 +1,5 @@
 import "./agent-panel.js";
+import "./digest-panel.js";
 import {
   checkResumeCompleteness,
   emptyStructuredProfile,

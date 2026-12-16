@@ -86,3 +86,9 @@ Phase 14 (task Phase 2) — Always-on local background agent (complete)
 - Added multi-channel notifier (ntfy/Telegram/Slack/Windows toast with quiet hours and rate limits), Ollama detect/recommend/pull + task default routes, `/api/agent/*` status/run/pause/resume endpoints, UI agent panel, and autostart scripts for Windows Scheduled Task, systemd user unit, and launchd.
 - Tests cover queue leases/no double-run, catch-up + sleep gap, needs_help/resume, ntfy payloads/quiet hours/rate limits, and Ollama detection/consent/routes.
 - Validation: `npm test` pass; lint 0 errors.
+
+Phase 15 (task Phase 4) — Notifications, digest approval and help requests (complete)
+
+- Added signed single-use approval links (HMAC, 72h expiry) with approve/skip/delete decisions, ntfy action buttons, bulk UI digest panel, test-notification endpoint, and audit records for every decision.
+- Added Answer Bank storage/fuzzy matching with one-time confirm flag and profile-based suggested answers; needs_help tasks notify the owner with the question and suggested answer, and owner replies save to the Answer Bank and resume the task.
+- Added tests for token expiry/tamper/single-use decisions and Answer Bank exact/fuzzy/scope/profile suggestions.

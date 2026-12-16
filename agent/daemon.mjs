@@ -60,6 +60,11 @@ export function createDaemon({
       data.lastScheduledRunError = null;
     }
     await workspace.write(data);
+    if (typeof workspace.releaseLease === "function" && run.occurrence_key)
+      await workspace.releaseLease({
+        name: `task:daily:${run.occurrence_key}`,
+        owner,
+      });
   }
 
   async function runDueTasks(now) {
@@ -92,12 +97,28 @@ export function createDaemon({
               ? result.needsHelp
               : result.needsHelp.question || "Owner input needed";
           queue.needsHelp({ taskId: task.id, question, now });
+          let suggested = null;
+          try {
+            const data = await workspace.read();
+            const { suggestAnswer } = await import("../core/answer-bank.mjs");
+            suggested = suggestAnswer(question, data || {});
+          } catch {
+            suggested = null;
+          }
           if (notifier)
             await notifier.send({
               title: "Northstar needs help",
-              message: question,
+              message: suggested?.answer
+                ? `${question}\nSuggested: ${suggested.answer}`
+                : question,
               priority: 4,
               force: true,
+              actions: [
+                {
+                  label: "Answer",
+                  url: `${process.env.PUBLIC_URL || `http://127.0.0.1:${process.env.PORT || 8765}`}/#needs-help`,
+                },
+              ],
             });
           await recordAudit({
             actor: "agent",
@@ -171,7 +192,22 @@ export function createDaemon({
         lastRunAt: data.lastScheduledRunAt || null,
         lastSeenAt: lastSeenRaw ? new Date(lastSeenRaw) : null,
       });
-      if (due.due && !queue.hasRunOccurrence("daily", due.occurrenceKey)) {
+      const sharedOk =
+        due.due && !queue.hasRunOccurrence("daily", due.occurrenceKey)
+          ? typeof workspace.acquireLease === "function"
+            ? await workspace.acquireLease({
+                name: `task:daily:${due.occurrenceKey}`,
+                owner,
+                ttlMs: Math.max(leaseMs * 10, 900_000),
+                now,
+              })
+            : true
+          : false;
+      if (
+        due.due &&
+        !queue.hasRunOccurrence("daily", due.occurrenceKey) &&
+        sharedOk
+      ) {
         const runId = queue.createRun({
           kind: "daily",
           occurrenceKey: due.occurrenceKey,

@@ -21,7 +21,7 @@ export function parseCookies(header = "") {
   return cookies;
 }
 
-export function isAllowedHost(hostHeader, port) {
+export function isAllowedHost(hostHeader, port, allowedHosts = null) {
   const host = String(hostHeader || "")
     .trim()
     .toLowerCase();
@@ -30,6 +30,11 @@ export function isAllowedHost(hostHeader, port) {
   const match = host.match(/^([^:]+)(?::(\d+))?$/);
   if (!match) return false;
   const [, hostname, hostPort] = match;
+  if (Array.isArray(allowedHosts) && allowedHosts.length) {
+    if (!allowedHosts.map((h) => String(h).toLowerCase()).includes(hostname))
+      return false;
+    return hostPort === undefined || Number.isInteger(Number(hostPort));
+  }
   if (!LOCAL_HOSTS.has(hostname)) return false;
   const expected = Number(port);
   if (hostPort === undefined) return expected === 80;
@@ -59,15 +64,15 @@ export function csrfTokenEquals(a, b) {
  * Validate a local API request. Host must be loopback on our port, Origin (when
  * present) must match, and mutating calls need the double-submit CSRF token.
  */
-export function validateRequest(req, { port } = {}) {
-  if (!isAllowedHost(req.headers?.host, port))
+export function validateRequest(req, { port, allowedHosts = null } = {}) {
+  if (!isAllowedHost(req.headers?.host, port, allowedHosts))
     return {
       ok: false,
       status: 400,
       error: "Unknown Host header is not allowed.",
     };
   const origin = req.headers?.origin;
-  if (origin && !isAllowedOrigin(origin, port))
+  if (origin && !allowedHosts?.length && !isAllowedOrigin(origin, port))
     return {
       ok: false,
       status: 403,

@@ -25,12 +25,20 @@ import { handleApplications } from "./routes/applications.mjs";
 import { handleResumes } from "./routes/resumes.mjs";
 import { handleDiscovery } from "./routes/discovery.mjs";
 import { handleAgent } from "./routes/agent.mjs";
+import { handleAuth } from "./routes/auth.mjs";
+import { handleApprovals } from "./routes/approvals.mjs";
+import { createAuth } from "./services/auth.mjs";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(ROOT, "data");
 const PORT = Number(process.env.PORT || 8765);
 // Bind IPv4 explicitly; Windows environments may reserve or strand ::1:8765.
-const HOST = "127.0.0.1";
+const HOST = process.env.NORTHSTAR_HOST || "127.0.0.1";
+const PUBLIC_HOSTS = String(process.env.NORTHSTAR_PUBLIC_HOST || "")
+  .split(",")
+  .map((item) => item.trim().toLowerCase())
+  .filter(Boolean);
+const auth = createAuth({ env: process.env });
 const GMAIL_CLIENT_ID = String(process.env.GMAIL_CLIENT_ID || "").trim();
 if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535)
   throw new Error("PORT must be an integer from 1 to 65535.");
@@ -131,7 +139,7 @@ function send(res, status, body, headers = {}) {
   return true;
 }
 function validLocalRequest(req) {
-  return validateRequest(req, { port: PORT }).ok;
+  return validateRequest(req, { port: PORT, allowedHosts: PUBLIC_HOSTS }).ok;
 }
 async function readJson(req, maxBytes = 2_000_000) {
   let size = 0;
@@ -147,6 +155,8 @@ async function readJson(req, maxBytes = 2_000_000) {
 export { reviewJob };
 
 const ROUTES = [
+  handleAuth,
+  handleApprovals,
   handleSystem,
   handleProfile,
   handleWorkspace,
@@ -173,13 +183,25 @@ const context = {
   validateStructuredProfile,
   applicationBusy,
   storageDialect: store.dialect || store.kind,
+  auth,
 };
 
 async function handleApi(req, res, url) {
-  const check = validateRequest(req, { port: PORT });
+  const check = validateRequest(req, {
+    port: PORT,
+    allowedHosts: PUBLIC_HOSTS,
+  });
   if (!check.ok) return respond(res, check.status, { error: check.error });
   const cookie = issueCsrfCookie(req);
   if (cookie) res.setHeader("Set-Cookie", cookie);
+  const open = [
+    "/api/auth/login",
+    "/api/auth/status",
+    "/api/auth/logout",
+    "/api/health",
+  ].includes(url.pathname);
+  if (!open && auth.enabled && !auth.verifySession(req.headers.cookie))
+    return respond(res, 401, { error: "Sign in is required." });
   for (const handler of ROUTES)
     if (await handler(context, req, res, url)) return;
   return respond(res, 404, { error: "API route not found." });
@@ -239,7 +261,7 @@ const server = http.createServer(async (req, res) => {
     const requestHost = String(req.headers.host || "")
       .split(":")[0]
       .toLowerCase();
-    if (!["127.0.0.1", "localhost"].includes(requestHost))
+    if (!["127.0.0.1", "localhost", ...PUBLIC_HOSTS].includes(requestHost))
       return respond(res, 400, {
         error: "Use the local address printed by Northstar.",
       });

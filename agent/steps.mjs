@@ -205,15 +205,33 @@ export function createSteps({
               `${index + 1}. ${item.title} · ${item.company} (${item.band}${item.fast ? ", FAST" : ""})`,
           )
           .join("\n");
+        const publicUrl =
+          process.env.PUBLIC_URL ||
+          `http://127.0.0.1:${process.env.PORT || 8765}`;
+        const topIds = data.digest.items.slice(0, 3).map((item) => item.jobId);
+        let actions = [];
+        const secret = process.env.APPROVAL_LINK_SECRET;
+        if (secret && topIds.length) {
+          const { approvalLinks } = await import("../core/approvals.mjs");
+          const links = approvalLinks({
+            secret,
+            jobIds: topIds,
+            digestId: data.digest.id,
+            publicUrl,
+            now: current.getTime(),
+          });
+          actions = [
+            { label: "Approve top 3", url: links.approveUrl },
+            { label: "Skip top 3", url: links.skipUrl },
+            { label: "Open digest", url: links.openUrl },
+          ];
+        } else {
+          actions = [{ label: "Open digest", url: `${publicUrl}/#digest` }];
+        }
         const results = await notifier.send({
           title: `Northstar daily digest: ${data.digest.items.length} jobs`,
           message: `Top matches:\n${top}`,
-          actions: [
-            {
-              label: "Open digest",
-              url: `http://127.0.0.1:${process.env.PORT || 8765}/#digest`,
-            },
-          ],
+          actions,
         });
         data.digest.delivery = [
           ...(data.digest.delivery || []),
