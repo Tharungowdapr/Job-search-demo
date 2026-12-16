@@ -1,11 +1,24 @@
 // Minimal offline shell service worker. API calls always go to the network.
-const CACHE = "northstar-shell-v1";
+const CACHE = "northstar-shell-v2";
 const SHELL = [
   "/",
-  "/index.html",
-  "/styles.css",
+  "/web/design.css",
   "/web/main.js",
   "/web/api.js",
+  "/web/store.js",
+  "/web/toast.js",
+  "/web/drawer.js",
+  "/web/wizard.js",
+  "/web/components/table.js",
+  "/web/components/format.js",
+  "/web/components/job-drawer.js",
+  "/web/components/resume-review.js",
+  "/web/pages/today.js",
+  "/web/pages/jobs.js",
+  "/web/pages/applications.js",
+  "/web/pages/profile.js",
+  "/web/pages/settings.js",
+  "/web/pages/settings-advanced.js",
 ];
 
 self.addEventListener("install", (event) => {
@@ -26,25 +39,20 @@ self.addEventListener("activate", (event) => {
         Promise.all(
           keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)),
         ),
-      ),
+      )
+      .then(() => self.clients.claim()),
   );
-  self.clients.claim();
 });
 
 self.addEventListener("fetch", (event) => {
-  const url = new URL(event.request.url);
-  if (event.request.method !== "GET" || url.pathname.startsWith("/api/"))
+  const request = event.request;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin || url.pathname.startsWith("/api/"))
     return;
   event.respondWith(
-    fetch(event.request)
-      .then((response) => {
-        const copy = response.clone();
-        caches
-          .open(CACHE)
-          .then((cache) => cache.put(event.request, copy))
-          .catch(() => {});
-        return response;
-      })
-      .catch(() => caches.match(event.request)),
+    fetch(request).catch(() =>
+      caches.match(request).then((cached) => cached || caches.match("/")),
+    ),
   );
 });

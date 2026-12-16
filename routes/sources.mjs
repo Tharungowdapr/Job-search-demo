@@ -3,6 +3,34 @@ import { appendAudit } from "../core/audit.mjs";
 import { createRegistry, providerPublicInfo } from "../sources/registry.mjs";
 import { PROBE_TARGETS } from "../sources/probe-targets.mjs";
 import { probeProvider } from "../scripts/probe.mjs";
+import { loadCatalogEntries } from "../scripts/scan.mjs";
+import { runScan } from "../sources/scanner.mjs";
+import { updateBoardHealth } from "../sources/upkeep.mjs";
+
+let scanInProgress = false;
+
+function sampleEntries(entriesByProvider, limit) {
+  const sampled = {};
+  const providerIds = Object.keys(entriesByProvider);
+  let taken = 0;
+  let index = 0;
+  while (taken < limit) {
+    let progressed = false;
+    for (const id of providerIds) {
+      const list = entriesByProvider[id] || [];
+      if (index < list.length && taken < limit) {
+        sampled[id] = sampled[id] || [];
+        sampled[id].push(list[index]);
+        taken += 1;
+        progressed = true;
+      }
+    }
+    if (!progressed) break;
+    index += 1;
+  }
+  for (const id of providerIds) entriesByProvider[id] = sampled[id] || [];
+  return entriesByProvider;
+}
 
 export async function handleSources(ctx, req, res, url) {
   const { send, readJson, readState, writeState, DATA_DIR } = ctx;
@@ -29,6 +57,77 @@ export async function handleSources(ctx, req, res, url) {
         errors: registry.errors,
         note: "Opt-in providers (Instahyre, Internshala, Wellfound) stay off until the owner enables each one and accepts the notice.",
       });
+    }
+    if (p === "/api/sources/scan" && req.method === "POST") {
+      if (scanInProgress)
+        return send(res, 409, {
+          error: "A search is already running. Wait for it to finish.",
+        });
+      const body = (await readJson(req, 10_000).catch(() => ({}))) || {};
+      scanInProgress = true;
+      try {
+        if (!Array.isArray(data.jobs)) data.jobs = [];
+        if (!data.settings) data.settings = {};
+        const limit = Math.min(200, Math.max(1, Number(body.limit) || 80));
+        const sinceDays = Math.min(60, Math.max(1, Number(body.since) || 7));
+        const entriesByProvider = await loadCatalogEntries();
+        for (const provider of registry.providers) {
+          if (!entriesByProvider[provider.id]?.length)
+            entriesByProvider[provider.id] = [{ provider: provider.id }];
+        }
+        sampleEntries(entriesByProvider, limit);
+        const now = new Date();
+        const result = await runScan({
+          registry,
+          data,
+          entriesByProvider,
+          now,
+          sinceDays,
+          company: null,
+          dryRun: false,
+          verify: false,
+          checkpoint: data.scanCheckpoint || null,
+          onCheckpoint: async (state) => {
+            data.scanCheckpoint = state;
+            await writeState(data);
+          },
+        });
+        data.scanCheckpoint = null;
+        updateBoardHealth({
+          data,
+          perProvider: result.summary.perProvider,
+          now,
+        });
+        appendAudit(data, {
+          actor: "owner",
+          action: "manual_scan",
+          details: {
+            limit,
+            sinceDays,
+            newJobs: result.summary.newJobs,
+            checkedBoards: result.summary.checkedBoards,
+          },
+        });
+        await writeState(data);
+        return send(res, 200, {
+          ok: true,
+          summary: {
+            checkedBoards: result.summary.checkedBoards,
+            newJobs: result.summary.newJobs,
+            failed: result.summary.failed,
+            blockedByGuard: result.summary.blockedByGuard,
+            interrupted: Boolean(result.summary.interrupted),
+          },
+          perProvider: result.summary.perProvider || [],
+          totalJobs: data.jobs.length,
+        });
+      } catch (error) {
+        return send(res, 500, {
+          error: `Search failed: ${String(error?.message || "unknown error").slice(0, 240)}`,
+        });
+      } finally {
+        scanInProgress = false;
+      }
     }
     if (p === "/api/sources/toggle" && req.method === "POST") {
       const body = (await readJson(req)) || {};

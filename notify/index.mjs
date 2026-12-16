@@ -22,16 +22,20 @@ export function withinQuietHours(
     : current >= start || current < end;
 }
 
-export function notificationConfig(env = process.env) {
+export function notificationConfig(env = process.env, settings = {}) {
+  const source = settings && typeof settings === "object" ? settings : {};
+  const pick = (envValue, settingValue, fallback = "") =>
+    String(envValue || settingValue || fallback).trim();
   return {
-    ntfyTopic: String(env.NTFY_TOPIC || "").trim(),
-    ntfyServer: String(env.NTFY_SERVER || "https://ntfy.sh").replace(
-      /\/+$/,
-      "",
-    ),
-    telegramBotToken: String(env.TELEGRAM_BOT_TOKEN || "").trim(),
-    telegramChatId: String(env.TELEGRAM_CHAT_ID || "").trim(),
-    slackWebhookUrl: String(env.SLACK_WEBHOOK_URL || "").trim(),
+    ntfyTopic: pick(env.NTFY_TOPIC, source.ntfyTopic),
+    ntfyServer: pick(
+      env.NTFY_SERVER,
+      source.ntfyServer,
+      "https://ntfy.sh",
+    ).replace(/\/+$/, ""),
+    telegramBotToken: pick(env.TELEGRAM_BOT_TOKEN, source.telegramBotToken),
+    telegramChatId: pick(env.TELEGRAM_CHAT_ID, source.telegramChatId),
+    slackWebhookUrl: pick(env.SLACK_WEBHOOK_URL, source.slackWebhookUrl),
   };
 }
 
@@ -47,7 +51,7 @@ export function createNotifier({
   sendGmail = null,
   now = () => new Date(),
 } = {}) {
-  const config = notificationConfig(env);
+  const config = notificationConfig(env, settings);
   const sentStamps = [];
   const options = {
     quietStart: settings.quietStart || "",

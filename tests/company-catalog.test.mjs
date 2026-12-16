@@ -29,22 +29,50 @@ test("starter catalog keeps 150 attributed candidates and extends to 300+ India-
   );
 });
 
-test("settings page exposes one catalog search and no duplicate feed controls", async () => {
+test("shell has five pages plus status and help chips, and no giant inline markup", async () => {
   const html = await fs.readFile(
     new URL("../index.html", import.meta.url),
     "utf8",
   );
-  for (const id of [
-    "company-seed-search",
-    "company-seed-results",
-    "company-seed-add",
-    "source-weworkremotely",
-    "source-hackernews",
+  // Each of the five pages appears in the desktop side nav and the mobile tab bar.
+  for (const route of [
+    "today",
+    "jobs",
+    "applications",
+    "profile",
+    "settings",
   ]) {
+    assert.equal(
+      html.split(`data-route="${route}"`).length - 1,
+      2,
+      `${route} should appear in the side nav and the mobile tab bar`,
+    );
+  }
+  for (const id of ["status-chip", "help-chip", "page-root", "page-title"]) {
     assert.equal(
       html.split(`id="${id}"`).length - 1,
       1,
       `${id} should appear once`,
     );
   }
+  assert.ok(
+    html.length < 20_000,
+    "Index shell stays small; pages live in web/pages modules.",
+  );
+});
+
+test("companies live under Settings > Advanced with an Add company shortcut on Jobs", async () => {
+  const [advanced, jobs, store] = await Promise.all([
+    fs.readFile(
+      new URL("../web/pages/settings-advanced.js", import.meta.url),
+      "utf8",
+    ),
+    fs.readFile(new URL("../web/pages/jobs.js", import.meta.url), "utf8"),
+    fs.readFile(new URL("../web/store.js", import.meta.url), "utf8"),
+  ]);
+  assert.match(advanced, /Company list/);
+  assert.match(advanced, /\/api\/companies/);
+  assert.match(jobs, /jobs-add-company/);
+  assert.match(jobs, /Add company/);
+  assert.match(store, /\/api\/sources\/scan/);
 });

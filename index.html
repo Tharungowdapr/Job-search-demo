@@ -6,1531 +6,209 @@
     <meta name="theme-color" content="#f5f7f4" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self' https://accounts.google.com/gsi/; connect-src 'self' https://accounts.google.com https://gmail.googleapis.com; frame-src https://accounts.google.com; form-action 'self'; base-uri 'self'; frame-ancestors 'none'"
+      content="default-src 'self'; img-src 'self' data: blob: https://lh3.googleusercontent.com; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'self'"
     />
-    <title>Northstar — Job search workspace</title>
-    <link rel="stylesheet" href="styles.css" />
-    <link rel="stylesheet" href="profile-evidence.css" />
+    <title>Northstar - Job search workspace</title>
+    <link rel="stylesheet" href="/web/design.css" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <meta name="theme-color" content="#2563eb" />
+    <link rel="icon" href="/web/icon.svg" type="image/svg+xml" />
   </head>
   <body>
+    <a class="skip-link" href="#main">Skip to content</a>
     <div class="app-shell">
       <aside class="sidebar">
         <div class="brand">
-          <div class="brand-mark">N</div>
-          <span>northstar</span><span class="brand-beta">BETA</span>
+          <div class="brand-mark" aria-hidden="true">N</div>
+          <span>northstar</span>
+          <span class="brand-beta">BETA</span>
         </div>
-        <div class="workspace-label">WORKSPACE</div>
-        <nav class="nav-list" aria-label="Main navigation">
-          <button class="nav-item active" data-view="overview">
-            <span class="nav-icon">▦</span>Overview
+        <nav class="nav-list" aria-label="Main navigation" id="side-nav">
+          <button class="nav-item" type="button" data-route="today">
+            <svg class="icon" aria-hidden="true">
+              <use href="#i-today"></use>
+            </svg>
+            <span>Today</span>
+            <span class="nav-count hidden" data-count="approvals">0</span>
           </button>
-          <button class="nav-item" data-view="jobs">
-            <span class="nav-icon">⌕</span>Job matches
-            <span class="nav-count" id="match-count">0</span>
+          <button class="nav-item" type="button" data-route="jobs">
+            <svg class="icon" aria-hidden="true">
+              <use href="#i-jobs"></use>
+            </svg>
+            <span>Jobs</span>
+            <span class="nav-count hidden" data-count="approvals">0</span>
           </button>
-          <button class="nav-item" data-view="applications">
-            <span class="nav-icon">▤</span>Applications
-            <span class="nav-count" id="app-count">0</span>
+          <button class="nav-item" type="button" data-route="applications">
+            <svg class="icon" aria-hidden="true">
+              <use href="#i-apps"></use>
+            </svg>
+            <span>Applications</span>
+            <span class="nav-count hidden" data-count="applications">0</span>
           </button>
-          <button class="nav-item" data-view="profile">
-            <span class="nav-icon">◉</span>My profile
+          <button class="nav-item" type="button" data-route="profile">
+            <svg class="icon" aria-hidden="true">
+              <use href="#i-profile"></use>
+            </svg>
+            <span>Profile</span>
           </button>
-          <button class="nav-item" data-view="settings">
-            <span class="nav-icon">⚙</span>Settings
+          <button class="nav-item" type="button" data-route="settings">
+            <svg class="icon" aria-hidden="true">
+              <use href="#i-settings"></use>
+            </svg>
+            <span>Settings</span>
           </button>
         </nav>
-        <div class="sidebar-bottom">
-          <div class="sync-card">
-            <div class="sync-top">
-              <span class="live-dot"></span><span>LOCAL WORKSPACE</span>
-            </div>
-            <strong>Your data stays here</strong>
-            <p>
-              Profile, jobs, and resumes save to this computer when the local
-              server is running.
-            </p>
-          </div>
-          <div class="mini-profile">
-            <div class="avatar" id="sidebar-avatar">YP</div>
-            <div class="mini-profile-copy">
-              <strong id="sidebar-name">Your profile</strong
-              ><span>Complete your profile</span>
-            </div>
-            <button
-              class="more-btn"
-              aria-label="Profile options"
-              data-go="profile"
-            >
-              ···
-            </button>
-          </div>
+        <div class="sidebar-foot">
+          <strong>Your data stays here</strong>
+          This app saves your profile, jobs and answers on this computer.
         </div>
       </aside>
 
-      <main class="main-content">
+      <div class="main-wrap">
         <header class="topbar">
-          <div class="breadcrumbs">
-            <span>Workspace</span><span class="crumb-sep">/</span
-            ><strong id="crumb-title">Overview</strong>
-          </div>
-          <div class="top-actions">
-            <div class="today-chip">
-              <span class="calendar-icon">▦</span><span id="today-label"></span>
-            </div>
-            <button class="icon-button" title="Notifications">♧<i></i></button
-            ><button class="top-avatar" data-go="profile" id="top-avatar">
-              YP
+          <h1 id="page-title">Today</h1>
+          <div class="topbar-right">
+            <button
+              class="status-chip"
+              id="status-chip"
+              type="button"
+              aria-live="polite"
+              title="Change pause in Settings or on Today"
+            >
+              <span class="dot" aria-hidden="true"></span>
+              <span class="chip-label" id="status-chip-label">Loading...</span>
+            </button>
+            <button class="help-chip hidden" id="help-chip" type="button">
+              <svg class="icon" aria-hidden="true">
+                <use href="#i-help"></use>
+              </svg>
+              <span>Needs your help: <span id="help-count">0</span></span>
+            </button>
+            <button
+              class="icon-btn"
+              id="theme-toggle"
+              type="button"
+              aria-label="Switch between light and dark"
+              title="Light or dark"
+            >
+              <svg class="icon" aria-hidden="true">
+                <use href="#i-theme"></use>
+              </svg>
             </button>
           </div>
         </header>
-        <section id="page-overview" class="page active-page">
-          <div class="welcome-row">
-            <div>
-              <div class="eyebrow">
-                <span class="eyebrow-line"></span>YOUR CAREER COMMAND CENTER
-              </div>
-              <h1>
-                Good morning, <span id="welcome-name">there</span
-                ><span class="wave">✳</span>
-              </h1>
-              <p class="welcome-sub">
-                Your next opportunity is out there. Let’s find the right one.
-              </p>
-            </div>
-            <button class="button button-primary" id="find-jobs-btn">
-              <span>⌕</span> Find new matches
-            </button>
-          </div>
-          <div class="stat-grid">
-            <article class="stat-card stat-green">
-              <div class="stat-label">
-                STRONG MATCHES <span class="stat-icon">✳</span>
-              </div>
-              <div class="stat-value" id="stat-strong">—</div>
-              <div class="stat-foot">
-                <span class="trend">↑</span> In your target role families
-              </div>
-            </article>
-            <article class="stat-card">
-              <div class="stat-label">
-                IN YOUR PIPELINE <span class="stat-icon">◷</span>
-              </div>
-              <div class="stat-value" id="stat-pipeline">0</div>
-              <div class="stat-foot">Jobs you’ve saved or prepared</div>
-            </article>
-            <article class="stat-card">
-              <div class="stat-label">
-                NEEDS YOUR REVIEW <span class="stat-icon">◎</span>
-              </div>
-              <div class="stat-value" id="stat-review">0</div>
-              <div class="stat-foot">Applications waiting on you</div>
-            </article>
-            <article class="stat-card">
-              <div class="stat-label">
-                NEXT SEARCH <span class="stat-icon">⟳</span>
-              </div>
-              <div class="stat-value stat-time" id="stat-next">
-                Not scheduled
-              </div>
-              <div class="stat-foot" id="stat-sync-foot">
-                Set a local search schedule
-              </div>
-            </article>
-          </div>
-          <div class="content-grid">
-            <section class="panel matches-panel">
-              <div class="panel-heading">
-                <div>
-                  <div class="eyebrow small-eyebrow">CURATED FOR YOU</div>
-                  <h2>Top job matches</h2>
-                </div>
-                <button class="text-button" data-go="jobs">
-                  View all matches <span>→</span>
-                </button>
-              </div>
-              <div id="top-jobs" class="job-list"></div>
-              <div id="empty-top" class="empty-state">
-                <div class="empty-illustration">⌕</div>
-                <strong>Your shortlist starts here</strong>
-                <p>
-                  Import job listings or add a role you found. Matches will
-                  appear once we have postings to compare.
-                </p>
-                <button class="button button-secondary" data-go="jobs">
-                  Add your first job
-                </button>
-              </div>
-            </section>
-            <aside class="right-column">
-              <section class="panel progress-panel">
-                <div class="panel-heading">
-                  <div>
-                    <div class="eyebrow small-eyebrow">YOUR SEARCH</div>
-                    <h2>Pipeline snapshot</h2>
-                  </div>
-                  <button class="dots">···</button>
-                </div>
-                <div class="pipeline-visual">
-                  <div class="pipeline-number" id="pipeline-total">0</div>
-                  <div class="pipeline-caption">roles in your pipeline</div>
-                  <div class="pipeline-bar">
-                    <span class="bar-saved" id="bar-saved"></span
-                    ><span class="bar-review" id="bar-review"></span
-                    ><span class="bar-applied" id="bar-applied"></span>
-                  </div>
-                  <div class="legend">
-                    <div>
-                      <i class="legend-dot saved-dot"></i>Saved
-                      <b id="legend-saved">0</b>
-                    </div>
-                    <div>
-                      <i class="legend-dot review-dot"></i>In review
-                      <b id="legend-review">0</b>
-                    </div>
-                    <div>
-                      <i class="legend-dot applied-dot"></i>Applied
-                      <b id="legend-applied">0</b>
-                    </div>
-                  </div>
-                </div>
-                <button
-                  class="button button-outline full-width"
-                  data-go="applications"
-                >
-                  Open application tracker <span>→</span>
-                </button>
-              </section>
-              <section class="panel profile-completeness">
-                <div class="panel-heading">
-                  <div>
-                    <div class="eyebrow small-eyebrow">PROFILE HEALTH</div>
-                    <h2>Ready to apply?</h2>
-                  </div>
-                  <span class="check-badge">✓</span>
-                </div>
-                <p class="profile-health-copy">
-                  A complete profile helps us filter eligibility and fill
-                  application details accurately.
-                </p>
-                <div class="progress-track">
-                  <span id="profile-progress"></span>
-                </div>
-                <div class="profile-health-footer">
-                  <span id="profile-percent">0% complete</span
-                  ><button class="text-button" data-go="profile">
-                    Review profile →
-                  </button>
-                </div>
-              </section>
-            </aside>
-          </div>
-          <section class="panel activity-panel">
-            <div class="panel-heading">
-              <div>
-                <div class="eyebrow small-eyebrow">STAY ON TRACK</div>
-                <h2>Recent activity</h2>
-              </div>
-              <button class="text-button" data-go="applications">
-                See application history →
-              </button>
-            </div>
-            <div id="activity-list" class="activity-list"></div>
-            <div id="empty-activity" class="activity-empty">
-              <span>✧</span>
-              <p>
-                Your activity will show here as you save roles and prepare
-                applications.
-              </p>
-            </div>
-          </section>
-          <footer class="page-footer">
-            <span>Built around your goals <b>✳</b></span
-            ><span
-              >Northstar <i>·</i> Local app <i>·</i>
-              <button data-go="settings">Privacy & setup</button></span
-            >
-          </footer>
-        </section>
 
-        <section id="page-jobs" class="page">
-          <div class="page-title-row">
-            <div>
-              <div class="eyebrow">
-                <span class="eyebrow-line"></span>DISCOVERY & SHORTLIST
-              </div>
-              <h1>Job matches</h1>
-              <p class="welcome-sub">
-                Review fit, location, pay evidence, and eligibility before
-                saving a role.
-              </p>
-            </div>
-            <div class="button-row">
-              <button
-                class="button button-outline"
-                id="sync-jobs-btn"
-                title="Fetch postings from configured public boards"
-              >
-                ⟳ Sync boards</button
-              ><button class="button button-secondary" id="import-csv-btn">
-                ↑ Import CSV</button
-              ><button class="button button-primary" id="add-job-btn">
-                ＋ Add a job</button
-              ><input id="csv-file" type="file" accept=".csv,text/csv" hidden />
+        <main id="main" class="content" tabindex="-1">
+          <div id="page-root" aria-live="polite">
+            <div class="stack">
+              <div class="skeleton" style="height: 84px"></div>
+              <div class="skeleton" style="height: 180px"></div>
+              <div class="skeleton" style="height: 120px"></div>
             </div>
           </div>
-          <form id="agent-search-form" class="agent-search-panel">
-            <div class="agent-search-copy">
-              <strong>Job search agent</strong
-              ><span
-                >Describe what you want. It searches enabled public feeds and
-                adds matching listings here.</span
-              >
-            </div>
-            <div class="agent-search-controls">
-              <input
-                id="agent-search-prompt"
-                maxlength="1000"
-                required
-                placeholder="e.g. entry-level backend jobs remote from India, or sponsored DevOps in Europe above €90k"
-              /><button
-                class="button button-primary"
-                id="agent-search-submit"
-                type="submit"
-              >
-                Search and add
-              </button>
-            </div>
-            <div class="agent-search-bottom">
-              <span id="agent-search-status"
-                >No-key feeds: Remotive and Arbeitnow · company boards:
-                optional</span
-              >
-              <div>
-                <button
-                  class="text-button"
-                  id="google-jobs-search"
-                  type="button"
-                >
-                  Open Google Jobs</button
-                ><button
-                  class="text-button"
-                  id="linkedin-jobs-search"
-                  type="button"
-                >
-                  Open LinkedIn Jobs
-                </button>
-              </div>
-            </div>
-          </form>
-          <div class="filter-row">
-            <label class="search-box"
-              ><span>⌕</span
-              ><input
-                id="job-search"
-                placeholder="Search title, company, skills…" /></label
-            ><select id="filter-role">
-              <option value="all">All role families</option>
-              <option>Software Engineering</option>
-              <option>DevOps / SRE</option>
-              <option>AI / ML</option>
-              <option>GenAI / LLM</option></select
-            ><select id="filter-location">
-              <option value="all">All work locations</option>
-              <option>India</option>
-              <option>Remote from India</option>
-              <option>Relocation</option></select
-            ><select id="filter-state">
-              <option value="all">All fit levels</option>
-              <option value="strong">Strong relevance (75+)</option>
-              <option value="maybe">Relevant (45+)</option>
-              <option value="unknown">Eligibility needs review</option>
-              <option value="blocked">Eligibility failed</option></select
-            ><button class="button button-outline" id="export-csv-btn">
-              ↓ Export sheet
-            </button>
-          </div>
-          <div class="job-results-head">
-            <span id="job-result-label">0 roles</span
-            ><span class="table-note"
-              ><span class="sample-pill">EXAMPLE DATA</span> Sample roles are
-              illustrative, not live vacancies.</span
-            >
-          </div>
-          <div class="table-wrap">
-            <table class="jobs-table">
-              <thead>
-                <tr>
-                  <th>
-                    <input
-                      type="checkbox"
-                      id="select-all"
-                      aria-label="Select visible jobs"
-                    />
-                  </th>
-                  <th>ROLE & COMPANY</th>
-                  <th>LOCATION</th>
-                  <th>COMPENSATION</th>
-                  <th>FIT</th>
-                  <th>ELIGIBILITY</th>
-                  <th>STATUS</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody id="jobs-tbody"></tbody>
-            </table>
-            <div id="empty-jobs" class="empty-state table-empty">
-              <div class="empty-illustration">⌕</div>
-              <strong>No roles match these filters</strong>
-              <p>
-                Change your filters, import a CSV, or add a job posting to start
-                your shortlist.
-              </p>
-              <button class="button button-secondary" id="empty-add-job">
-                ＋ Add a job
-              </button>
-            </div>
-          </div>
-          <div class="bulk-bar" id="bulk-bar">
-            <span id="selected-count">0 selected</span
-            ><button id="bulk-save">Save selected</button
-            ><button id="bulk-prepare">Prepare applications</button
-            ><button id="bulk-clear">Clear selection</button>
-          </div>
-        </section>
-
-        <section id="page-applications" class="page">
-          <div class="page-title-row">
-            <div>
-              <div class="eyebrow">
-                <span class="eyebrow-line"></span>APPLICATION PIPELINE
-              </div>
-              <h1>Applications</h1>
-              <p class="welcome-sub">
-                Track each role from shortlist through interview and outcome.
-              </p>
-            </div>
-            <div class="button-row">
-              <button class="button button-outline" id="add-email-update">
-                ＋ Add email update</button
-              ><button class="button button-secondary" id="export-applications">
-                ↓ Export tracker
-              </button>
-            </div>
-          </div>
-          <div class="application-filters">
-            <button class="segmented active" data-app-filter="all">
-              All <span id="all-app-count">0</span></button
-            ><button class="segmented" data-app-filter="saved">
-              Saved <span id="saved-app-count">0</span></button
-            ><button class="segmented" data-app-filter="review">
-              Needs review <span id="review-app-count">0</span></button
-            ><button class="segmented" data-app-filter="applied">
-              Applied <span id="applied-app-count">0</span></button
-            ><button class="segmented" data-app-filter="interview">
-              Interview <span id="interview-app-count">0</span>
-            </button>
-          </div>
-          <div id="application-cards" class="application-cards"></div>
-          <div id="empty-apps" class="empty-state app-empty">
-            <div class="empty-illustration">▤</div>
-            <strong>Your application tracker is ready</strong>
-            <p>
-              Save a job match to start tracking it. Applications prepared by an
-              automation adapter will appear here for your review.
-            </p>
-            <button class="button button-secondary" data-go="jobs">
-              Browse job matches
-            </button>
-          </div>
-        </section>
-
-        <section id="page-profile" class="page">
-          <div class="page-title-row">
-            <div>
-              <div class="eyebrow">
-                <span class="eyebrow-line"></span>YOUR DETAILS & PREFERENCES
-              </div>
-              <h1>My profile</h1>
-              <p class="welcome-sub">
-                Edit the facts used to filter roles and prepare applications.
-              </p>
-            </div>
-            <button class="button button-primary" id="save-profile">
-              Save profile
-            </button>
-          </div>
-          <div class="settings-layout">
-            <div class="settings-main">
-              <section class="panel form-panel">
-                <div class="form-section-heading">
-                  <div class="section-symbol">◉</div>
-                  <div>
-                    <h2>Personal details</h2>
-                    <p>
-                      Used to identify you in your workspace and application
-                      drafts.
-                    </p>
-                  </div>
-                </div>
-                <div class="profile-photo-row">
-                  <div class="photo-preview" id="photo-preview">TG</div>
-                  <div>
-                    <strong>Profile picture</strong>
-                    <p>
-                      Optional. This is for your workspace only, not job
-                      applications.
-                    </p>
-                    <label class="button button-outline upload-label"
-                      >Upload picture<input
-                        type="file"
-                        id="profile-photo"
-                        accept="image/png,image/jpeg,image/webp"
-                        hidden /></label
-                    ><button class="text-button danger-text" id="remove-photo">
-                      Remove
-                    </button>
-                  </div>
-                </div>
-                <div class="form-grid">
-                  <label
-                    >Full legal name<input
-                      id="profile-fullname"
-                      value="" /></label
-                  ><label
-                    >Preferred first name<input
-                      id="profile-firstname"
-                      value="" /></label
-                  ><label
-                    >Email address<input
-                      id="profile-email"
-                      type="email"
-                      value="" /></label
-                  ><label
-                    >Phone number<input id="profile-phone" value="" /></label
-                  ><label
-                    >Current city<input id="profile-city" value="" /></label
-                  ><label>Country<input id="profile-country" value="" /></label
-                  ><label
-                    >LinkedIn URL<input id="profile-linkedin" value="" /></label
-                  ><label
-                    >GitHub URL<input id="profile-github" value="" /></label
-                  ><label
-                    >Portfolio URL<input
-                      id="profile-portfolio"
-                      value="" /></label
-                  ><label
-                    >Degree / program<input
-                      id="profile-degree"
-                      value="" /></label
-                  ><label>College<input id="profile-college" value="" /></label
-                  ><label
-                    >Expected graduation<input
-                      id="profile-grad"
-                      value="" /></label
-                  ><label>CGPA<input id="profile-cgpa" value="" /></label
-                  ><label
-                    >Resume file name<input id="profile-resume" value=""
-                  /></label>
-                </div>
-                <div class="inline-note">
-                  <span>i</span>
-                  <p>
-                    The selected resume stays on this computer and may be
-                    attached to supported employer forms when you choose to
-                    prepare an application.
-                  </p>
-                </div>
-              </section>
-              <section class="panel form-panel">
-                <div class="form-section-heading">
-                  <div class="section-symbol">▤</div>
-                  <div>
-                    <h2>Resume library</h2>
-                    <p>
-                      Upload PDF or DOCX versions. Files and text extraction
-                      stay on this computer.
-                    </p>
-                  </div>
-                </div>
-                <div class="resume-upload-row">
-                  <label class="button button-secondary upload-label"
-                    >＋ Add resume<input
-                      type="file"
-                      id="resume-upload"
-                      accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                      hidden /></label
-                  ><span id="resume-status" class="resume-status"
-                    >No resume file has been uploaded to this local app
-                    yet.</span
-                  >
-                </div>
-                <label class="full-label"
-                  >Resume used for new applications<select id="resume-select">
-                    <option value="">No uploaded resume selected</option>
-                  </select></label
-                >
-                <div id="resume-list" class="resume-list"></div>
-                <div class="inline-note">
-                  <span>i</span>
-                  <p>
-                    After upload, Northstar reads the resume locally and opens a
-                    review of extracted details. Edit the suggestions and check
-                    only facts you confirm; nothing changes before confirmation.
-                  </p>
-                </div>
-              </section>
-              <section class="panel form-panel">
-                <div class="form-section-heading">
-                  <div class="section-symbol lilac-symbol">⌘</div>
-                  <div>
-                    <h2>Skills & experience</h2>
-                    <p>
-                      These details are editable. Unknown dates or employer
-                      names stay blank.
-                    </p>
-                  </div>
-                </div>
-                <label class="full-label"
-                  >Target role families<textarea
-                    id="profile-roles"
-                    rows="2"
-                  ></textarea></label
-                ><label class="full-label"
-                  >Skills<textarea
-                    id="profile-skills"
-                    rows="3"
-                  ></textarea></label
-                ><label class="full-label"
-                  >Internship experience<textarea
-                    id="profile-experience"
-                    rows="3"
-                  ></textarea></label
-                ><label class="full-label"
-                  >Projects & evidence<textarea
-                    id="profile-projects"
-                    rows="4"
-                  ></textarea>
-                </label>
-              </section>
-              <section class="panel form-panel">
-                <div class="form-section-heading">
-                  <div class="section-symbol amber-symbol">◎</div>
-                  <div>
-                    <h2>Work authorization</h2>
-                    <p>
-                      Used as a hard eligibility check. Never guessed on
-                      application forms.
-                    </p>
-                  </div>
-                </div>
-                <div class="form-grid">
-                  <label
-                    >Currently authorized to work in<select
-                      id="profile-auth-country"
-                    >
-                      <option>India only</option>
-                    </select></label
-                  ><label
-                    >Overseas work authorization<select
-                      id="profile-overseas-auth"
-                    >
-                      <option value="sponsor">
-                        Require employer-sponsored visa
-                      </option>
-                    </select></label
-                  ><label class="checkbox-field"
-                    ><input
-                      id="profile-remote-india"
-                      type="checkbox"
-                      checked
-                    /><span
-                      >Consider remote roles while I remain in India</span
-                    ></label
-                  ><label class="checkbox-field"
-                    ><input
-                      id="profile-relocation"
-                      type="checkbox"
-                      checked
-                    /><span
-                      >Consider relocation with employer sponsorship</span
-                    ></label
-                  >
-                </div>
-                <div class="inline-note">
-                  <span>!</span>
-                  <p>
-                    For overseas roles, only include postings that explicitly
-                    support visa sponsorship and accept applications from India.
-                    For remote roles, verify the employer can hire someone based
-                    in India.
-                  </p>
-                </div>
-              </section>
-            </div>
-            <aside class="settings-side">
-              <section class="panel target-card">
-                <div class="eyebrow small-eyebrow">YOUR TARGETS</div>
-                <h2>What you’re looking for</h2>
-                <div class="target-block">
-                  <span>INDIA TOTAL COMPENSATION</span
-                  ><strong id="display-india-total">₹20 LPA+</strong
-                  ><small id="display-india-base"
-                    >Base salary target ₹15 LPA+</small
-                  >
-                </div>
-                <div class="target-block">
-                  <span>INTERNATIONAL COMPENSATION</span
-                  ><strong id="display-intl-pay">$90,000 / €90,000+</strong
-                  ><small>Currency and pay basis need verification</small>
-                </div>
-                <div class="target-block">
-                  <span>WORK ARRANGEMENT</span
-                  ><strong>Remote or relocation</strong
-                  ><small>Remote from India or sponsored relocation</small>
-                </div>
-                <div class="target-block">
-                  <span>EXPERIENCE LEVEL</span
-                  ><strong>Entry-level / graduate</strong
-                  ><small
-                    >Complete your education details in the profile.</small
-                  >
-                </div>
-                <button
-                  class="button button-outline full-width"
-                  data-go="settings"
-                >
-                  Edit search settings →
-                </button>
-              </section>
-            </aside>
-          </div>
-        </section>
-
-        <section id="page-settings" class="page">
-          <div class="page-title-row">
-            <div>
-              <div class="eyebrow">
-                <span class="eyebrow-line"></span>WORKSPACE CONTROLS
-              </div>
-              <h1>Settings</h1>
-              <p class="welcome-sub">
-                Choose how this workspace should search, sync, and use AI.
-              </p>
-            </div>
-            <button class="button button-primary" id="save-settings">
-              Save settings
-            </button>
-          </div>
-          <div class="settings-layout">
-            <div class="settings-main">
-              <section class="panel form-panel">
-                <div class="form-section-heading">
-                  <div class="section-symbol">⟳</div>
-                  <div>
-                    <h2>Search schedule</h2>
-                    <p>
-                      Search schedule preferences are saved here; background
-                      scheduled searches are not active yet.
-                    </p>
-                  </div>
-                </div>
-                <label class="toggle-row"
-                  ><span
-                    ><strong>Enable scheduled search</strong
-                    ><small
-                      >This setting does not start a background job search
-                      yet.</small
-                    ></span
-                  ><input id="schedule-enabled" type="checkbox" /><i
-                    class="toggle"
-                  ></i
-                ></label>
-                <div class="form-grid">
-                  <label
-                    >Search frequency<select id="schedule-frequency">
-                      <option value="daily">Daily</option>
-                      <option value="weekdays">Weekdays</option>
-                      <option value="weekly">Weekly</option>
-                    </select></label
-                  ><label
-                    >Search time<input
-                      id="schedule-time"
-                      type="time"
-                      value="08:00" /></label
-                  ><label
-                    >Timezone<select id="schedule-timezone">
-                      <option>Asia/Kolkata</option>
-                    </select></label
-                  ><label
-                    >Maximum new roles per run<input
-                      id="schedule-limit"
-                      type="number"
-                      min="1"
-                      max="500"
-                      value="100"
-                  /></label>
-                </div>
-                <div class="inline-note">
-                  <span>i</span>
-                  <p>
-                    This dashboard stores your schedule preference; there is not
-                    yet a background service or live job-source connection.
-                  </p>
-                </div>
-              </section>
-              <section class="panel form-panel">
-                <div class="form-section-heading">
-                  <div class="section-symbol lilac-symbol">✧</div>
-                  <div>
-                    <h2>AI provider</h2>
-                    <p>
-                      Model requests run through this local server. Keys are
-                      encrypted on this computer and never sent back to the
-                      page.
-                    </p>
-                  </div>
-                </div>
-                <label
-                  >Preferred model provider<select id="model-provider">
-                    <option value="ollama">Ollama (local)</option>
-                    <option value="groq">Groq API</option>
-                    <option value="openai">OpenAI API</option>
-                    <option value="anthropic">Anthropic</option>
-                    <option value="gemini">Google Gemini</option>
-                    <option value="openrouter">OpenRouter</option>
-                    <option value="mistral">Mistral</option>
-                    <option value="cerebras">Cerebras</option>
-                    <option value="none">No AI provider</option>
-                  </select></label
-                ><label id="ollama-url-label" class="full-label"
-                  >Ollama local server address<input
-                    id="ollama-url"
-                    type="url"
-                    value="http://127.0.0.1:11434"
-                    placeholder="http://127.0.0.1:11434"
-                  /><small
-                    >Use the loopback URL and port shown by Ollama. Remote model
-                    servers are not accepted.</small
-                  ></label
-                ><label
-                  >Choose a model<select id="model-name">
-                    <option value="">Choose provider first</option></select
-                  ><small
-                    >Northstar loads available models from this provider when it
-                    can; otherwise it shows suggestions. Use the custom option
-                    for any exact model ID.</small
-                  ></label
-                ><label id="custom-model-label" hidden
-                  >Custom model ID<input
-                    id="custom-model-name"
-                    placeholder="Enter the model ID from your provider" /></label
-                ><label class="full-label"
-                  >API key<input
-                    type="password"
-                    id="api-key"
-                    placeholder="Paste key; saved encrypted locally"
-                    autocomplete="new-password"
-                /></label>
-                <div class="button-row">
-                  <button
-                    class="button button-outline"
-                    id="save-provider-key"
-                    type="button"
-                  >
-                    Save key</button
-                  ><button
-                    class="button button-secondary"
-                    id="test-provider"
-                    type="button"
-                  >
-                    Test connection
-                  </button>
-                </div>
-                <div class="provider-info" id="provider-info" role="status">
-                  Ollama uses localhost:11434; install and start Ollama first.
-                </div>
-                <div id="provider-keys" class="source-list"></div>
-                <label class="full-label"
-                  >Fallback provider key<select id="provider-key-select">
-                    <option value="">
-                      Use selected provider (Ollama or its saved key)
-                    </option>
-                  </select></label
-                >
-                <div class="provider-links">
-                  <a
-                    href="https://console.groq.com/keys"
-                    target="_blank"
-                    rel="noreferrer"
-                    >Groq keys ↗</a
-                  ><a
-                    href="https://ollama.com/download"
-                    target="_blank"
-                    rel="noreferrer"
-                    >Ollama install ↗</a
-                  ><a
-                    href="https://platform.openai.com/api-keys"
-                    target="_blank"
-                    rel="noreferrer"
-                    >OpenAI keys ↗</a
-                  ><a
-                    href="https://aistudio.google.com/app/apikey"
-                    target="_blank"
-                    rel="noreferrer"
-                    >Gemini keys ↗</a
-                  >
-                </div>
-                <div class="inline-note">
-                  <span>i</span>
-                  <p>
-                    Add a fallback provider key above, then select it here and
-                    save settings to set up automatic failover. Usage reports
-                    token counts; dollar cost is not calculated because model
-                    pricing changes and some providers omit it.
-                  </p>
-                </div>
-              </section>
-              <section class="panel form-panel">
-                <div class="form-section-heading">
-                  <div class="section-symbol amber-symbol">⌖</div>
-                  <div>
-                    <h2>Location preferences</h2>
-                    <p>
-                      Set places and work arrangements that influence discovery
-                      and relevance.
-                    </p>
-                  </div>
-                </div>
-                <div class="form-grid">
-                  <label class="full-label"
-                    >Preferred locations / arrangements, comma separated<input
-                      id="target-locations"
-                      maxlength="2000"
-                      placeholder="India, remote from India, sponsored relocation" /></label
-                  ><label class="check-label"
-                    ><input id="target-remote-india" type="checkbox" />Remote
-                    work while based in India is acceptable</label
-                  ><label class="check-label"
-                    ><input id="target-relocation" type="checkbox" />Open to
-                    employer-sponsored relocation</label
-                  >
-                </div>
-              </section>
-              <section class="panel form-panel">
-                <div class="form-section-heading">
-                  <div class="section-symbol amber-symbol">₹</div>
-                  <div>
-                    <h2>Compensation targets</h2>
-                    <p>
-                      Used for filtering, with currency and pay basis shown
-                      separately.
-                    </p>
-                  </div>
-                </div>
-                <div class="form-grid">
-                  <label
-                    >India total compensation floor (LPA)<input
-                      id="target-india-total"
-                      type="number"
-                      min="0"
-                      step="1" /></label
-                  ><label
-                    >India base salary minimum (LPA)<input
-                      id="target-india-base"
-                      type="number"
-                      min="0"
-                      step="1" /></label
-                  ><label
-                    >Preferred base target (LPA)<input
-                      id="target-india-base-target"
-                      type="number"
-                      min="0"
-                      step="1" /></label
-                  ><label
-                    >Overseas US salary floor (USD / year)<input
-                      id="target-usd"
-                      type="number"
-                      min="0"
-                      step="1000" /></label
-                  ><label
-                    >Overseas Europe salary floor (EUR / year)<input
-                      id="target-eur"
-                      type="number"
-                      min="0"
-                      step="1000"
-                  /></label>
-                </div>
-                <div class="inline-note">
-                  <span>i</span>
-                  <p>
-                    These thresholds reflect what you told me. Job postings
-                    often omit base-versus-total details; undisclosed or
-                    ambiguous compensation should be marked for review.
-                  </p>
-                </div>
-                <p
-                  class="inline-note"
-                  id="preference-provenance-status"
-                  role="status"
-                ></p>
-              </section>
-              <section class="panel form-panel">
-                <div class="form-section-heading">
-                  <div class="section-symbol amber-symbol">☷</div>
-                  <div>
-                    <h2>Job sources</h2>
-                    <p>
-                      Configure public company boards. These are identifiers,
-                      not API keys.
-                    </p>
-                  </div>
-                </div>
-                <label class="full-label"
-                  >Board identifiers<textarea
-                    id="source-boards"
-                    rows="3"
-                    placeholder="greenhouse:company-token&#10;lever:company-site&#10;ashby:company-board&#10;smartrecruiters:company-slug"
-                  ></textarea>
-                </label>
-                <div class="inline-note">
-                  <span>i</span>
-                  <p>
-                    Enter one board slug per line, or paste a public careers URL
-                    from Greenhouse, Lever, Ashby, or SmartRecruiters. Listings
-                    are read only.
-                  </p>
-                </div>
-                <div class="company-catalog">
-                  <label class="full-label" for="company-seed-search"
-                    >Starter company catalog<input
-                      id="company-seed-search"
-                      type="search"
-                      placeholder="Search 150 company names"
-                      autocomplete="off"
-                  /></label>
-                  <p class="profile-health-copy">
-                    150 historic public board candidates (checked July–August
-                    2026). Select up to 10; sync to check current status. Source
-                    data:
-                    <a
-                      href="https://github.com/fyrosofttech/lastroundai-hiring-data/tree/main/ats-directory"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      >LastRound AI ATS directory (CC BY 4.0)</a
-                    >.
-                  </p>
-                  <div
-                    id="company-seed-status"
-                    class="provider-info"
-                    role="status"
-                  >
-                    Loading company catalog…
-                  </div>
-                  <div id="company-seed-results" class="source-list"></div>
-                  <button
-                    id="company-seed-add"
-                    class="button button-outline"
-                    type="button"
-                  >
-                    Add selected boards
-                  </button>
-                </div>
-                <div id="sync-status" class="provider-info">
-                  No source sync has run from this app yet.
-                </div>
-                <div class="source-list">
-                  <div class="source-option">
-                    <span class="source-check">✓</span
-                    ><span
-                      ><strong>Greenhouse public boards</strong
-                      ><small>Public, read-only job listings</small></span
-                    ><em>Supported</em>
-                  </div>
-                  <div class="source-option">
-                    <span class="source-check">✓</span
-                    ><span
-                      ><strong>Lever public postings</strong
-                      ><small>Public, read-only job listings</small></span
-                    ><em>Supported</em>
-                  </div>
-                </div>
-              </section>
-              <section class="panel form-panel">
-                <div class="form-section-heading">
-                  <div class="section-symbol amber-symbol">☷</div>
-                  <div>
-                    <h2>Google and LinkedIn</h2>
-                    <p>
-                      Use the native job search pages opened from your search
-                      prompt.
-                    </p>
-                  </div>
-                </div>
-                <div class="source-list">
-                  <label class="source-option"
-                    ><input type="checkbox" checked disabled /><span
-                      ><strong>Google Jobs and LinkedIn Jobs</strong
-                      ><small
-                        >One-click native search links. Results are not imported
-                        automatically.</small
-                      ></span
-                    ><em>Search link</em></label
-                  ><label class="source-option"
-                    ><input type="checkbox" checked disabled /><span
-                      ><strong>Gmail tracking</strong
-                      ><small
-                        >Read-only sync after Google OAuth connection; configure
-                        below.</small
-                      ></span
-                    ><em>Optional</em></label
-                  ><label class="source-option"
-                    ><input type="checkbox" disabled /><span
-                      ><strong>Additional public feeds</strong
-                      ><small
-                        >Remotive and Arbeitnow can be enabled below without
-                        account credentials.</small
-                      ></span
-                    ><em>Available</em></label
-                  ><label class="source-option"
-                    ><input type="checkbox" disabled /><span
-                      ><strong>ChatGPT MCP connections</strong
-                      ><small
-                        >Host connectors are separate from this standalone local
-                        app.</small
-                      ></span
-                    ><em>Separate</em></label
-                  >
-                </div>
-              </section>
-              <section class="panel form-panel gmail-setup">
-                <div class="form-section-heading">
-                  <div class="section-symbol lilac-symbol">✉</div>
-                  <div>
-                    <h2>Optional Gmail tracking</h2>
-                    <p>
-                      Read-only sync starts after you connect. Periodic checks
-                      stop if this app closes, you disconnect, or access
-                      expires; status changes remain suggestions until you
-                      confirm them.
-                    </p>
-                  </div>
-                </div>
-                <div class="inline-note">
-                  <span>i</span>
-                  <p>
-                    OAuth is configured once in Northstar's private local
-                    <code>.env</code> file. You do not need to paste credentials
-                    into this page.
-                  </p>
-                </div>
-                <div class="button-row">
-                  <button class="button button-outline" id="gmail-connect">
-                    Connect Gmail</button
-                  ><button
-                    class="button button-secondary"
-                    id="gmail-sync"
-                    disabled
-                  >
-                    Sync recent inbox</button
-                  ><button
-                    class="text-button danger-text"
-                    id="gmail-disconnect"
-                    disabled
-                  >
-                    Disconnect
-                  </button>
-                </div>
-                <label class="toggle-row gmail-auto-toggle"
-                  ><span
-                    ><strong>Auto-sync while Northstar is open</strong
-                    ><small
-                      >Checks inbox every 15 minutes until Gmail access
-                      expires</small
-                    ></span
-                  ><input id="gmail-auto-sync" type="checkbox" /><i
-                    class="toggle"
-                  ></i
-                ></label>
-                <p id="gmail-sync-status" class="provider-info" role="status">
-                  Not connected. Northstar will request Gmail read-only access
-                  only when you connect.
-                </p>
-                <p class="gmail-oauth-help">
-                  Before connecting, enable Gmail API and create a Web OAuth
-                  client for origin <code>http://127.0.0.1:8765</code>.
-                  <a
-                    href="https://developers.google.com/identity/oauth2/web/guides/get-google-api-clientid"
-                    target="_blank"
-                    rel="noreferrer"
-                    >Google client setup</a
-                  >
-                </p>
-                <small class="gmail-privacy-note"
-                  >Checks up to 30 recent inbox messages from the last 30 days.
-                  To import platform job alerts, create a Gmail filter that
-                  applies the label jobalerts. Northstar reads full message
-                  content only for that label, extracts links, and adds them for
-                  manual review; it does not apply from an email alert or send,
-                  label, archive, or delete mail.</small
-                >
-              </section>
-              <section class="panel form-panel">
-                <div class="form-section-heading">
-                  <div class="section-symbol">⌕</div>
-                  <div>
-                    <h2>Public job connectors</h2>
-                    <p>
-                      Switch on no-key feeds; these do not require accounts or
-                      API IDs.
-                    </p>
-                  </div>
-                </div>
-                <div class="source-list">
-                  <label class="source-option"
-                    ><input type="checkbox" id="source-remotive" checked /><span
-                      ><strong>Remotive</strong
-                      ><small
-                        >Remote jobs; public feed with attribution and limited
-                        refresh cadence.</small
-                      ></span
-                    ><em>No key</em></label
-                  ><label class="source-option"
-                    ><input
-                      type="checkbox"
-                      id="source-arbeitnow"
-                      checked
-                    /><span
-                      ><strong>Arbeitnow</strong
-                      ><small
-                        >Europe and remote listings; public feed, filtered
-                        locally.</small
-                      ></span
-                    ><em>No key</em></label
-                  ><label class="source-option"
-                    ><input
-                      type="checkbox"
-                      id="source-weworkremotely"
-                      checked
-                    /><span
-                      ><strong>We Work Remotely</strong
-                      ><small>Remote programming jobs RSS feed</small></span
-                    ><em>No key</em></label
-                  ><label class="source-option"
-                    ><input
-                      type="checkbox"
-                      id="source-hackernews"
-                      checked
-                    /><span
-                      ><strong>Hacker News Who is Hiring</strong
-                      ><small>Monthly hiring thread comments</small></span
-                    ><em>No key</em></label
-                  >
-                </div>
-                <div class="inline-note">
-                  <span>i</span>
-                  <p>
-                    Google Jobs and LinkedIn open native search pages from your
-                    search prompt; they are not scrape or apply APIs. ChatGPT
-                    MCP account connections do not automatically grant access to
-                    this local app.
-                  </p>
-                </div>
-              </section>
-            </div>
-            <aside class="settings-side">
-              <section class="panel target-card">
-                <div class="eyebrow small-eyebrow">AUTOMATION BOUNDARY</div>
-                <h2>You stay in control</h2>
-                <ol class="boundary-list">
-                  <li>
-                    <span>1</span>
-                    <div>
-                      <strong>Match</strong
-                      ><small>Filter against your confirmed profile</small>
-                    </div>
-                  </li>
-                  <li>
-                    <span>2</span>
-                    <div>
-                      <strong>Prepare</strong
-                      ><small
-                        >Fill supported form fields from confirmed facts</small
-                      >
-                    </div>
-                  </li>
-                  <li>
-                    <span>3</span>
-                    <div>
-                      <strong>Review</strong
-                      ><small>You inspect every answer and document</small>
-                    </div>
-                  </li>
-                  <li>
-                    <span>4</span>
-                    <div>
-                      <strong>Submit</strong
-                      ><small
-                        >Only after your explicit approval for that
-                        application</small
-                      >
-                    </div>
-                  </li>
-                </ol>
-                <div class="boundary-lock">
-                  ⌑ &nbsp;Submit approval is required per application
-                </div>
-              </section>
-              <section class="panel target-card">
-                <div class="eyebrow small-eyebrow">DATA & PRIVACY</div>
-                <h2>Local workspace storage</h2>
-                <p class="profile-health-copy">
-                  Profile settings, jobs, and status changes are stored locally
-                  on this computer when the app runs through its Windows
-                  launcher. Avoid using a shared computer. Export your data when
-                  needed.
-                </p>
-                <button
-                  class="button button-outline full-width"
-                  id="download-backup"
-                >
-                  Download local backup</button
-                ><button
-                  class="button button-outline full-width"
-                  id="restore-backup"
-                >
-                  Restore from backup</button
-                ><input
-                  id="restore-backup-file"
-                  type="file"
-                  accept="application/json,.json"
-                  hidden
-                /><button class="text-button danger-text" id="clear-data">
-                  Clear all local workspace data
-                </button>
-              </section>
-            </aside>
-          </div>
-        </section>
-        <footer class="page-footer">
-          <span>Built around your goals <b>✳</b></span
-          ><span
-            >Northstar <i>·</i> Local app <i>·</i>
-            <button data-go="settings">Privacy & setup</button></span
-          >
-        </footer>
-      </main>
+        </main>
+      </div>
     </div>
 
-    <dialog id="resume-review-dialog" class="modal">
-      <div class="modal-head">
-        <div>
-          <div class="eyebrow small-eyebrow">LOCAL RESUME EXTRACTION</div>
-          <h2 id="resume-review-title">Review extracted details</h2>
-          <p id="resume-review-meta" class="welcome-sub"></p>
-        </div>
-        <button
-          class="close-modal"
-          id="close-resume-review"
-          type="button"
-          aria-label="Close"
-        >
-          ×
-        </button>
-      </div>
-      <p class="resume-review-intro">
-        These are suggestions read from your resume. Select only facts you
-        verify. Editing a value here means you confirm the edited value.
-      </p>
-      <div id="resume-review-content" class="resume-review-content"></div>
-      <div class="modal-foot">
-        <span>Profile changes only after confirmation</span
-        ><button
-          class="button button-outline"
-          id="cancel-resume-review"
-          type="button"
-        >
-          Cancel</button
-        ><button
-          class="button button-primary"
-          id="confirm-resume-facts"
-          type="button"
-        >
-          Confirm selected facts
-        </button>
-      </div>
-    </dialog>
-    <dialog id="job-dialog" class="modal">
-      <form method="dialog" id="job-form">
-        <div class="modal-head">
-          <div>
-            <div class="eyebrow small-eyebrow">ADD A ROLE</div>
-            <h2>Job details</h2>
-          </div>
-          <button class="close-modal" value="cancel" aria-label="Close">
-            ×
-          </button>
-        </div>
-        <div class="form-grid">
-          <label
-            >Job title<input
-              name="title"
-              required
-              placeholder="e.g. Graduate Software Engineer" /></label
-          ><label
-            >Company<input
-              name="company"
-              required
-              placeholder="Company name" /></label
-          ><label
-            >Role family<select name="role">
-              <option>Software Engineering</option>
-              <option>DevOps / SRE</option>
-              <option>AI / ML</option>
-              <option>GenAI / LLM</option>
-              <option>Other</option>
-            </select></label
-          ><label
-            >Location / arrangement<input
-              name="location"
-              required
-              placeholder="Bengaluru, India / Remote from India" /></label
-          ><label
-            >Compensation as posted<input
-              name="compensation"
-              placeholder="e.g. ₹22 LPA or $100k USD" /></label
-          ><label
-            >Work authorization evidence<select name="eligibility">
-              <option value="unknown">Not checked</option>
-              <option value="india">India eligible</option>
-              <option value="remote">Remote from India confirmed</option>
-              <option value="sponsor">Visa sponsorship stated</option>
-              <option value="blocked">
-                Existing local authorization required
-              </option>
-            </select></label
-          ><label
-            >Posting URL<input
-              name="url"
-              type="url"
-              placeholder="https://..." /></label
-          ><label
-            >Posting source<input
-              name="source"
-              placeholder="Company careers / ATS / board"
-          /></label>
-        </div>
-        <label class="full-label"
-          >Job description / notes<textarea
-            name="description"
-            rows="4"
-            placeholder="Paste the requirements and any pay or visa evidence"
-          ></textarea>
-        </label>
-        <div class="modal-foot">
-          <span
-            >Added postings are marked as user-provided, not independently
-            verified.</span
-          ><button class="button button-primary" value="save">Add role</button>
-        </div>
-      </form>
-    </dialog>
-    <dialog id="review-dialog" class="modal review-modal">
-      <div class="modal-head">
-        <div>
-          <div class="eyebrow small-eyebrow">APPLICATION PREVIEW</div>
-          <h2 id="review-title">Review application</h2>
-        </div>
-        <button class="close-modal" id="close-review" aria-label="Close">
-          ×
-        </button>
-      </div>
-      <div class="review-status">
-        <span class="review-icon">◎</span>
-        <div>
-          <strong>Review gate active</strong>
-          <p>
-            Northstar can open public Greenhouse or Lever forms in your browser
-            and fill recognized profile fields. Review all answers there; it
-            will not submit anything.
-          </p>
-        </div>
-      </div>
-      <div class="review-content" id="review-content"></div>
-      <div
-        id="application-preparation-status"
-        class="application-preparation-status"
-      ></div>
-      <div class="modal-foot">
-        <button class="button button-outline" id="cancel-review">Close</button
-        ><button class="button button-outline" id="mark-review">
-          Mark ready for review</button
-        ><button class="button button-primary" id="prepare-application">
-          Prepare form in browser
-        </button>
-      </div>
-    </dialog>
-    <dialog id="email-update-dialog" class="modal">
-      <form id="email-update-form">
-        <div class="modal-head">
-          <div>
-            <div class="eyebrow small-eyebrow">
-              EMAIL EVIDENCE · MANUAL IMPORT
-            </div>
-            <h2>Suggest a tracker update</h2>
-            <p class="welcome-sub">
-              Paste only the relevant email subject or short excerpt. Nothing is
-              read from your mailbox.
-            </p>
-          </div>
-          <button
-            class="close-modal"
-            type="button"
-            data-close-email-update
-            aria-label="Close"
-          >
-            ×
-          </button>
-        </div>
-        <label
-          >Application<select
-            name="jobId"
-            id="email-update-job"
-            required
-          ></select></label
-        ><label
-          >Suggested status<select name="status" required>
-            <option value="applied">Applied</option>
-            <option value="interview">Interview</option>
-            <option value="offer">Offer</option>
-            <option value="rejected">Closed / rejected</option>
-          </select></label
-        ><label
-          >Email subject<input name="subject" maxlength="240" required /></label
-        ><label
-          >Short excerpt or note<textarea
-            name="excerpt"
-            maxlength="600"
-            rows="3"
-            placeholder="Keep only details relevant to this application"
-          ></textarea></label
-        ><label>Email date<input name="date" type="date" /></label>
-        <div class="modal-foot">
-          <span>Suggested changes stay pending until you confirm them.</span
-          ><button
-            class="button button-outline"
-            type="button"
-            data-close-email-update
-          >
-            Cancel</button
-          ><button class="button button-primary" type="submit">
-            Save suggestion
-          </button>
-        </div>
-      </form>
-    </dialog>
-    <div id="toast" class="toast" role="status"></div>
+    <nav class="tabbar" aria-label="Main navigation" id="tab-bar">
+      <button type="button" data-route="today">
+        <svg class="icon" aria-hidden="true"><use href="#i-today"></use></svg>
+        <span>Today</span>
+      </button>
+      <button type="button" data-route="jobs">
+        <svg class="icon" aria-hidden="true"><use href="#i-jobs"></use></svg>
+        <span>Jobs</span>
+      </button>
+      <button type="button" data-route="applications">
+        <svg class="icon" aria-hidden="true"><use href="#i-apps"></use></svg>
+        <span>Applications</span>
+      </button>
+      <button type="button" data-route="profile">
+        <svg class="icon" aria-hidden="true"><use href="#i-profile"></use></svg>
+        <span>Profile</span>
+      </button>
+      <button type="button" data-route="settings">
+        <svg class="icon" aria-hidden="true">
+          <use href="#i-settings"></use>
+        </svg>
+        <span>Settings</span>
+      </button>
+    </nav>
+
+    <div
+      id="toast-region"
+      class="toast-region"
+      role="status"
+      aria-live="polite"
+    ></div>
+
+    <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+    <aside
+      id="drawer"
+      class="drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="drawer-title"
+      hidden
+    ></aside>
+
+    <dialog id="resume-review-dialog" class="dialog dialog-wide"></dialog>
+    <dialog id="wizard-dialog" class="dialog"></dialog>
+    <dialog id="add-job-dialog" class="dialog"></dialog>
+    <dialog id="add-company-dialog" class="dialog"></dialog>
+    <dialog id="answer-dialog" class="dialog"></dialog>
+
+    <svg hidden aria-hidden="true">
+      <symbol id="i-today" viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="17" rx="3" />
+        <path d="M3 9h18M8 2v4M16 2v4" />
+      </symbol>
+      <symbol id="i-jobs" viewBox="0 0 24 24">
+        <rect x="3" y="7" width="18" height="13" rx="2" />
+        <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18" />
+      </symbol>
+      <symbol id="i-apps" viewBox="0 0 24 24">
+        <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
+      </symbol>
+      <symbol id="i-profile" viewBox="0 0 24 24">
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 21a8 8 0 0 1 16 0" />
+      </symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="3" />
+        <path
+          d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.01a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.01a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1Z"
+        />
+      </symbol>
+      <symbol id="i-help" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M9.5 9a2.5 2.5 0 1 1 3.7 2.2c-.7.4-1.2 1-1.2 1.8M12 17h.01" />
+      </symbol>
+      <symbol id="i-search" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-3.5-3.5" />
+      </symbol>
+      <symbol id="i-close" viewBox="0 0 24 24">
+        <path d="M6 6l12 12M18 6 6 18" />
+      </symbol>
+      <symbol id="i-theme" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="4" />
+        <path
+          d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+        />
+      </symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24">
+        <path d="M12 5v14M5 12h14" />
+      </symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24">
+        <path d="M12 16V4M7 9l5-5 5 5M4 20h16" />
+      </symbol>
+      <symbol id="i-external" viewBox="0 0 24 24">
+        <path
+          d="M14 4h6v6M20 4l-9 9M10 5H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5"
+        />
+      </symbol>
+    </svg>
+
     <script type="module" src="/web/main.js"></script>
   </body>
 </html>

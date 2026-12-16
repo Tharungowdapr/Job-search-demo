@@ -117,8 +117,10 @@ export async function handleProfile(ctx, req, res, url) {
   if (resumeExportRoute && req.method === "POST") {
     const format = resumeExportRoute[1].toLowerCase();
     const input = await readJson(req, 10_000);
-    if (!["sde", "ml"].includes(input.variant))
-      return send(res, 400, { error: "Choose the SDE or ML resume template." });
+    if (!["sde", "ml", "data"].includes(input.variant))
+      return send(res, 400, {
+        error: "Choose the SDE, ML or Data resume template.",
+      });
     const keywords = Array.isArray(input.jobKeywords)
       ? input.jobKeywords
           .slice(0, 50)

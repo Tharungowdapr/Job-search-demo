@@ -33,6 +33,7 @@ import { handleMcp } from "./routes/mcp.mjs";
 import { handleIntake } from "./routes/intake.mjs";
 import { handleFeatures } from "./routes/features.mjs";
 import { handleSources } from "./routes/sources.mjs";
+import { handleGoogle, handleGoogleCallback } from "./routes/google.mjs";
 import { createAuth } from "./services/auth.mjs";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -182,6 +183,7 @@ const ROUTES = [
   handleIntake,
   handleFeatures,
   handleSources,
+  handleGoogle,
   handleMcp,
   handleAuth,
   handleApprovals,
@@ -324,6 +326,8 @@ const server = http.createServer(async (req, res) => {
     );
     if (url.pathname === "/healthz" && req.method === "GET")
       handleHealth(req, res);
+    else if (url.pathname === "/oauth/google/callback" && req.method === "GET")
+      await handleGoogleCallback(context, req, res, url);
     else if (url.pathname.startsWith("/api/")) await handleApi(req, res, url);
     else if (req.method === "GET" || req.method === "HEAD")
       await serveStatic(req, res, url);

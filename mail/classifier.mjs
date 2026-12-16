@@ -344,7 +344,11 @@ export async function processMailMessage({
       (classification.confidence >= 0.8 &&
         ["rules"].includes(classification.source)) ||
       classification.confidence >= 0.85;
-    if (autoApply && highConfidence) {
+    const autoEligible =
+      autoApply &&
+      highConfidence &&
+      ["tracking", "interview"].includes(targetStatus);
+    if (autoEligible) {
       match.application.previousState = match.application.state;
       match.application.state = targetStatus;
       match.application.emailThreadId ||= message.threadId || null;

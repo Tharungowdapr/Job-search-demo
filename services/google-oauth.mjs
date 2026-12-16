@@ -75,6 +75,7 @@ export function buildGoogleAuthUrl({
 
 export async function exchangeGoogleCode({
   clientId,
+  clientSecret = "",
   code,
   codeVerifier,
   redirectUri,
@@ -87,6 +88,7 @@ export async function exchangeGoogleCode({
     grant_type: "authorization_code",
     redirect_uri: redirectUri,
   });
+  if (clientSecret) body.set("client_secret", clientSecret);
   const response = await fetchImpl(GOOGLE_TOKEN_URL, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -107,6 +109,7 @@ export async function exchangeGoogleCode({
 
 export async function refreshGoogleToken({
   clientId,
+  clientSecret = "",
   refreshToken,
   fetchImpl = fetch,
 }) {
@@ -116,6 +119,7 @@ export async function refreshGoogleToken({
     refresh_token: refreshToken,
     grant_type: "refresh_token",
   });
+  if (clientSecret) body.set("client_secret", clientSecret);
   const response = await fetchImpl(GOOGLE_TOKEN_URL, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },

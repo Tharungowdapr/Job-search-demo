@@ -1,4 +1,5 @@
 import { applyDecisions, verifyApprovalToken } from "../core/approvals.mjs";
+import { appendAudit } from "../core/audit.mjs";
 import { addAnswer, suggestAnswer } from "../core/answer-bank.mjs";
 import { createNotifier } from "../notify/index.mjs";
 import { createTaskQueue } from "../agent/queue.mjs";
@@ -120,6 +121,33 @@ export async function handleApprovals(ctx, req, res, url) {
       return send(res, 404, { error: "Answer not found." });
     await writeState(data);
     return send(res, 200, { ok: true });
+  }
+  if (answerRoute && req.method === "PUT") {
+    const input = (await readJson(req, 20_000)) || {};
+    const data = await readState();
+    if (!data) return send(res, 404, { error: "Workspace not found." });
+    const entry = (data.answerBank || []).find(
+      (item) => item.id === answerRoute[1],
+    );
+    if (!entry) return send(res, 404, { error: "Answer not found." });
+    if (typeof input.question === "string" && input.question.trim())
+      entry.question = input.question.trim().slice(0, 500);
+    if (typeof input.answer === "string" && input.answer.trim())
+      entry.answer = input.answer.trim().slice(0, 4000);
+    if (["global", "company", "ats"].includes(input.scope))
+      entry.scope = input.scope;
+    if (input.company !== undefined) entry.company = input.company || null;
+    if (input.ats !== undefined) entry.ats = input.ats || null;
+    if (typeof input.confirmed === "boolean") entry.confirmed = input.confirmed;
+    entry.updatedAt = new Date().toISOString();
+    appendAudit(data, {
+      actor: "owner",
+      action: "answer_updated",
+      entityType: "answer",
+      entityId: entry.id,
+    });
+    await writeState(data);
+    return send(res, 200, { answer: entry });
   }
   if (url.pathname === "/api/agent/needs-help" && req.method === "GET") {
     const queue = createTaskQueue({

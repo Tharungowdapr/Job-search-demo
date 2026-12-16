@@ -292,6 +292,17 @@ export const RESUME_TEMPLATES = Object.freeze({
       "data",
     ],
   }),
+  data: Object.freeze({
+    sections: ["projects", "experience", "skills", "education", "achievements"],
+    tags: [
+      "data",
+      "analytics",
+      "sql",
+      "python",
+      "statistics",
+      "machine-learning",
+    ],
+  }),
 });
 
 /** Select and reorder only existing verified bullet IDs; this function never rewrites candidate claims. */

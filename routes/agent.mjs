@@ -1,4 +1,5 @@
 import path from "node:path";
+import { spawn } from "node:child_process";
 import { createTaskQueue } from "../agent/queue.mjs";
 import { DAILY_CHAIN } from "../agent/steps.mjs";
 import { appendAudit } from "../core/audit.mjs";
@@ -110,6 +111,19 @@ export async function handleAgent(ctx, req, res, url) {
         entityId: runId,
       });
       await writeState(data);
+    }
+    // Start the daemon once so the queued steps really run. It exits on its own.
+    try {
+      const root = path.resolve(DATA_DIR, "..");
+      const child = spawn(
+        process.execPath,
+        [path.join(root, "agent", "daemon.mjs"), "--once"],
+        { cwd: root, detached: true, stdio: "ignore", windowsHide: true },
+      );
+      child.on("error", () => {});
+      child.unref();
+    } catch {
+      // The queue keeps the work; the next daemon tick picks it up.
     }
     return send(res, 202, { ok: true, runId, queued: DAILY_CHAIN.length });
   }

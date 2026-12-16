@@ -1,0 +1,1140 @@
+// Settings: a calm sub-menu. Advanced detail lives in settings-advanced.js.
+import { apiJson, downloadText, escapeHtml } from "../api.js";
+import { saveData, saveProfile, setPaused, store } from "../store.js";
+import { toast } from "../toast.js";
+import { listText, toCsv } from "../components/format.js";
+import { renderAdvanced } from "./settings-advanced.js";
+import { refreshStatus } from "../store.js";
+
+const SUBS = [
+  ["general", "General"],
+  ["preferences", "Job preferences"],
+  ["ai", "AI"],
+  ["notifications", "Notifications"],
+  ["connections", "Connections"],
+  ["data", "Data & privacy"],
+  ["advanced", "Advanced"],
+];
+
+const view = { sub: "general" };
+const PAY_OPTIONS = [
+  ["annual", "INR", "Per year (INR)"],
+  ["monthly", "INR", "Per month (INR)"],
+  ["total", "INR", "Total package (INR)"],
+  ["annual", "USD", "Per year (USD)"],
+  ["annual", "EUR", "Per year (EUR)"],
+];
+
+function renderGeneral(body, ctx) {
+  const s = store.data.settings;
+  const paused = Boolean(store.data.settings.paused || store.status?.paused);
+  body.innerHTML = `
+    <form class="card stack" id="settings-general-form">
+      <div class="card-head">
+        <div>
+          <h2>Daily search</h2>
+          <p class="muted small">When Northstar looks for new jobs and prepares your list.</p>
+        </div>
+        <button type="button" class="btn ${paused ? "btn-primary" : "btn-secondary"}" id="settings-pause">${paused ? "Resume" : "Pause everything"}</button>
+      </div>
+      <label class="check">
+        <input type="checkbox" id="settings-schedule-enabled" ${s.scheduleEnabled ? "checked" : ""} />
+        <span>Run a daily search at the time below</span>
+      </label>
+      <div class="form-grid">
+        <label class="field"><span>Time</span><input type="time" id="settings-time" value="${escapeHtml(s.time || "08:00")}" /></label>
+        <label class="field"><span>How often</span>
+          <select id="settings-frequency">
+            ${[
+              ["daily", "Every day"],
+              ["weekdays", "Weekdays only"],
+              ["weekly", "Once a week (Monday)"],
+            ]
+              .map(
+                ([value, label]) =>
+                  `<option value="${value}" ${s.frequency === value ? "selected" : ""}>${label}</option>`,
+              )
+              .join("")}
+          </select>
+        </label>
+        <label class="field"><span>Your time zone</span><input type="text" id="settings-timezone" value="${escapeHtml(s.timezone || "Asia/Kolkata")}" placeholder="Asia/Kolkata" /></label>
+        <label class="field"><span>Jobs to review per day</span><input type="number" id="settings-limit" min="1" max="500" value="${escapeHtml(s.limit || 100)}" /></label>
+      </div>
+      <div class="btn-row">
+        <button type="submit" class="btn btn-primary">Save</button>
+      </div>
+      <p class="small muted">A paused app does nothing until you press Resume. Pause also stops every background step.</p>
+    </form>
+  `;
+  body
+    .querySelector("#settings-pause")
+    .addEventListener("click", async (event) => {
+      event.currentTarget.disabled = true;
+      try {
+        await setPaused(!paused);
+        ctx.rerender();
+      } catch (error) {
+        toast(error.message, { error: true });
+        event.currentTarget.disabled = false;
+      }
+    });
+  body
+    .querySelector("#settings-general-form")
+    .addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const payload = {
+        scheduleEnabled: body.querySelector("#settings-schedule-enabled")
+          .checked,
+        time: body.querySelector("#settings-time").value || "08:00",
+        frequency: body.querySelector("#settings-frequency").value,
+        timezone:
+          body.querySelector("#settings-timezone").value.trim() ||
+          "Asia/Kolkata",
+        limit: Math.max(
+          1,
+          Number(body.querySelector("#settings-limit").value) || 100,
+        ),
+      };
+      try {
+        await saveData(
+          (current) => {
+            Object.assign(current.settings, payload);
+          },
+          { message: "Settings saved" },
+        );
+        await refreshStatus();
+        ctx.rerender();
+      } catch (error) {
+        toast(error.message, { error: true });
+      }
+    });
+}
+
+function renderPreferences(body, ctx) {
+  const profile = store.data.structuredProfile;
+  const prefs = profile.preferences || {};
+  const pay = prefs.minimumCompensation;
+  const payValue = pay
+    ? `${pay.currency}|${pay.basis}`
+    : PAY_OPTIONS[0].slice(0, 2).join("|");
+  body.innerHTML = `
+    <form class="card stack" id="settings-preferences-form">
+      <div class="card-head">
+        <div>
+          <h2>What you are looking for</h2>
+          <p class="muted small">Used to score and filter every job.</p>
+        </div>
+      </div>
+      <div class="form-grid">
+        <label class="field full"><span>Roles you want</span><input type="text" id="pref-roles" value="${escapeHtml((prefs.roleFamilies || []).join(", "))}" placeholder="Software Engineer, ML Engineer, Data Analyst" /><small>Separate with commas.</small></label>
+        <label class="field full"><span>Places you want</span><input type="text" id="pref-locations" value="${escapeHtml((prefs.locations || []).join(", "))}" placeholder="Bengaluru, Remote from India, Hyderabad" /></label>
+        <label class="field"><span>Lowest pay you will accept</span><input type="number" id="pref-pay-amount" min="0" value="${pay ? pay.amount : ""}" placeholder="Empty means no limit" /></label>
+        <label class="field"><span>Pay is</span>
+          <select id="pref-pay-unit">
+            ${PAY_OPTIONS.map(
+              ([basis, currency, label]) =>
+                `<option value="${currency}|${basis}" ${payValue === `${currency}|${basis}` ? "selected" : ""}>${label}</option>`,
+            ).join("")}
+          </select>
+        </label>
+      </div>
+      <div class="row">
+        <label class="check"><input type="checkbox" id="pref-remote" ${prefs.remoteFromIndia !== false ? "checked" : ""} /><span>Open to remote roles</span></label>
+        <label class="check"><input type="checkbox" id="pref-relocation" ${prefs.relocation !== false ? "checked" : ""} /><span>Open to moving city or country</span></label>
+      </div>
+      <label class="field" style="max-width: 220px"><span>Graduation year</span><input type="text" id="pref-batch" maxlength="4" value="${escapeHtml(prefs.batchYear || "")}" placeholder="2027" /></label>
+
+      <details class="collapsible">
+        <summary>More preferences<span class="meta">avoid list, words, notice</span></summary>
+        <div class="collapsible-body">
+          <label class="field"><span>Companies to avoid</span><input type="text" id="pref-blacklist" value="${escapeHtml((prefs.blacklistCompanies || []).join(", "))}" placeholder="Company A, Company B" /></label>
+          <label class="field"><span>Words you want in a job</span><input type="text" id="pref-must" value="${escapeHtml((prefs.mustHaveKeywords || []).join(", "))}" placeholder="Python, backend" /></label>
+          <label class="field"><span>Words you do not want</span><input type="text" id="pref-avoid" value="${escapeHtml((prefs.avoidKeywords || []).join(", "))}" placeholder="Sales, support" /></label>
+          <label class="field"><span>Notice period</span><input type="text" id="pref-notice" value="${escapeHtml(prefs.noticePeriod || "")}" placeholder="30 days" /></label>
+        </div>
+      </details>
+
+      <div class="btn-row">
+        <button type="submit" class="btn btn-primary">Save preferences</button>
+      </div>
+    </form>
+  `;
+  body
+    .querySelector("#settings-preferences-form")
+    .addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const next = structuredClone(store.data.structuredProfile);
+      next.preferences ||= {};
+      next.preferences.roleFamilies = listText(
+        body.querySelector("#pref-roles").value,
+      );
+      next.preferences.locations = listText(
+        body.querySelector("#pref-locations").value,
+      );
+      next.preferences.remoteFromIndia =
+        body.querySelector("#pref-remote").checked;
+      next.preferences.relocation =
+        body.querySelector("#pref-relocation").checked;
+      next.preferences.batchYear = body
+        .querySelector("#pref-batch")
+        .value.trim()
+        .slice(0, 4);
+      next.preferences.blacklistCompanies = listText(
+        body.querySelector("#pref-blacklist").value,
+      );
+      next.preferences.mustHaveKeywords = listText(
+        body.querySelector("#pref-must").value,
+      );
+      next.preferences.avoidKeywords = listText(
+        body.querySelector("#pref-avoid").value,
+      );
+      next.preferences.noticePeriod = body
+        .querySelector("#pref-notice")
+        .value.trim();
+      const amount = Number(body.querySelector("#pref-pay-amount").value);
+      const [currency, basis] = body
+        .querySelector("#pref-pay-unit")
+        .value.split("|");
+      next.preferences.minimumCompensation =
+        Number.isFinite(amount) && amount > 0
+          ? { amount, currency: currency || "INR", basis: basis || "annual" }
+          : null;
+      try {
+        await saveProfile(next);
+        ctx.rerender();
+      } catch (error) {
+        toast(error.message, { error: true });
+      }
+    });
+}
+
+const PROVIDER_LABELS = {
+  groq: "Groq",
+  openai: "OpenAI",
+  anthropic: "Anthropic",
+  gemini: "Google Gemini",
+  openrouter: "OpenRouter",
+  mistral: "Mistral",
+  cerebras: "Cerebras",
+};
+
+async function renderAi(body, ctx) {
+  body.innerHTML = `<div class="card"><div class="skeleton" style="height: 22px; width: 40%"></div><div class="skeleton" style="height: 80px; margin-top: 12px"></div></div>`;
+  let llm = { providers: [], keys: [], routes: [], usage: [] };
+  try {
+    llm = await apiJson("/api/llm");
+  } catch (error) {
+    body.innerHTML = `<div class="card"><p role="alert">Could not load AI settings: ${escapeHtml(error.message)}</p></div>`;
+    return;
+  }
+  const settings = store.data.settings;
+  const choice = settings.aiChoice || (llm.routes?.length ? "keys" : "local");
+  const localModel =
+    settings.localModel ||
+    settings.model ||
+    (store.status && store.status.localModel) ||
+    "";
+  const keys = llm.keys || [];
+  const routes = llm.routes || [];
+
+  body.innerHTML = `
+    <div class="card stack">
+      <div class="card-head">
+        <div>
+          <h2>How should AI help?</h2>
+          <p class="muted small">Job scoring, resume reading and cover letters use this choice. You can change it any time.</p>
+        </div>
+      </div>
+      <div class="stack-sm" role="radiogroup" aria-label="AI choice">
+        <label class="check"><input type="radio" name="ai-choice" value="local" ${choice === "local" ? "checked" : ""} /><span><strong>Free on this computer</strong> - uses Ollama, no account and no cost.</span></label>
+        <label class="check"><input type="radio" name="ai-choice" value="keys" ${choice === "keys" ? "checked" : ""} /><span><strong>Use my API keys</strong> - Groq, OpenAI, Gemini or others, with a fallback order.</span></label>
+        <label class="check"><input type="radio" name="ai-choice" value="none" ${choice === "none" ? "checked" : ""} /><span><strong>Do not use AI</strong> - simple rules only; some features stay basic.</span></label>
+      </div>
+    </div>
+    <div id="ai-detail" class="stack" style="margin-top: 16px"></div>
+  `;
+  body.querySelectorAll('input[name="ai-choice"]').forEach((radio) =>
+    radio.addEventListener("change", async () => {
+      try {
+        await saveData((current) => {
+          current.settings.aiChoice = radio.value;
+        });
+        ctx.rerender();
+      } catch (error) {
+        toast(error.message, { error: true });
+      }
+    }),
+  );
+  const detail = body.querySelector("#ai-detail");
+
+  if (choice === "local") {
+    detail.innerHTML = `
+      <div class="card stack">
+        <div class="card-head">
+          <div>
+            <h3>Free local AI (Ollama)</h3>
+            <p class="muted small">Runs on this computer. Nothing about your profile leaves it. Install Ollama once from ollama.com/download, then check it here.</p>
+          </div>
+        </div>
+        <div class="form-grid">
+          <label class="field"><span>Ollama address</span><input type="url" id="ai-ollama-url" value="${escapeHtml(settings.ollamaUrl || "http://127.0.0.1:11434")}" /></label>
+          <label class="field"><span>Model name</span><input type="text" id="ai-ollama-model" value="${escapeHtml(localModel)}" placeholder="qwen2.5:7b" /></label>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary" id="ai-check-ollama">Check Ollama</button>
+          <button type="button" class="btn btn-primary" id="ai-setup-ollama">Download and use</button>
+        </div>
+        <div class="small muted" id="ai-ollama-status" role="status">Not checked yet. Press Check Ollama to see what is installed.</div>
+      </div>
+    `;
+    const statusBox = detail.querySelector("#ai-ollama-status");
+    const urlValue = () => detail.querySelector("#ai-ollama-url").value.trim();
+    detail
+      .querySelector("#ai-check-ollama")
+      .addEventListener("click", async (event) => {
+        const button = event.currentTarget;
+        button.disabled = true;
+        statusBox.innerHTML = `<span class="spinner"></span> Checking Ollama...`;
+        try {
+          const result = await apiJson("/api/agent/ollama/scan", {
+            method: "POST",
+            body: JSON.stringify({ baseUrl: urlValue() }),
+          });
+          if (!result.available) {
+            statusBox.textContent = `Ollama is not running at ${result.baseUrl}. Install it from ollama.com/download and open it once, then check again.`;
+          } else {
+            const suggested = result.suggestion || {};
+            statusBox.textContent = result.models.length
+              ? `Ollama is ready. Installed: ${result.models.join(", ")}. Suggested: ${suggested.recommended || result.models[0]}.`
+              : `Ollama is running but has no models yet. Press Download and use to get ${suggested.recommended || "a small model"}.`;
+            if (!detail.querySelector("#ai-ollama-model").value)
+              detail.querySelector("#ai-ollama-model").value =
+                suggested.recommended || result.models[0] || "";
+          }
+        } catch (error) {
+          statusBox.textContent = `Could not check Ollama: ${error.message}`;
+        } finally {
+          button.disabled = false;
+        }
+      });
+    detail
+      .querySelector("#ai-setup-ollama")
+      .addEventListener("click", async (event) => {
+        const button = event.currentTarget;
+        const model = detail.querySelector("#ai-ollama-model").value.trim();
+        if (!model) {
+          toast("Type a model name first, or press Check Ollama.", {
+            error: true,
+          });
+          return;
+        }
+        button.disabled = true;
+        button.innerHTML = `<span class="spinner"></span> Preparing...`;
+        statusBox.textContent = `Asking Ollama to download ${model}. This can take a few minutes...`;
+        try {
+          await apiJson("/api/agent/ollama/setup", {
+            method: "POST",
+            body: JSON.stringify({
+              consent: true,
+              pull: true,
+              model,
+              baseUrl: urlValue(),
+            }),
+          });
+          await saveData((current) => {
+            current.settings.aiChoice = "local";
+            current.settings.ollamaUrl = urlValue();
+            current.settings.model = model;
+            current.settings.localModel = model;
+            current.settings.provider = "ollama";
+          });
+          statusBox.textContent = `Ready. ${model} is set for scoring, reading resumes and writing.`;
+          toast("Local AI is ready");
+          ctx.rerender();
+        } catch (error) {
+          statusBox.textContent = `Setup failed: ${error.message}`;
+          toast(error.message, { error: true });
+        } finally {
+          button.disabled = false;
+          button.textContent = "Download and use";
+        }
+      });
+    return;
+  }
+
+  if (choice === "none") {
+    detail.innerHTML = `<div class="card"><p class="muted small">AI features are off. Scoring uses your saved rules and keywords only. Resume reading falls back to basic text matching.</p></div>`;
+    return;
+  }
+
+  // API keys mode
+  const keyOptions = keys
+    .filter((key) => !key.disabled)
+    .map(
+      (key) =>
+        `<option value="${escapeHtml(key.id)}">${escapeHtml(PROVIDER_LABELS[key.provider] || key.provider)} ${key.last4 ? `(...${escapeHtml(key.last4)})` : ""}</option>`,
+    )
+    .join("");
+  detail.innerHTML = `
+    <div class="card stack">
+      <div class="card-head">
+        <div>
+          <h3>My API keys</h3>
+          <p class="muted small">Keys are stored encrypted on this computer and never shown back on this page.</p>
+        </div>
+      </div>
+      ${
+        keys.length
+          ? `<div class="list">${keys
+              .map(
+                (key) => `
+            <div class="provider-row">
+              <div class="grow"><strong>${escapeHtml(PROVIDER_LABELS[key.provider] || key.provider)}</strong><span class="small muted"> ...${escapeHtml(key.last4 || "")}${key.disabled ? " · paused after an error" : ""}</span></div>
+              <button type="button" class="btn btn-danger btn-sm" data-remove-key="${escapeHtml(key.id)}">Remove</button>
+            </div>`,
+              )
+              .join("")}</div>`
+          : `<p class="muted small">No keys saved yet.</p>`
+      }
+      <details class="collapsible">
+        <summary>Add a key<span class="meta">Groq, OpenAI, Gemini and more</span></summary>
+        <div class="collapsible-body">
+          <div class="form-grid">
+            <label class="field"><span>Provider</span>
+              <select id="ai-key-provider">
+                ${Object.entries(PROVIDER_LABELS)
+                  .map(
+                    ([value, label]) =>
+                      `<option value="${value}">${label}</option>`,
+                  )
+                  .join("")}
+              </select>
+            </label>
+            <label class="field"><span>API key</span><input type="password" id="ai-key-value" autocomplete="new-password" placeholder="Paste the key" /></label>
+          </div>
+          <div><button type="button" class="btn btn-secondary btn-sm" id="ai-key-save">Save key</button></div>
+        </div>
+      </details>
+    </div>
+
+    <div class="card stack" style="margin-top: 16px">
+      <div class="card-head">
+        <div>
+          <h3>Models in fallback order</h3>
+          <p class="muted small">If the first model fails, Northstar tries the next one.</p>
+        </div>
+      </div>
+      ${
+        routes.length
+          ? `<div class="list">${routes
+              .map(
+                (route, index) => `
+            <div class="provider-row">
+              <div class="grow"><strong>${index + 1}. ${escapeHtml(PROVIDER_LABELS[route.provider] || route.provider)}</strong><span class="small muted"> ${escapeHtml(route.model)}</span></div>
+              <button type="button" class="btn btn-secondary btn-sm" data-test-route="${index}">Test</button>
+              <button type="button" class="btn btn-danger btn-sm" data-remove-route="${index}">Remove</button>
+            </div>`,
+              )
+              .join("")}</div>`
+          : `<p class="muted small">No model added yet. Add one below.</p>`
+      }
+      <details class="collapsible">
+        <summary>Add a model<span class="meta">pick a saved key, type a model name</span></summary>
+        <div class="collapsible-body">
+          <div class="form-grid">
+            <label class="field"><span>Key</span><select id="ai-route-key">${keyOptions || `<option value="">Save a key first</option>`}</select></label>
+            <label class="field"><span>Model name</span><input type="text" id="ai-route-model" placeholder="llama-3.1-8b-instant" /></label>
+          </div>
+          <div><button type="button" class="btn btn-secondary btn-sm" id="ai-route-add">Add model</button></div>
+        </div>
+      </details>
+      <div class="small muted" id="ai-route-status" role="status"></div>
+    </div>
+  `;
+  const saveRoutes = async (nextRoutes, message) => {
+    try {
+      const result = await apiJson("/api/llm/routes", {
+        method: "PUT",
+        body: JSON.stringify({ routes: nextRoutes }),
+      });
+      if (store.data) store.data.settings.aiChoice = "keys";
+      await saveData((current) => {
+        current.settings.aiChoice = "keys";
+      });
+      toast(message || "Models saved");
+      void result;
+      ctx.rerender();
+    } catch (error) {
+      toast(error.message, { error: true });
+    }
+  };
+  detail.querySelectorAll("[data-remove-key]").forEach((button) =>
+    button.addEventListener("click", async () => {
+      const id = button.dataset.removeKey;
+      button.disabled = true;
+      try {
+        await apiJson(`/api/llm/keys/${encodeURIComponent(id)}`, {
+          method: "DELETE",
+        });
+        const nextRoutes = routes.filter((route) => route.keyId !== id);
+        if (nextRoutes.length !== routes.length)
+          await apiJson("/api/llm/routes", {
+            method: "PUT",
+            body: JSON.stringify({ routes: nextRoutes }),
+          });
+        toast("Key removed");
+        ctx.rerender();
+      } catch (error) {
+        toast(error.message, { error: true });
+        button.disabled = false;
+      }
+    }),
+  );
+  detail
+    .querySelector("#ai-key-save")
+    .addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+      const provider = detail.querySelector("#ai-key-provider").value;
+      const secret = detail.querySelector("#ai-key-value").value.trim();
+      if (!secret) {
+        toast("Paste your API key first.", { error: true });
+        return;
+      }
+      button.disabled = true;
+      try {
+        await apiJson("/api/llm/keys", {
+          method: "POST",
+          body: JSON.stringify({ provider, secret }),
+        });
+        detail.querySelector("#ai-key-value").value = "";
+        toast(`${PROVIDER_LABELS[provider] || provider} key saved`);
+        ctx.rerender();
+      } catch (error) {
+        toast(error.message, { error: true });
+        button.disabled = false;
+      }
+    });
+  detail.querySelectorAll("[data-test-route]").forEach((button) =>
+    button.addEventListener("click", async () => {
+      const route = routes[Number(button.dataset.testRoute)];
+      const statusBox = detail.querySelector("#ai-route-status");
+      button.disabled = true;
+      button.innerHTML = `<span class="spinner"></span>`;
+      try {
+        await apiJson("/api/llm/test", {
+          method: "POST",
+          body: JSON.stringify({ route }),
+        });
+        statusBox.textContent = `${route.model} answered on a test message. It is ready.`;
+        toast("Connection works");
+      } catch (error) {
+        statusBox.textContent = `${route.model} failed: ${error.message}`;
+        toast(error.message, { error: true });
+      } finally {
+        button.disabled = false;
+        button.textContent = "Test";
+      }
+    }),
+  );
+  detail.querySelectorAll("[data-remove-route]").forEach((button) =>
+    button.addEventListener("click", () => {
+      const index = Number(button.dataset.removeRoute);
+      saveRoutes(
+        routes.filter((_, position) => position !== index),
+        "Model removed",
+      );
+    }),
+  );
+  detail.querySelector("#ai-route-add").addEventListener("click", async () => {
+    const keyId = detail.querySelector("#ai-route-key").value;
+    const model = detail.querySelector("#ai-route-model").value.trim();
+    const key = keys.find((item) => item.id === keyId);
+    if (!key) {
+      toast("Save a key first.", { error: true });
+      return;
+    }
+    if (!model) {
+      toast("Type the model name from your provider.", { error: true });
+      return;
+    }
+    await saveRoutes(
+      [...routes, { provider: key.provider, model, keyId: key.id }],
+      "Model added",
+    );
+  });
+}
+
+function renderNotifications(body, ctx) {
+  const n = store.data.settings.notifications || {};
+  const channels = n.channels || {};
+  body.innerHTML = `
+    <form class="card stack" id="settings-notify-form">
+      <div class="card-head">
+        <div>
+          <h2>How should Northstar reach you?</h2>
+          <p class="muted small">Alerts for new matches, help questions and updates.</p>
+        </div>
+      </div>
+      <div class="form-grid">
+        <label class="field full"><span>Phone alerts with ntfy</span><input type="text" id="notify-ntfy-topic" value="${escapeHtml(n.ntfyTopic || "")}" placeholder="Your private topic name, e.g. northstar-tharun-8f2k" /><small>Install the free ntfy app on your phone, subscribe to the same topic, and alerts arrive as push messages.</small></label>
+        <label class="field"><span>Telegram bot key</span><input type="password" id="notify-telegram-key" value="${escapeHtml(n.telegramBotToken || "")}" autocomplete="off" placeholder="From @BotFather" /></label>
+        <label class="field"><span>Telegram chat ID</span><input type="text" id="notify-telegram-chat" value="${escapeHtml(n.telegramChatId || "")}" placeholder="Your chat ID" /></label>
+      </div>
+      <div class="row">
+        <label class="check"><input type="checkbox" id="notify-desktop" ${channels.toast !== false ? "checked" : ""} /><span>Desktop notification on this computer</span></label>
+        <label class="check"><input type="checkbox" id="notify-email" ${channels.gmail ? "checked" : ""} /><span>Email me through Gmail (connect Gmail first)</span></label>
+      </div>
+      <details class="collapsible">
+        <summary>Quiet hours and more<span class="meta">no alerts at night</span></summary>
+        <div class="collapsible-body">
+          <div class="form-grid">
+            <label class="field"><span>Quiet hours start</span><input type="time" id="notify-quiet-start" value="${escapeHtml(n.quietStart || "")}" /></label>
+            <label class="field"><span>Quiet hours end</span><input type="time" id="notify-quiet-end" value="${escapeHtml(n.quietEnd || "")}" /></label>
+            <label class="field full"><span>ntfy server</span><input type="url" id="notify-ntfy-server" value="${escapeHtml(n.ntfyServer || "https://ntfy.sh")}" /></label>
+            <label class="field full"><span>Slack webhook URL</span><input type="url" id="notify-slack" value="${escapeHtml(n.slackWebhookUrl || "")}" placeholder="https://hooks.slack.com/services/..." /></label>
+          </div>
+          <label class="check"><input type="checkbox" id="notify-enabled" ${n.enabled !== false ? "checked" : ""} /><span>Send alerts at all</span></label>
+        </div>
+      </details>
+      <div class="btn-row">
+        <button type="submit" class="btn btn-primary">Save</button>
+        <button type="button" class="btn btn-secondary" id="notify-test">Send a test alert</button>
+      </div>
+      <div class="small muted" id="notify-status" role="status"></div>
+    </form>
+  `;
+  const read = () => ({
+    enabled: body.querySelector("#notify-enabled").checked,
+    ntfyTopic: body.querySelector("#notify-ntfy-topic").value.trim(),
+    ntfyServer:
+      body.querySelector("#notify-ntfy-server").value.trim() ||
+      "https://ntfy.sh",
+    telegramBotToken: body.querySelector("#notify-telegram-key").value.trim(),
+    telegramChatId: body.querySelector("#notify-telegram-chat").value.trim(),
+    slackWebhookUrl: body.querySelector("#notify-slack").value.trim(),
+    quietStart: body.querySelector("#notify-quiet-start").value,
+    quietEnd: body.querySelector("#notify-quiet-end").value,
+    channels: {
+      ntfy: true,
+      telegram: true,
+      slack: true,
+      toast: body.querySelector("#notify-desktop").checked,
+      gmail: body.querySelector("#notify-email").checked,
+    },
+  });
+  body
+    .querySelector("#settings-notify-form")
+    .addEventListener("submit", async (event) => {
+      event.preventDefault();
+      try {
+        await saveData(
+          (current) => {
+            current.settings.notifications = {
+              ...(current.settings.notifications || {}),
+              ...read(),
+            };
+          },
+          { message: "Notifications saved" },
+        );
+        ctx.rerender();
+      } catch (error) {
+        toast(error.message, { error: true });
+      }
+    });
+  body
+    .querySelector("#notify-test")
+    .addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+      const status = body.querySelector("#notify-status");
+      button.disabled = true;
+      status.innerHTML = `<span class="spinner"></span> Sending...`;
+      try {
+        await saveData((current) => {
+          current.settings.notifications = {
+            ...(current.settings.notifications || {}),
+            ...read(),
+          };
+        });
+        const result = await apiJson("/api/notify/test", {
+          method: "POST",
+          body: "{}",
+        });
+        const results = result.results || [];
+        const ok = results
+          .filter((item) => item.ok)
+          .map((item) => item.channel);
+        const skipped = results
+          .filter((item) => !item.ok)
+          .map(
+            (item) =>
+              `${item.channel}${item.error ? ` (${item.error})` : item.skipped ? ` (${item.skipped})` : ""}`,
+          );
+        status.textContent = ok.length
+          ? `Sent through: ${ok.join(", ")}.${skipped.length ? ` Not sent: ${skipped.join(", ")}.` : ""}`
+          : `Nothing was sent. ${skipped.length ? skipped.join(", ") : "Add a phone topic or Telegram details first."}`;
+      } catch (error) {
+        status.textContent = `Test failed: ${error.message}`;
+      } finally {
+        button.disabled = false;
+      }
+    });
+}
+
+async function renderConnections(body, ctx) {
+  body.innerHTML = `<div class="card"><div class="skeleton" style="height: 22px; width: 40%"></div><div class="skeleton" style="height: 80px; margin-top: 12px"></div></div>`;
+  const [google, config, mcp] = await Promise.all([
+    apiJson("/api/google/status").catch(() => ({
+      configured: false,
+      connected: false,
+      email: "",
+      lastSyncAt: null,
+    })),
+    apiJson("/api/config").catch(() => ({
+      gmailConfigured: false,
+      gmailClientId: "",
+    })),
+    apiJson("/api/mcp").catch(() => ({ presets: [], connectors: [] })),
+  ]);
+  const presets = (mcp.presets || []).filter(
+    (preset) => !preset.disabled && preset.url,
+  );
+  const connectors = mcp.connectors || [];
+  const googleConfigured = Boolean(google.configured || config.gmailConfigured);
+  const connectorCard = (preset) => {
+    const existing = connectors.find((item) => item.presetId === preset.id);
+    const connected = existing && existing.status === "connected";
+    return `<article class="card card-tight">
+      <div class="row-between">
+        <div class="grow">
+          <strong>${escapeHtml(preset.name)}</strong>
+          <div class="small muted">${escapeHtml(connected ? "Connected" : existing ? "Added, not connected yet" : "Not connected")}${existing?.lastError ? ` · Last problem: ${escapeHtml(existing.lastError)}` : ""}</div>
+          <div class="small muted">${escapeHtml(preset.note || "")}</div>
+        </div>
+        <div class="btn-row">
+          ${
+            existing
+              ? `<button type="button" class="btn btn-primary btn-sm" data-connect-preset="${escapeHtml(preset.id)}">${connected ? "Reconnect" : "Connect"}</button>
+                 <button type="button" class="btn btn-danger btn-sm" data-disconnect-connector="${escapeHtml(existing.id)}">Disconnect</button>`
+              : `<button type="button" class="btn btn-secondary btn-sm" data-connect-preset="${escapeHtml(preset.id)}">Connect</button>`
+          }
+        </div>
+      </div>
+    </article>`;
+  };
+  body.innerHTML = `
+    <div class="stack">
+      <div class="notice">Each service signs in here separately. Sign-ins from ChatGPT or Claude do not carry over.</div>
+
+      <section class="card stack">
+        <div class="card-head">
+          <div>
+            <h3>Google: Gmail, Calendar and Sheets</h3>
+            <p class="muted small">Reads job-related email, adds interview events to your calendar, and can sync your tracker to Sheets. Nothing is sent without your OK.</p>
+          </div>
+          <span class="badge ${google.connected ? "badge-green" : googleConfigured ? "badge-amber" : ""}">${google.connected ? `Connected${google.email ? `: ${escapeHtml(google.email)}` : ""}` : googleConfigured ? "Ready to connect" : "Needs setup"}</span>
+        </div>
+        ${
+          googleConfigured
+            ? `<div class="btn-row">
+                 ${
+                   google.connected
+                     ? `<button type="button" class="btn btn-secondary btn-sm" id="google-sync">Sync mail now</button>`
+                     : ""
+                 }
+                 <button type="button" class="btn btn-primary btn-sm" id="google-connect">${google.connected ? "Reconnect" : "Connect Google"}</button>
+               </div>
+               <div class="small muted" role="status" id="google-status">${google.lastSyncAt ? `Last mail sync: ${escapeHtml(new Date(google.lastSyncAt).toLocaleString())}` : ""}</div>
+               <details class="collapsible">
+                 <summary>What Google asks for<span class="meta">permissions</span></summary>
+                 <div class="collapsible-body"><ul class="checklist-bullets"><li>Read job-related email</li><li>Create drafts and send email only if you turn it on</li><li>Add interview and deadline events to your calendar</li><li>Save your tracker to a Google Sheet if you use it</li></ul></div>
+               </details>`
+            : `<div class="notice notice-amber">Google sign-in needs a free Google Cloud client ID once. Add <strong>GMAIL_CLIENT_ID</strong> to the <code>.env</code> file in the app folder, then restart Northstar.</div>
+               <details class="collapsible">
+                 <summary>Exact setup steps<span class="meta">about 5 minutes, free</span></summary>
+                 <div class="collapsible-body">
+                   <ol class="checklist-bullets">
+                     <li>Open console.cloud.google.com and create a project.</li>
+                     <li>Enable the Gmail API and Google Calendar API.</li>
+                     <li>Open "OAuth consent screen", choose External, and add your own email as a test user.</li>
+                     <li>Open "Credentials", create an OAuth client ID of type "Web application".</li>
+                     <li>Add the redirect link: <code>http://127.0.0.1:8765/oauth/google/callback</code></li>
+                     <li>Copy the client ID (ends with .apps.googleusercontent.com) into <code>GMAIL_CLIENT_ID=</code> in <code>.env</code>.</li>
+                     <li>Restart Northstar, then press Connect Google.</li>
+                   </ol>
+                 </div>
+               </details>`
+        }
+      </section>
+
+      <section class="stack">
+        <div>
+          <h3>Job sites and work tools</h3>
+          <p class="muted small">Connectors are optional. Each one signs in here and asks before any action. LinkedIn, Naukri, Glassdoor and Indeed stay manual: use alert emails or open them yourself.</p>
+        </div>
+        ${presets.map(connectorCard).join("") || `<p class="muted small">No connector options were loaded.</p>`}
+        <details class="collapsible">
+          <summary>Custom connector<span class="meta">advanced</span></summary>
+          <div class="collapsible-body">
+            <label class="field"><span>Connector address</span><input type="url" id="connector-custom-url" placeholder="https://example.com/mcp" /></label>
+            <label class="field"><span>Name (optional)</span><input type="text" id="connector-custom-name" maxlength="80" placeholder="My job board" /></label>
+            <div><button type="button" class="btn btn-secondary btn-sm" id="connector-custom-add">Add and connect</button></div>
+          </div>
+        </details>
+      </section>
+    </div>
+  `;
+  body
+    .querySelector("#google-connect")
+    ?.addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      try {
+        const result = await apiJson("/api/google/connect", {
+          method: "POST",
+          body: "{}",
+        });
+        if (!result.url)
+          throw new Error("Google sign-in link was not returned.");
+        toast("Opening Google sign-in...");
+        window.location.href = result.url;
+      } catch (error) {
+        toast(error.message, { error: true });
+        button.disabled = false;
+      }
+    });
+  body
+    .querySelector("#google-sync")
+    ?.addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+      const status = body.querySelector("#google-status");
+      button.disabled = true;
+      status.innerHTML = `<span class="spinner"></span> Reading job-related email...`;
+      try {
+        const result = await apiJson("/api/google/sync", {
+          method: "POST",
+          body: "{}",
+        });
+        status.textContent = result.message || "Mail sync finished.";
+        toast("Mail sync finished");
+      } catch (error) {
+        status.textContent = `Sync failed: ${error.message}`;
+        toast(error.message, { error: true });
+      } finally {
+        button.disabled = false;
+      }
+    });
+  body.querySelectorAll("[data-connect-preset]").forEach((button) =>
+    button.addEventListener("click", async () => {
+      const presetId = button.dataset.connectPreset;
+      button.disabled = true;
+      button.innerHTML = `<span class="spinner"></span>`;
+      try {
+        const existing = connectors.find((item) => item.presetId === presetId);
+        let connectorId = existing?.id;
+        if (!connectorId) {
+          const created = await apiJson("/api/mcp/connectors", {
+            method: "POST",
+            body: JSON.stringify({ presetId }),
+          });
+          connectorId = created.connector.id;
+        }
+        await apiJson(`/api/mcp/connectors/${connectorId}/connect`, {
+          method: "POST",
+          body: "{}",
+        });
+        toast("Connected");
+        await renderConnections(body, ctx);
+      } catch (error) {
+        toast(error.message, { error: true });
+        await renderConnections(body, ctx);
+      }
+    }),
+  );
+  body.querySelectorAll("[data-disconnect-connector]").forEach((button) =>
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      try {
+        await apiJson(
+          `/api/mcp/connectors/${button.dataset.disconnectConnector}/disconnect`,
+          { method: "POST", body: "{}" },
+        );
+        toast("Disconnected");
+        await renderConnections(body, ctx);
+      } catch (error) {
+        toast(error.message, { error: true });
+        button.disabled = false;
+      }
+    }),
+  );
+  body
+    .querySelector("#connector-custom-add")
+    ?.addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+      const url = body.querySelector("#connector-custom-url").value.trim();
+      const name = body.querySelector("#connector-custom-name").value.trim();
+      if (!url) {
+        toast("Type the connector address first.", { error: true });
+        return;
+      }
+      button.disabled = true;
+      try {
+        const created = await apiJson("/api/mcp/connectors", {
+          method: "POST",
+          body: JSON.stringify({ url, name }),
+        });
+        await apiJson(`/api/mcp/connectors/${created.connector.id}/connect`, {
+          method: "POST",
+          body: "{}",
+        });
+        toast("Connector added");
+        await renderConnections(body, ctx);
+      } catch (error) {
+        toast(error.message, { error: true });
+        button.disabled = false;
+      }
+    });
+}
+
+async function renderData(body, ctx) {
+  let backups = [];
+  try {
+    backups = (await apiJson("/api/backups")).backups || [];
+  } catch {
+    backups = [];
+  }
+  body.innerHTML = `
+    <div class="stack">
+      <section class="card stack">
+        <div>
+          <h3>What leaves this computer</h3>
+          <p class="muted small">Only these things, and only when you set them up:</p>
+          <ul class="checklist-bullets">
+            <li>Your AI provider gets the text it is asked to read (only if you use API keys).</li>
+            <li>Job sites get search requests when you press Search now.</li>
+            <li>Your phone or email alert service gets alert text (only if you turn alerts on).</li>
+            <li>Google gets email and calendar requests (only after you connect it).</li>
+          </ul>
+          <p class="muted small" style="margin-top: 8px">Your resume files, profile, answers and applications stay on this computer.</p>
+        </div>
+      </section>
+
+      <section class="card stack">
+        <h3>Your data</h3>
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary" id="data-download">Download my data</button>
+          <button type="button" class="btn btn-secondary" id="data-backup">Create a save point</button>
+          <button type="button" class="btn btn-secondary" id="data-export-csv">Export applications as CSV</button>
+        </div>
+        ${
+          backups.length
+            ? `<div class="field"><span>Restore a save point</span>
+                 <div class="row">
+                   <select id="data-backup-select" style="max-width: 320px">${backups
+                     .slice(0, 10)
+                     .map(
+                       (backup) =>
+                         `<option value="${escapeHtml(backup.name)}">${escapeHtml(backup.name)} · ${escapeHtml(
+                           String(backup.createdAt || backup.at || "")
+                             .slice(0, 16)
+                             .replace("T", " "),
+                         )}</option>`,
+                     )
+                     .join("")}</select>
+                   <button type="button" class="btn btn-secondary btn-sm" id="data-restore-backup">Restore</button>
+                 </div>
+               </div>`
+            : `<p class="muted small">No save points yet.</p>`
+        }
+        <details class="collapsible">
+          <summary>Restore from a downloaded file<span class="meta">JSON backup</span></summary>
+          <div class="collapsible-body">
+            <label class="field"><span>Backup file</span><input type="file" id="data-restore-file" accept="application/json,.json" /></label>
+            <p class="small muted">This replaces your current jobs, profile and settings with the file contents.</p>
+          </div>
+        </details>
+        <div class="notice notice-red">
+          <strong>Delete everything</strong>
+          <p class="small" style="margin-bottom: 8px">Removes your profile, jobs, applications, answers, saved alerts and uploaded resumes from this computer. This cannot be undone.</p>
+          <button type="button" class="btn btn-danger btn-sm" id="data-delete-all">Delete all my data</button>
+        </div>
+      </section>
+    </div>
+  `;
+  body.querySelector("#data-download").addEventListener("click", () => {
+    downloadText(
+      `northstar-data-${new Date().toISOString().slice(0, 10)}.json`,
+      JSON.stringify(store.data, null, 2),
+      "application/json",
+    );
+    toast("Data file downloaded");
+  });
+  body
+    .querySelector("#data-backup")
+    .addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      try {
+        const result = await apiJson("/api/backups", {
+          method: "POST",
+          body: "{}",
+        });
+        toast(`Save point created: ${result.name}`);
+        await renderData(body, ctx);
+      } catch (error) {
+        toast(error.message, { error: true });
+        button.disabled = false;
+      }
+    });
+  body.querySelector("#data-export-csv").addEventListener("click", () => {
+    const jobs = store.data.jobs || [];
+    const rows = [
+      [
+        "Company",
+        "Role",
+        "Stage",
+        "Status",
+        "Applied",
+        "Updated",
+        "Location",
+        "Link",
+        "Notes",
+      ],
+      ...(store.data.applications || []).map((app) => {
+        const job = jobs.find((item) => item.id === app.jobId) || {};
+        return [
+          app.company || job.company || "",
+          app.role || app.title || job.title || "",
+          app.stage || app.state || "",
+          app.state || "",
+          app.appliedAt || app.submittedAt || app.createdAt || "",
+          app.updatedAt || "",
+          app.location || job.location || "",
+          job.url || "",
+          typeof app.notes === "string" ? app.notes : "",
+        ];
+      }),
+    ];
+    downloadText(
+      `northstar-applications-${new Date().toISOString().slice(0, 10)}.csv`,
+      toCsv(rows),
+      "text/csv",
+    );
+    toast("Applications exported as CSV");
+  });
+  body
+    .querySelector("#data-restore-backup")
+    ?.addEventListener("click", async () => {
+      const name = body.querySelector("#data-backup-select").value;
+      if (!name) return;
+      if (!window.confirm("Replace your current data with this save point?"))
+        return;
+      try {
+        await apiJson("/api/backups/restore", {
+          method: "POST",
+          body: JSON.stringify({ name }),
+        });
+        toast("Save point restored. Reloading...");
+        setTimeout(() => window.location.reload(), 600);
+      } catch (error) {
+        toast(error.message, { error: true });
+      }
+    });
+  body
+    .querySelector("#data-restore-file")
+    .addEventListener("change", async (event) => {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        const candidate = parsed.data || parsed;
+        if (
+          !candidate ||
+          !Array.isArray(candidate.jobs) ||
+          !candidate.profile ||
+          !candidate.settings
+        )
+          throw new Error(
+            "That file does not look like a Northstar data file.",
+          );
+        if (!window.confirm("Replace your current data with this file?"))
+          return;
+        await apiJson("/api/data", {
+          method: "PUT",
+          body: JSON.stringify(candidate),
+        });
+        toast("Data restored. Reloading...");
+        setTimeout(() => window.location.reload(), 600);
+      } catch (error) {
+        toast(error.message, { error: true });
+      }
+    });
+  body
+    .querySelector("#data-delete-all")
+    .addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+      if (
+        !window.confirm(
+          "Delete all your Northstar data from this computer? This cannot be undone.",
+        )
+      )
+        return;
+      if (!window.confirm("Last check: delete everything now?")) return;
+      button.disabled = true;
+      try {
+        for (const resume of store.resumes || []) {
+          await apiJson(`/api/resumes/${encodeURIComponent(resume.id)}`, {
+            method: "DELETE",
+          }).catch(() => {});
+        }
+        const fresh = {
+          jobs: [],
+          profile: {},
+          settings: {},
+          structuredProfile: null,
+          applications: [],
+          answerBank: [],
+          calendarEvents: [],
+          activity: [],
+          scanRuns: [],
+        };
+        await apiJson("/api/data", {
+          method: "PUT",
+          body: JSON.stringify(fresh),
+        });
+        toast("All data deleted. Reloading...");
+        setTimeout(() => window.location.reload(), 600);
+      } catch (error) {
+        toast(error.message, { error: true });
+        button.disabled = false;
+      }
+    });
+}
+
+export function renderSettings(root, ctx, options = {}) {
+  if (options.sub) view.sub = options.sub;
+  root.innerHTML = `
+    <div class="stack">
+      <div class="subnav" role="tablist" aria-label="Settings sections">
+        ${SUBS.map(
+          ([id, label]) =>
+            `<button type="button" class="tab" role="tab" data-sub="${id}" aria-current="${view.sub === id}">${label}</button>`,
+        ).join("")}
+      </div>
+      <div id="settings-body"></div>
+    </div>
+  `;
+  root.querySelectorAll("[data-sub]").forEach((button) =>
+    button.addEventListener("click", () => {
+      view.sub = button.dataset.sub;
+      ctx.rerender();
+    }),
+  );
+  const body = root.querySelector("#settings-body");
+  if (view.sub === "preferences") renderPreferences(body, ctx);
+  else if (view.sub === "ai") renderAi(body, ctx);
+  else if (view.sub === "notifications") renderNotifications(body, ctx);
+  else if (view.sub === "connections") renderConnections(body, ctx);
+  else if (view.sub === "data") renderData(body, ctx);
+  else if (view.sub === "advanced") renderAdvanced(body, ctx);
+  else renderGeneral(body, ctx);
+}
