@@ -117,6 +117,7 @@ export function profileMatch(job = {}, profile = {}) {
   const mergedPrefs =
     (profile &&
       (profile.preferences || profile.structuredProfile?.preferences)) ||
+    (profile && typeof profile === "object" ? profile : {}) ||
     {};
   const p = mergedPrefs && typeof mergedPrefs === "object" ? mergedPrefs : {};
   const reasons = [];
@@ -157,6 +158,7 @@ export function profileMatch(job = {}, profile = {}) {
   if (minComp && typeof minComp === "object") {
     const amount = Number(minComp.amount);
     const currency = String(minComp.currency || "INR").toUpperCase();
+    const basis = String(minComp.basis || "annual").toLowerCase();
     if (Number.isFinite(amount) && amount > 0) {
       const salaryText = [job.salaryText, job.salary, job.compensation, job.pay]
         .filter(Boolean)
@@ -164,11 +166,13 @@ export function profileMatch(job = {}, profile = {}) {
       if (salaryText) {
         try {
           const pay = parsePay(salaryText);
-          const floorInr =
+          let annualAmount = amount;
+          if (basis === "monthly") annualAmount = amount * 12;
+          const rate =
             currency === "INR"
-              ? amount
-              : amount *
-                (DEFAULT_FX_RATES?.[currency] || DEFAULT_FX_RATES?.USD || 1);
+              ? 1
+              : DEFAULT_FX_RATES?.[currency] || DEFAULT_FX_RATES?.USD || 1;
+          const floorInr = annualAmount * rate;
           // Use annualInr from parsePay for comparison when currency differs.
           const jobAnnualInr = pay?.minAnnualInr ?? pay?.annualInr;
           if (
@@ -275,6 +279,7 @@ export function jobUrlKeys(job) {
 export async function runScan({
   registry,
   data = { jobs: [], scanRuns: [], settings: {} },
+  profile = null,
   profileInput = null,
   entriesByProvider = {},
   now: _now = new Date(),
@@ -305,16 +310,16 @@ export async function runScan({
       return true;
     });
   // Resolve profile: accept param, fall back to data.structuredProfile, then data.profile
-  let resolvedProfile = profileInput;
+  let resolvedProfile = profile || profileInput;
   if (!resolvedProfile && data && data.structuredProfile)
     resolvedProfile = data.structuredProfile;
   if (!resolvedProfile && data && data.profile) resolvedProfile = data.profile;
-  const profile = resolvedProfile;
+  const resolved = resolvedProfile;
   const profilePref =
-    profile && profile.preferences && typeof profile.preferences === "object"
-      ? profile.preferences
-      : profile && typeof profile === "object"
-        ? profile
+    resolved && resolved.preferences && typeof resolved.preferences === "object"
+      ? resolved.preferences
+      : resolved && typeof resolved === "object"
+        ? resolved
         : {};
   const filteredCount = { value: 0 };
   const checkpointState = checkpoint || {
