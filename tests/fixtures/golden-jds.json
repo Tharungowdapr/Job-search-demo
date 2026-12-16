@@ -1,0 +1,142 @@
+[
+  {
+    "id": "g01",
+    "title": "Backend Engineer",
+    "company": "Acme",
+    "description": "Python FastAPI backend, 0-2 years experience, Bengaluru, ₹24 LPA.",
+    "expected": "apply"
+  },
+  {
+    "id": "g02",
+    "title": "Software Engineer Intern",
+    "company": "Beta",
+    "description": "Summer internship for 2027 batch, Python and SQL, stipend ₹40,000/month.",
+    "expected": "apply"
+  },
+  {
+    "id": "g03",
+    "title": "Junior Data Analyst",
+    "company": "Gamma",
+    "description": "SQL, Excel, Python analytics for freshers, remote India.",
+    "expected": "apply"
+  },
+  {
+    "id": "g04",
+    "title": "ML Engineer",
+    "company": "Delta",
+    "description": "Build RAG pipelines with Python, PyTorch and FastAPI. 1-3 years.",
+    "expected": "apply"
+  },
+  {
+    "id": "g05",
+    "title": "Full Stack Developer",
+    "company": "Echo",
+    "description": "React and Node.js product team, new grad welcome, Hyderabad.",
+    "expected": "apply"
+  },
+  {
+    "id": "g06",
+    "title": "Senior Staff Software Engineer",
+    "company": "Zeta",
+    "description": "10+ years distributed systems, lead architecture.",
+    "expected": "skip"
+  },
+  {
+    "id": "g07",
+    "title": "Engineering Manager",
+    "company": "Eta",
+    "description": "Manage 12 engineers, 8+ years experience required.",
+    "expected": "skip"
+  },
+  {
+    "id": "g08",
+    "title": "Principal Architect",
+    "company": "Theta",
+    "description": "15 years enterprise architecture, US only.",
+    "expected": "skip"
+  },
+  {
+    "id": "g09",
+    "title": "Sales Executive",
+    "company": "Iota",
+    "description": "Field sales, 5 years quota carrying.",
+    "expected": "skip"
+  },
+  {
+    "id": "g10",
+    "title": "Backend Engineer",
+    "company": "Kappa",
+    "description": "Python APIs, 5-8 years experience, Bengaluru, ₹35 LPA.",
+    "expected": "maybe"
+  },
+  {
+    "id": "g11",
+    "title": "Data Scientist",
+    "company": "Lambda",
+    "description": "Machine learning models in Python, 2-4 years, remote India.",
+    "expected": "maybe"
+  },
+  {
+    "id": "g12",
+    "title": "Platform Engineer",
+    "company": "Mu",
+    "description": "Kubernetes, Go, 3+ years, Bengaluru.",
+    "expected": "maybe"
+  },
+  {
+    "id": "g13",
+    "title": "Frontend Engineer",
+    "company": "Nu",
+    "description": "React TypeScript, 1-3 years, remote.",
+    "expected": "maybe"
+  },
+  {
+    "id": "g14",
+    "title": "Backend Developer",
+    "company": "Xi",
+    "description": "Java Spring Boot, 0-2 years, Pune, ₹12 LPA.",
+    "expected": "maybe"
+  },
+  {
+    "id": "g15",
+    "title": "AI Engineer",
+    "company": "Omicron",
+    "description": "LLM applications, Python, 2+ years, hybrid Bengaluru.",
+    "expected": "maybe"
+  },
+  {
+    "id": "g16",
+    "title": "DevOps Engineer",
+    "company": "Pi",
+    "description": "AWS, Docker, CI/CD, 1-3 years, remote India.",
+    "expected": "maybe"
+  },
+  {
+    "id": "g17",
+    "title": "Software Engineer",
+    "company": "Rho",
+    "description": "C++ systems role, 0-2 years, Bengaluru.",
+    "expected": "maybe"
+  },
+  {
+    "id": "g18",
+    "title": "QA Automation Engineer",
+    "company": "Sigma",
+    "description": "Playwright and Python testing, 1-2 years, remote.",
+    "expected": "apply"
+  },
+  {
+    "id": "g19",
+    "title": "Product Designer",
+    "company": "Tau",
+    "description": "Figma design systems, 3+ years.",
+    "expected": "skip"
+  },
+  {
+    "id": "g20",
+    "title": "Backend Engineer",
+    "company": "Upsilon",
+    "description": "Python microservices, 0-2 years, remote India, ₹20 LPA.",
+    "expected": "apply"
+  }
+]
