@@ -318,6 +318,8 @@ function openApplicationDrawer(id, ctx) {
   const tailored = (data.tailoredResumes || []).find(
     (item) => item.jobId === app.jobId,
   );
+  const tailoredResumeId =
+    tailored?.resumeId || app.resumeId || app.tailoredResume?.resumeId || "";
   const notes =
     typeof app.notes === "string"
       ? app.notes
@@ -365,7 +367,7 @@ function openApplicationDrawer(id, ctx) {
                <h3 style="margin: 0">Tailored resume for this role</h3>
                <p class="small muted" style="margin: 0">Role family: ${escapeHtml(tailored?.roleFamily || app.tailoredResume?.roleFamily || "custom")}${tailored?.valid === false ? " · review unsupported claims" : ""}</p>
                ${
-                 tailored?.resumeId
+                 tailoredResumeId
                    ? `<div><button type="button" class="btn btn-secondary btn-sm" id="drawer-download-tailored">Download tailored PDF</button></div>`
                    : `<p class="small muted" style="margin: 0">Open the job and press Tailor resume to save a downloadable PDF.</p>`
                }
@@ -514,9 +516,11 @@ function openApplicationDrawer(id, ctx) {
         const entry = (store.data.tailoredResumes || []).find(
           (item) => item.jobId === app.jobId,
         );
-        if (!entry?.resumeId) throw new Error("Tailored resume is missing.");
+        const resumeId =
+          entry?.resumeId || app.resumeId || app.tailoredResume?.resumeId;
+        if (!resumeId) throw new Error("Tailored resume is missing.");
         await downloadFrom(
-          `/api/resumes/${encodeURIComponent(entry.resumeId)}`,
+          `/api/resumes/${encodeURIComponent(resumeId)}`,
           {},
           `Tailored-${info.company}-${info.role}.pdf`,
         );

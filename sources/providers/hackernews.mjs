@@ -26,14 +26,30 @@ export default {
       { source: "hackernews" },
     );
     const comments = (thread.children || []).slice(0, 120);
+    const isUrl = (value) => /^https?:\/\//i.test(value || "");
+    const looksLikePlace = (value) =>
+      /^(remote|onsite|on-site|hybrid|full[- ]?time|part[- ]?time|contract|internship|permanent)$/i.test(
+        value || "",
+      ) ||
+      /^[A-Za-z .'-]+,\s*[A-Za-z .'-]+(?:,\s*[A-Za-z .'-]+)?$/.test(
+        value || "",
+      );
     return comments
       .filter((comment) => comment.text)
       .map((comment) => {
         const text = htmlToText(comment.text);
         const firstLine = text.split("\n")[0] || text.slice(0, 120);
-        const pieces = firstLine.split("|").map((part) => part.trim());
-        const title = pieces[0] || "Role at HN Who is Hiring";
-        const company = pieces[1] || title;
+        // Hacker News "Who is hiring" posts start with "Company | Role | Location | ...".
+        const pieces = firstLine
+          .split("|")
+          .map((part) => part.trim())
+          .filter(Boolean);
+        const company = pieces[0] || "Hacker News";
+        const title =
+          pieces
+            .slice(1)
+            .find((part) => !isUrl(part) && !looksLikePlace(part)) || "";
+        if (!title) return null;
         const loc = normalizeLocation(
           pieces.slice(2).join(" "),
           /remote/i.test(text) ? "remote" : "",
@@ -42,6 +58,7 @@ export default {
           externalId: String(comment.id),
           title,
           company,
+          hnFieldsFixed: true,
           location: loc.location,
           remote: loc.remote,
           url: `https://news.ycombinator.com/item?id=${comment.id}`,
@@ -52,6 +69,7 @@ export default {
           employmentType: /intern/i.test(title) ? "internship" : "",
           ats: "hackernews",
         };
-      });
+      })
+      .filter(Boolean);
   },
 };

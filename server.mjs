@@ -166,11 +166,13 @@ try {
     } catch {
       restored = false;
     }
+    const hnFieldsFixed = migrateSwappedHackerNews(startupData);
     let post = null;
     const needsPrefFilter =
       Number(startupData.settings?.preferenceFilterVersion || 0) < 3;
     if (
       needsPrefFilter ||
+      hnFieldsFixed ||
       (startupData.jobs || []).some(
         (job) => !job.demo && !Number.isFinite(Number(job.score)),
       )
@@ -181,11 +183,12 @@ try {
         preferenceFilterVersion: 3,
       };
     }
-    if (migrated || restored || post) {
+    if (migrated || restored || hnFieldsFixed || post) {
       await writeState(startupData);
       logEvent("info", "startup_migration", {
         secretsMovedToVault: migrated,
         providersRestored: restored,
+        hackNewsFieldsFixed: hnFieldsFixed,
         jobsScored: post?.scored || 0,
         digestItems: post?.digestItems || 0,
       });
@@ -194,6 +197,71 @@ try {
 } catch (error) {
   logEvent("error", "startup_migration_failed", { message: error.message });
 }
+function decodeHtmlText(value) {
+  return String(value || "")
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) =>
+      String.fromCodePoint(parseInt(hex, 16)),
+    )
+    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
+    .replace(/&amp;/gi, "&");
+}
+
+// Older Hacker News imports put the role in `company` and the company in
+// `title`. Swap them once and carry the corrected labels into applications.
+function migrateSwappedHackerNews(data) {
+  let changed = false;
+  const fixed = new Map();
+  data.jobs = (data.jobs || []).map((job) => {
+    const isHackerNews =
+      job.source === "hackernews" ||
+      job.sourceName === "Hacker News Who is Hiring" ||
+      job.ats === "hackernews";
+    if (!isHackerNews || job.hnFieldsFixed) return job;
+    const oldTitle = decodeHtmlText(job.title);
+    const oldCompany = decodeHtmlText(job.company);
+    const company = oldTitle || "Hacker News";
+    let title = oldCompany;
+    if (!title || /^https?:\/\//i.test(title)) title = "Software Engineer";
+    const next = {
+      ...job,
+      title,
+      company,
+      hnFieldsFixed: true,
+    };
+    fixed.set(job.id, next);
+    changed = true;
+    return next;
+  });
+  if (!fixed.size) return false;
+  data.applications = (data.applications || []).map((app) => {
+    const job = fixed.get(app.jobId);
+    if (!job) return app;
+    changed = true;
+    return {
+      ...app,
+      jobTitle: job.title,
+      company: job.company,
+      tailoredResume: app.tailoredResume
+        ? { ...app.tailoredResume, jobTitle: job.title, company: job.company }
+        : app.tailoredResume,
+    };
+  });
+  data.tailoredResumes = (data.tailoredResumes || []).map((entry) => {
+    const job = fixed.get(entry.jobId);
+    if (!job) return entry;
+    changed = true;
+    return {
+      ...entry,
+      jobTitle: job.title,
+      company: job.company,
+      variant: entry.variant
+        ? { ...entry.variant, jobTitle: job.title, company: job.company }
+        : entry.variant,
+    };
+  });
+  return changed;
+}
+
 async function recoverInterruptedSubmissions(data) {
   if (!data || !Array.isArray(data.applications)) return data;
   let changed = false;

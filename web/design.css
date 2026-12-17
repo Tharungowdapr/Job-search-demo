@@ -862,9 +862,11 @@ textarea[aria-invalid="true"] {
   border-radius: var(--radius);
   padding: var(--s-3);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s-2);
   align-content: start;
   min-width: 190px;
+  overflow: hidden;
 }
 .board-col h3 {
   font-size: var(--text-14);
@@ -878,8 +880,18 @@ textarea[aria-invalid="true"] {
   padding: var(--s-3);
   text-align: left;
   width: 100%;
+  min-width: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.board-card strong,
+.board-card span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 .board-card:hover {
   border-color: var(--line-strong);
