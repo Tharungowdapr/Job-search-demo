@@ -1,6 +1,6 @@
 // Himalayas public feed provider. Ported (MIT) concept from career-ops providers/himalayas.mjs
 // Copyright (c) 2026 Santiago Fernández de Valderrama. See NOTICE.md / docs/ATTRIBUTION.md.
-import { htmlToText } from "./_shared.mjs";
+import { htmlToText, normalizeLocation } from "./_shared.mjs";
 
 export default {
   id: "himalayas",
