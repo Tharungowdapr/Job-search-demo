@@ -219,3 +219,12 @@ SMOKE OK
 - Host allowlists added for bamboohr.com, breezy.hr, myworkdayjobs.com and myworkdaysite.com. Add-company route keeps tenant/site/host for Workday URLs.
 - Registry: a provider marked `blocked` now retries after the 5-minute cooldown (half-open) instead of staying blocked forever.
 - Config-required stubs reduced from 15 to 11 (remaining: darwinbox, keka, zoho-recruit, turbohire, ripplehire, eightfold, oraclecloud, successfactors, getro, consider, builtin); techinasia remains blocked.
+
+### Feature pass 2 — external service sign-in (2026-12-17)
+
+- MCP connector sign-in is now wired end to end: `POST /api/mcp/connectors/:id/connect` tries the connector with a stored token; on an OAuth/auth error it discovers the server's OAuth metadata, registers a client (PKCE) and returns an authorization link.
+- Local callback `GET /oauth/mcp/callback` exchanges the code, stores the access and refresh tokens in the AES-256-GCM vault (`llm-vault.json`), and never writes raw tokens to the workspace file.
+- Tokens refresh when expired (refresh token rotation). Disconnect closes the client and removes the vault entry.
+- `POST /api/mcp/connectors/:id/authorize` starts sign-in explicitly. Settings shows "Waiting for sign-in" while a sign-in is pending and follows the returned link. After the callback the app returns to Settings and shows a toast.
+- Verified with a mock OAuth server and mock MCP client: connect returned an auth link, the callback completed sign-in, the vault token was used, the workspace held no raw token, and disconnect removed the vault entry.
+- Live sign-in against Slack, Notion, GitHub or Indeed still needs the owner's accounts; a server that does not advertise OAuth metadata or dynamic client registration returns a clear error.

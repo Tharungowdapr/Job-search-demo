@@ -29,7 +29,7 @@ import { handleAuth } from "./routes/auth.mjs";
 import { handleApprovals } from "./routes/approvals.mjs";
 import { handleAssist } from "./routes/assist.mjs";
 import { handleDiagnostics } from "./routes/diagnostics.mjs";
-import { handleMcp } from "./routes/mcp.mjs";
+import { handleMcp, handleMcpCallback } from "./routes/mcp.mjs";
 import { handleIntake } from "./routes/intake.mjs";
 import { handleFeatures } from "./routes/features.mjs";
 import { handleSources } from "./routes/sources.mjs";
@@ -328,6 +328,8 @@ const server = http.createServer(async (req, res) => {
       handleHealth(req, res);
     else if (url.pathname === "/oauth/google/callback" && req.method === "GET")
       await handleGoogleCallback(context, req, res, url);
+    else if (url.pathname === "/oauth/mcp/callback" && req.method === "GET")
+      await handleMcpCallback(context, req, res, url);
     else if (url.pathname.startsWith("/api/")) await handleApi(req, res, url);
     else if (req.method === "GET" || req.method === "HEAD")
       await serveStatic(req, res, url);

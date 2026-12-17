@@ -2,9 +2,18 @@ import { randomUUID } from "node:crypto";
 import { checkSafeMcpUrl } from "./security.mjs";
 import { findPreset, MCP_PRESETS } from "./presets.mjs";
 import { appendAudit } from "../core/audit.mjs";
+import {
+  createMcpState,
+  discoverOAuthMetadata,
+  exchangeMcpCode,
+  refreshMcpToken,
+  registerClient,
+} from "./oauth.mjs";
 
 const GATED_TOOL_PATTERN =
   /\b(send|delete|remove|apply|submit|post|create|update|purchase|pay|archive|schedule)\b/i;
+const AUTH_ERROR_PATTERN =
+  /\b401\b|\bunauthori[sz]ed\b|authentication required|not authenticated|\boauth\b|\bbearer\b|access token|invalid token|needs? (?:sign|log)[ -]?in/i;
 
 export function isGatedTool(name = "") {
   const words = String(name)
@@ -14,10 +23,19 @@ export function isGatedTool(name = "") {
   return GATED_TOOL_PATTERN.test(words);
 }
 
+export function isAuthError(error) {
+  const text = `${error?.message || ""} ${error?.code || ""}`;
+  return AUTH_ERROR_PATTERN.test(text);
+}
+
 export function createMcpManager({
   workspace,
   clientFactory = null,
   now = () => new Date(),
+  secretVault = null,
+  oauthState = createMcpState(),
+  fetchImpl = fetch,
+  oauthRedirectUri = "http://127.0.0.1:8765/oauth/mcp/callback",
 } = {}) {
   const clients = new Map();
 
@@ -42,10 +60,71 @@ export function createMcpManager({
       tools: connector.tools || [],
       allowedTools: connector.allowedTools || [],
       scopes: connector.scopes || [],
-      hasTokens: Boolean(connector.tokens),
+      hasTokens: Boolean(connector.tokenRef || connector.tokens),
       lastError: connector.lastError || null,
       connectedAt: connector.connectedAt || null,
     };
+  }
+
+  async function readVaultJson(ref) {
+    if (!secretVault || !ref) return null;
+    try {
+      const raw = await secretVault.getSecret(ref);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function loadTokens(connector) {
+    let stored = connector.tokenRef
+      ? await readVaultJson(connector.tokenRef)
+      : connector.tokens || null;
+    if (!stored) return null;
+    const expired =
+      stored.expiresAt && stored.expiresAt <= now().getTime() + 60_000;
+    if (!expired || !stored.refreshToken || !connector.oauth?.tokenEndpoint)
+      return stored;
+    const clientSecretPayload = connector.oauth.clientSecretRef
+      ? await readVaultJson(connector.oauth.clientSecretRef)
+      : null;
+    const refreshed = await refreshMcpToken({
+      tokenEndpoint: connector.oauth.tokenEndpoint,
+      clientId: connector.oauth.clientId,
+      clientSecret: clientSecretPayload?.clientSecret || null,
+      refreshToken: stored.refreshToken,
+      resource: connector.oauth.resource || null,
+      fetchImpl,
+    });
+    stored = {
+      ...stored,
+      accessToken: refreshed.accessToken,
+      refreshToken: refreshed.refreshToken,
+      expiresAt: refreshed.expiresAt,
+      scope: refreshed.scope || stored.scope || "",
+    };
+    if (secretVault) {
+      let ref = connector.tokenRef;
+      if (ref) await secretVault.updateSecret(ref, JSON.stringify(stored));
+      else {
+        const created = await secretVault.putRaw({
+          provider: "mcp",
+          label: connector.name || "MCP sign-in",
+          secret: JSON.stringify(stored),
+        });
+        ref = created.id;
+      }
+      await mutate((data) => {
+        const target = data.mcpConnectors.find(
+          (item) => item.id === connector.id,
+        );
+        if (target) {
+          target.tokenRef = ref;
+          delete target.tokens;
+        }
+      });
+    }
+    return stored;
   }
 
   async function listConnectors() {
@@ -99,7 +178,7 @@ export function createMcpManager({
     return publicConnector(connector);
   }
 
-  async function connect({ connectorId, client = null } = {}) {
+  async function attachClient({ connectorId, client = null } = {}) {
     const data = await workspace.read();
     const connector = (data?.mcpConnectors || []).find(
       (item) => item.id === connectorId,
@@ -108,8 +187,10 @@ export function createMcpManager({
     const check = checkSafeMcpUrl(connector.url);
     if (!check.ok) throw new Error(check.error);
     let active = client;
-    if (!active && typeof clientFactory === "function")
-      active = await clientFactory({ connector });
+    if (!active && typeof clientFactory === "function") {
+      const tokens = await loadTokens(connector);
+      active = await clientFactory({ connector: { ...connector, tokens } });
+    }
     if (!active)
       throw new Error(
         "MCP client is not available. Install @modelcontextprotocol/sdk or supply a client.",
@@ -162,6 +243,175 @@ export function createMcpManager({
       );
       throw error;
     }
+  }
+
+  async function startOAuth({ connectorId, redirectUri = null } = {}) {
+    if (!oauthState) throw new Error("OAuth state store is not available.");
+    const data = await workspace.read();
+    const connector = (data?.mcpConnectors || []).find(
+      (item) => item.id === connectorId,
+    );
+    if (!connector) throw new Error("Connector not found.");
+    const check = checkSafeMcpUrl(connector.url);
+    if (!check.ok) throw new Error(check.error);
+    const callback =
+      redirectUri || connector.oauth?.redirectUri || oauthRedirectUri;
+    const metadata = await discoverOAuthMetadata(connector.url, { fetchImpl });
+    const issuer = metadata.issuer || new URL(connector.url).origin;
+    let clientId = connector.oauth?.clientId || null;
+    let clientSecretRef = connector.oauth?.clientSecretRef || null;
+    if (!clientId || connector.oauth?.issuer !== issuer) {
+      if (metadata.registration_endpoint) {
+        const registered = await registerClient(
+          metadata.registration_endpoint,
+          {
+            redirectUris: [callback],
+            fetchImpl,
+          },
+        );
+        clientId = registered.clientId;
+        if (registered.clientSecret && secretVault) {
+          const created = await secretVault.putRaw({
+            provider: "mcp",
+            label: `MCP client secret for ${connector.name || connector.url}`,
+            secret: JSON.stringify({ clientSecret: registered.clientSecret }),
+          });
+          clientSecretRef = created.id;
+        }
+      } else if (!clientId) {
+        throw new Error(
+          "This server does not offer automatic sign-in registration. It may not support sign-in from local apps.",
+        );
+      }
+    }
+    const resource = metadata.resource || connector.url;
+    const started = oauthState.start({
+      connectorId,
+      redirectUri: callback,
+      metadata,
+      clientId,
+      scopes: [],
+      resource,
+    });
+    await mutate(
+      (next) => {
+        const target = next.mcpConnectors.find(
+          (item) => item.id === connectorId,
+        );
+        if (!target) throw new Error("Connector not found.");
+        target.oauth = {
+          issuer,
+          clientId,
+          clientSecretRef,
+          tokenEndpoint: metadata.token_endpoint,
+          authorizationEndpoint: metadata.authorization_endpoint,
+          registrationEndpoint: metadata.registration_endpoint || null,
+          resource,
+          redirectUri: callback,
+        };
+        target.status = "signing_in";
+        target.lastError = null;
+      },
+      {
+        actor: "owner",
+        action: "mcp_oauth_started",
+        entityType: "mcp",
+        entityId: connectorId,
+        details: { issuer },
+      },
+    );
+    return { authorizationUrl: started.authorizeUrl };
+  }
+
+  async function connect({
+    connectorId,
+    client = null,
+    redirectUri = null,
+  } = {}) {
+    try {
+      return await attachClient({ connectorId, client });
+    } catch (error) {
+      const data = await workspace.read();
+      const connector = (data?.mcpConnectors || []).find(
+        (item) => item.id === connectorId,
+      );
+      if (connector && secretVault && isAuthError(error)) {
+        const started = await startOAuth({ connectorId, redirectUri });
+        return {
+          needsAuthorization: true,
+          authorizationUrl: started.authorizationUrl,
+          connector: publicConnector(connector),
+        };
+      }
+      throw error;
+    }
+  }
+
+  async function finishOAuth({ state, code } = {}) {
+    if (!oauthState) throw new Error("OAuth state store is not available.");
+    const consumed = oauthState.consume({ state, code });
+    if (!consumed.ok) throw new Error(consumed.error);
+    const entry = consumed.entry;
+    const data = await workspace.read();
+    const connector = (data?.mcpConnectors || []).find(
+      (item) => item.id === entry.connectorId,
+    );
+    if (!connector) throw new Error("Connector not found.");
+    if (!secretVault)
+      throw new Error("Secret vault is not available to store sign-in tokens.");
+    const clientSecretPayload = connector.oauth?.clientSecretRef
+      ? await readVaultJson(connector.oauth.clientSecretRef)
+      : null;
+    const tokens = await exchangeMcpCode({
+      tokenEndpoint: entry.metadata.token_endpoint,
+      clientId: entry.clientId,
+      clientSecret: clientSecretPayload?.clientSecret || null,
+      code,
+      codeVerifier: entry.verifier,
+      redirectUri: entry.redirectUri,
+      resource: entry.resource || null,
+      fetchImpl,
+    });
+    const stored = {
+      accessToken: tokens.accessToken,
+      refreshToken: tokens.refreshToken || null,
+      expiresAt: tokens.expiresAt,
+      scope: tokens.scope || "",
+      tokenType: tokens.tokenType || "Bearer",
+    };
+    let tokenRef = connector.tokenRef;
+    if (tokenRef) {
+      await secretVault.updateSecret(tokenRef, JSON.stringify(stored));
+    } else {
+      const created = await secretVault.putRaw({
+        provider: "mcp",
+        label: connector.name || "MCP sign-in",
+        secret: JSON.stringify(stored),
+      });
+      tokenRef = created.id;
+    }
+    await mutate(
+      (next) => {
+        const target = next.mcpConnectors.find(
+          (item) => item.id === entry.connectorId,
+        );
+        if (!target) throw new Error("Connector not found.");
+        target.tokenRef = tokenRef;
+        delete target.tokens;
+        target.scopes = String(stored.scope || "")
+          .split(/\s+/)
+          .filter(Boolean);
+      },
+      {
+        actor: "owner",
+        action: "mcp_oauth_completed",
+        entityType: "mcp",
+        entityId: entry.connectorId,
+        details: { scopes: stored.scope },
+      },
+    );
+    const attached = await attachClient({ connectorId: entry.connectorId });
+    return { connector: attached };
   }
 
   async function setAllowedTools({ connectorId, allowedTools = [] } = {}) {
@@ -263,14 +513,21 @@ export function createMcpManager({
     const active = clients.get(connectorId);
     if (active?.close) await active.close().catch(() => {});
     clients.delete(connectorId);
+    const data = await workspace.read();
+    const existing = (data?.mcpConnectors || []).find(
+      (item) => item.id === connectorId,
+    );
+    if (existing?.tokenRef && secretVault)
+      await secretVault.remove(existing.tokenRef).catch(() => {});
     return mutate(
-      (data) => {
-        const target = data.mcpConnectors.find(
+      (next) => {
+        const target = next.mcpConnectors.find(
           (item) => item.id === connectorId,
         );
         if (!target) throw new Error("Connector not found.");
         target.status = "disconnected";
         target.tokens = null;
+        delete target.tokenRef;
         return publicConnector(target);
       },
       {
@@ -286,6 +543,8 @@ export function createMcpManager({
     listConnectors,
     addConnector,
     connect,
+    startOAuth,
+    finishOAuth,
     setAllowedTools,
     callTool,
     disconnect,

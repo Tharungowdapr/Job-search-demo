@@ -1,16 +1,51 @@
 import { createMcpManager } from "../mcp/manager.mjs";
 import { createSdkMcpClient } from "../mcp/sdk-client.mjs";
+import { createMcpState } from "../mcp/oauth.mjs";
+
+const oauthState = createMcpState();
+
+function redirectUriFor(req) {
+  const host = String(req.headers.host || "");
+  const safeHost = /^(127\.0\.0\.1|localhost)(:\d+)?$/i.test(host)
+    ? host
+    : `127.0.0.1:${Number(process.env.PORT) > 0 ? Number(process.env.PORT) : 8765}`;
+  return `http://${safeHost}/oauth/mcp/callback`;
+}
+
+function buildManager(ctx) {
+  return createMcpManager({
+    workspace: { read: ctx.readState, write: ctx.writeState },
+    clientFactory: createSdkMcpClient,
+    secretVault: ctx.secretVault || null,
+    oauthState,
+  });
+}
+
+export async function handleMcpCallback(ctx, req, res, url) {
+  const redirect = (query) => {
+    res.writeHead(302, {
+      Location: `/?${query}#settings`,
+      "Cache-Control": "no-store",
+    });
+    res.end();
+    return true;
+  };
+  try {
+    if (url.searchParams.get("error")) return redirect("mcp=error");
+    const manager = buildManager(ctx);
+    await manager.finishOAuth({
+      state: url.searchParams.get("state"),
+      code: url.searchParams.get("code"),
+    });
+    return redirect("mcp=connected");
+  } catch {
+    return redirect("mcp=error");
+  }
+}
 
 export async function handleMcp(ctx, req, res, url) {
-  const { send, readJson, readState, writeState } = ctx;
-  const workspace = {
-    read: readState,
-    write: writeState,
-  };
-  const manager = createMcpManager({
-    workspace,
-    clientFactory: createSdkMcpClient,
-  });
+  const { send, readJson } = ctx;
+  const manager = buildManager(ctx);
   if (url.pathname === "/api/mcp" && req.method === "GET") {
     try {
       return send(res, 200, await manager.listConnectors());
@@ -34,16 +69,30 @@ export async function handleMcp(ctx, req, res, url) {
     }
   }
   const actionRoute = url.pathname.match(
-    /^\/api\/mcp\/connectors\/([0-9a-f-]{36})\/(connect|disconnect|tools|call)$/i,
+    /^\/api\/mcp\/connectors\/([0-9a-f-]{36})\/(connect|authorize|disconnect|tools|call)$/i,
   );
   if (actionRoute && req.method === "POST") {
     const [, id, action] = actionRoute;
     const input = await readJson(req, 50_000).catch(() => ({}));
     try {
-      if (action === "connect")
-        return send(res, 200, {
-          connector: await manager.connect({ connectorId: id }),
+      if (action === "connect") {
+        const result = await manager.connect({
+          connectorId: id,
+          redirectUri: redirectUriFor(req),
         });
+        return send(
+          res,
+          200,
+          result.needsAuthorization ? result : { connector: result },
+        );
+      }
+      if (action === "authorize") {
+        const started = await manager.startOAuth({
+          connectorId: id,
+          redirectUri: redirectUriFor(req),
+        });
+        return send(res, 200, started);
+      }
       if (action === "disconnect")
         return send(res, 200, {
           connector: await manager.disconnect({ connectorId: id }),

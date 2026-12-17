@@ -802,7 +802,7 @@ async function renderConnections(body, ctx) {
       <div class="row-between">
         <div class="grow">
           <strong>${escapeHtml(preset.name)}</strong>
-          <div class="small muted">${escapeHtml(connected ? "Connected" : existing ? "Added, not connected yet" : "Not connected")}${existing?.lastError ? ` · Last problem: ${escapeHtml(existing.lastError)}` : ""}</div>
+          <div class="small muted">${escapeHtml(connected ? "Connected" : existing?.status === "signing_in" ? "Waiting for sign-in" : existing ? "Added, not connected yet" : "Not connected")}${existing?.lastError ? ` · Last problem: ${escapeHtml(existing.lastError)}` : ""}</div>
           <div class="small muted">${escapeHtml(preset.note || "")}</div>
         </div>
         <div class="btn-row">
@@ -970,10 +970,18 @@ async function renderConnections(body, ctx) {
           });
           connectorId = created.connector.id;
         }
-        await apiJson(`/api/mcp/connectors/${connectorId}/connect`, {
-          method: "POST",
-          body: "{}",
-        });
+        const result = await apiJson(
+          `/api/mcp/connectors/${connectorId}/connect`,
+          {
+            method: "POST",
+            body: "{}",
+          },
+        );
+        if (result.authorizationUrl) {
+          toast("Opening sign-in...");
+          window.location.href = result.authorizationUrl;
+          return;
+        }
         toast("Connected");
         await renderConnections(body, ctx);
       } catch (error) {
@@ -1014,10 +1022,18 @@ async function renderConnections(body, ctx) {
           method: "POST",
           body: JSON.stringify({ url, name }),
         });
-        await apiJson(`/api/mcp/connectors/${created.connector.id}/connect`, {
-          method: "POST",
-          body: "{}",
-        });
+        const result = await apiJson(
+          `/api/mcp/connectors/${created.connector.id}/connect`,
+          {
+            method: "POST",
+            body: "{}",
+          },
+        );
+        if (result.authorizationUrl) {
+          toast("Opening sign-in...");
+          window.location.href = result.authorizationUrl;
+          return;
+        }
         toast("Connector added");
         await renderConnections(body, ctx);
       } catch (error) {

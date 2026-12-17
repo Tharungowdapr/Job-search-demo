@@ -230,6 +230,22 @@ async function boot() {
       "",
       `${location.pathname}${location.hash || "#today"}`,
     );
+  } else if (params.get("mcp") === "connected") {
+    toast("Service connected");
+    history.replaceState(
+      null,
+      "",
+      `${location.pathname}${location.hash || "#settings"}`,
+    );
+  } else if (params.get("mcp") === "error") {
+    toast("Service sign-in did not finish. Try Connect again.", {
+      error: true,
+    });
+    history.replaceState(
+      null,
+      "",
+      `${location.pathname}${location.hash || "#settings"}`,
+    );
   }
 
   setInterval(() => {
