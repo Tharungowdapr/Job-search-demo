@@ -328,7 +328,9 @@ const DECIDED = new Set([
 ]);
 
 export function realJobs() {
-  return ((store.data && store.data.jobs) || []).filter((job) => !job.demo);
+  return ((store.data && store.data.jobs) || []).filter(
+    (job) => !job.demo && !job.prefFiltered,
+  );
 }
 
 export function jobId(job) {

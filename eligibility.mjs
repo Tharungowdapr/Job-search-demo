@@ -29,9 +29,12 @@ const DEFAULTS = Object.freeze({
 });
 
 const ENTRY_TERMS =
-  /\b(entry[ -]?level|new[ -]?grad(?:uate)?|graduate|junior|early[ -]?career|associate|0\s*[-–to]+\s*2\s+years?|1\s*[-–to]+\s*2\s+years?)\b/i;
+  /\b(entry[ -]?level|new[ -]?grad(?:uate)?|graduate|junior|early[ -]?career|associate|fresher|trainee|apprentice|intern(?:ship)?|working student|student|0\s*[-–to]+\s*[12]\s*years?|1\s*[-–to]+\s*2\s*years?)\b/i;
 const SENIOR_TERMS =
-  /\b(senior|sr\.?|staff|principal|lead|manager|director|head of|10\+? years?|8\+? years?|7\+? years?)\b/i;
+  /\b(senior|sr\.?|staff|principal|lead|manager|director|head of|architect|vp|vice president|chief|cto)\b/i;
+const MID_TERMS = /\b(intermediate|mid[- ]?level|midlevel)\b/i;
+const MID_LEVEL_ROLE_RE =
+  /\b(?:engineer|developer|analyst|scientist|consultant|programmer|architect|specialist)\s*(?:ii|iii|2|3)\b/i;
 const INDIA_TERMS =
   /\b(india|bengaluru|bangalore|hyderabad|pune|mumbai|delhi|gurugram|noida|chennai|kolkata)\b/i;
 const WORLDWIDE_TERMS =
@@ -69,7 +72,7 @@ function gate(status, reason, evidence = "") {
 
 function roleGate(job, config, body) {
   const title = String(job?.title ?? "");
-  const roleText = `${title}\n${String(job?.description ?? "").slice(0, 5000)}`;
+  const roleText = title;
   const configuredRoles = config.roleFamilies ?? config.roles;
   const requested = Array.isArray(configuredRoles)
     ? configuredRoles
@@ -94,8 +97,11 @@ function roleGate(job, config, body) {
       "software engineer": [
         "software development engineer",
         "software developer",
+        "software engineering",
         "backend engineer",
+        "full stack engineer",
         "sde",
+        "swe",
       ],
       "software developer": [
         "software engineer",
@@ -110,6 +116,8 @@ function roleGate(job, config, body) {
       "backend engineer": [
         "back end engineer",
         "backend developer",
+        "back end developer",
+        "backend software engineer",
         "server side engineer",
       ],
       "backend engineering": [
@@ -153,9 +161,15 @@ function roleGate(job, config, body) {
       "aiml engineer": [
         "ai ml engineer",
         "ai/ml engineer",
+        "aiml developer",
+        "ai ml developer",
+        "ai developer",
+        "ml developer",
+        "ai software engineer",
         "machine learning engineer",
         "ml engineer",
         "ai engineer",
+        "artificial intelligence engineer",
       ],
       "ai ml": [
         "artificial intelligence",
@@ -201,6 +215,28 @@ function roleGate(job, config, body) {
   );
 }
 
+function requiredYearsInPosting(body) {
+  const re = /(\d{1,2})\s*(?:\+|\s*(?:-|–|to)\s*\d{1,2}\s*\+?)?\s*years?\b/gi;
+  let best = null;
+  for (const match of String(body || "").matchAll(re)) {
+    const min = Number(match[1]);
+    if (!Number.isFinite(min)) continue;
+    const index = match.index ?? 0;
+    const context = String(body).slice(
+      Math.max(0, index - 90),
+      index + match[0].length + 45,
+    );
+    if (
+      !/(?:experience|years? of experience|minimum|at least|required|must have|you have)/i.test(
+        context,
+      )
+    )
+      continue;
+    if (best === null || min > best.min) best = { min, raw: match[0] };
+  }
+  return best;
+}
+
 function seniorityGate(job, config, body) {
   const title = String(job?.title ?? "");
   // Seniority words in the job title are the reliable signal; body text often
@@ -211,46 +247,29 @@ function seniorityGate(job, config, body) {
       "Job title signals seniority beyond the entry-level target.",
       title.match(SENIOR_TERMS)?.[0] ?? title,
     );
-  const yearsMatch = body.match(
-    /(\d{1,2})\s*\+?\s*(?:-|–|to)?\s*(?:\d{1,2})?\s*\+?\s*years?\b/i,
-  );
-  const requiredYears = yearsMatch ? Number(yearsMatch[1]) : null;
   const maxYears = Number.isFinite(Number(config.maxYearsExperience))
     ? Number(config.maxYearsExperience)
     : config.entryLevelOnly
       ? 2
       : null;
   if (
-    requiredYears !== null &&
     maxYears !== null &&
-    requiredYears > maxYears &&
-    /(?:experience|years? of experience|minimum|at least|required)/i.test(
-      body.slice(
-        Math.max(0, (yearsMatch?.index ?? 0) - 80),
-        (yearsMatch?.index ?? 0) + 120,
-      ),
-    )
+    maxYears <= 2 &&
+    (MID_TERMS.test(title) || MID_LEVEL_ROLE_RE.test(title))
   )
     return gate(
       "fail",
-      `Posting asks for ${requiredYears}+ years of experience, above the ${maxYears}-year target.`,
-      yearsMatch[0],
+      "Job title is intermediate or mid-level, above your fresher target.",
+      title.match(MID_TERMS)
+        ? title.match(MID_TERMS)[0]
+        : title.match(MID_LEVEL_ROLE_RE)?.[0] || title,
     );
-  if (
-    requiredYears !== null &&
-    maxYears !== null &&
-    requiredYears <= maxYears &&
-    /(?:experience|years? of experience|minimum|at least|required)/i.test(
-      body.slice(
-        Math.max(0, (yearsMatch?.index ?? 0) - 80),
-        (yearsMatch?.index ?? 0) + 120,
-      ),
-    )
-  )
+  const required = requiredYearsInPosting(body);
+  if (required && maxYears !== null && required.min > maxYears)
     return gate(
-      "pass",
-      `Posting asks for ${requiredYears}+ years, within the ${maxYears}-year target.`,
-      yearsMatch[0],
+      "fail",
+      `Posting asks for ${required.min}+ years of experience, above the ${maxYears}-year target.`,
+      required.raw,
     );
   if (ENTRY_TERMS.test(title) || ENTRY_TERMS.test(body.slice(0, 2000)))
     return gate(
@@ -258,6 +277,12 @@ function seniorityGate(job, config, body) {
       "Posting explicitly signals entry-level, graduate, junior, or early-career hiring.",
       (title.match(ENTRY_TERMS) ||
         body.slice(0, 2000).match(ENTRY_TERMS))?.[0] ?? "",
+    );
+  if (required && maxYears !== null && required.min <= maxYears)
+    return gate(
+      "pass",
+      `Posting asks for ${required.min}+ years, within the ${maxYears}-year target.`,
+      required.raw,
     );
   if (!config.entryLevelOnly || maxYears === null)
     return gate(

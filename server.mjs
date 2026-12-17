@@ -167,12 +167,20 @@ try {
       restored = false;
     }
     let post = null;
+    const needsPrefFilter =
+      Number(startupData.settings?.preferenceFilterVersion || 0) < 3;
     if (
+      needsPrefFilter ||
       (startupData.jobs || []).some(
         (job) => !job.demo && !Number.isFinite(Number(job.score)),
       )
-    )
+    ) {
       post = runPostScan(startupData, { now: new Date() });
+      startupData.settings = {
+        ...(startupData.settings || {}),
+        preferenceFilterVersion: 3,
+      };
+    }
     if (migrated || restored || post) {
       await writeState(startupData);
       logEvent("info", "startup_migration", {

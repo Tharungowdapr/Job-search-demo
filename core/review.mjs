@@ -98,10 +98,14 @@ export function reviewJob(job, data) {
   );
   const hasEvaluationScore =
     job?.evaluation?.score !== undefined && job?.evaluation?.score !== null;
+  const prefFiltered =
+    eligibilityReview.gates.role.status === "fail" ||
+    eligibilityReview.gates.seniority.status === "fail";
   return {
     ...job,
     eligibility,
     eligibilityReview,
+    prefFiltered,
     profileRelevance,
     fitScore: job?.fitScore ?? profileRelevance.score,
     score: hasEvaluationScore ? job.score : scored.score,
@@ -130,6 +134,7 @@ export function runPostScan(data, { now = new Date() } = {}) {
     .filter(
       (job) =>
         !job.demo &&
+        !job.prefFiltered &&
         ["new", "digested"].includes(job.status || "new") &&
         job.guard?.verdict !== "blocked" &&
         job.verdict !== "skip" &&

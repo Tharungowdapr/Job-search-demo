@@ -2,12 +2,10 @@
 import { createHash } from "node:crypto";
 import { postingGuard } from "../security/posting-guard.mjs";
 import { normalizeLocation } from "./providers/_shared.mjs";
-import {
-  ROLE_FAMILY_TERMS,
-  extractYears,
-  detectEmploymentTypes,
-} from "./triage.mjs";
+import { extractYears, detectEmploymentTypes } from "./triage.mjs";
 import { parsePay, DEFAULT_FX_RATES } from "../core/pay.mjs";
+import { evaluateEligibility } from "../eligibility.mjs";
+import { buildEligibilityConfig } from "../eligibility-config.mjs";
 
 export const SCAN_BUDGET_MS = 10 * 60_000;
 export const SIMILARITY_THRESHOLD = 0.82;
@@ -121,26 +119,39 @@ export function profileMatch(job = {}, profile = {}) {
     {};
   const p = mergedPrefs && typeof mergedPrefs === "object" ? mergedPrefs : {};
   const reasons = [];
-  const families = Array.isArray(p.roleFamilies)
+  const text = `${job.title || ""}\n${job.description || ""}`.toLowerCase();
+  const configuredRoles = Array.isArray(p.roleFamilies)
     ? p.roleFamilies.filter(Boolean)
     : Array.isArray(profile?.roleFamilies)
       ? profile.roleFamilies.filter(Boolean)
       : [];
-  const text = `${job.title || ""}\n${job.description || ""}`.toLowerCase();
-  if (families.length) {
-    const matched = families.some((family) => {
-      const terms = ROLE_FAMILY_TERMS[family] || [String(family).toLowerCase()];
-      return terms.some((term) =>
-        text.includes(String(term).toLowerCase().trim()),
-      );
-    });
-    if (!matched) reasons.push("role_family_mismatch");
+  if (configuredRoles.length) {
+    // Use the same role and seniority rules as the eligibility check so jobs
+    // that are senior, intermediate or outside the target roles are not kept.
+    const config = buildEligibilityConfig(
+      {
+        ...p,
+        targetRoles: configuredRoles,
+        entryLevelOnly: profile?.entryLevelOnly !== false,
+      },
+      { preferences: p },
+    );
+    const review = evaluateEligibility(job, {}, config);
+    if (review.gates.role.status === "fail")
+      reasons.push("role_family_mismatch");
+    if (review.gates.seniority.status === "fail")
+      reasons.push("seniority_too_high");
   }
   const wantedTypes = Array.isArray(p.employmentTypes)
     ? p.employmentTypes.filter(Boolean)
     : [];
   if (wantedTypes.length) {
     const jobTypes = detectEmploymentTypes(job);
+    if (
+      !jobTypes.length &&
+      /\b(working student|intern|internship|trainee)\b/i.test(job.title || "")
+    )
+      jobTypes.push("internship");
     if (jobTypes.length && !jobTypes.some((type) => wantedTypes.includes(type)))
       reasons.push("employment_type_mismatch");
   }
