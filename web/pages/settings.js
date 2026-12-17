@@ -937,6 +937,7 @@ async function renderConnections(body, ctx) {
   const credentialsUrl =
     consoleLinks.credentials ||
     "https://console.cloud.google.com/apis/credentials";
+  const googleRedirectUri = `${window.location.origin}/oauth/google/callback`;
   body.innerHTML = `
     <div class="stack">
       <div class="notice">Each service signs in here separately. Sign-ins from ChatGPT or Claude do not carry over.</div>
@@ -974,6 +975,7 @@ async function renderConnections(body, ctx) {
                  <button type="button" class="btn btn-primary btn-sm" id="google-connect">${google.connected ? "Reconnect" : "Connect Google"}</button>
                </div>
                <div class="small muted" role="status" id="google-status">${google.lastSyncAt ? `Last mail sync: ${escapeHtml(new Date(google.lastSyncAt).toLocaleString())}` : ""}</div>
+               <p class="small muted" style="margin: 0">If Google shows <strong>redirect_uri_mismatch</strong>, open <a href="${escapeHtml(credentialsUrl)}" target="_blank" rel="noopener noreferrer">Google Cloud Credentials</a>, edit this OAuth client, and add this exact <strong>Authorized redirect URI</strong>: <code>${escapeHtml(googleRedirectUri)}</code></p>
                <details class="collapsible">
                  <summary>Change Google credentials<span class="meta">client ID and secret</span></summary>
                  <div class="collapsible-body">
@@ -1002,7 +1004,7 @@ async function renderConnections(body, ctx) {
                      <li>Enable the Gmail API and Google Calendar API from the API Library.</li>
                      <li>Open <a href="${escapeHtml(consentUrl)}" target="_blank" rel="noopener noreferrer">OAuth consent screen / Audience</a>, choose External if asked, and under <strong>Test users</strong> add the Gmail address you sign in with.</li>
                      <li>Back on Credentials, create an OAuth client ID of type "Web application".</li>
-                     <li>Add this exact redirect link: <code>http://127.0.0.1:8765/oauth/google/callback</code></li>
+                     <li>Under <strong>Authorized redirect URIs</strong>, add this exact link: <code>${escapeHtml(googleRedirectUri)}</code></li>
                      <li>Paste the client ID (ends with .apps.googleusercontent.com) and the client secret above, then Save.</li>
                      <li>Press Connect Google and sign in with the account you added as a test user.</li>
                    </ol>
