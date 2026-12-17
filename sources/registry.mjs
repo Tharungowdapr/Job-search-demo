@@ -220,7 +220,12 @@ export async function createRegistry({
   function circuitState(providerId) {
     const row = health.get(providerId);
     if (!row) return { allowed: true, state: "closed" };
-    if (row.status === "blocked") return { allowed: false, state: "blocked" };
+    if (row.status === "blocked") {
+      const last = new Date(row.updated_at).getTime();
+      if (now().getTime() - last < CIRCUIT_COOLDOWN_MS)
+        return { allowed: false, state: "blocked" };
+      return { allowed: true, state: "half-open" };
+    }
     if (row.status === "circuit_open" && row.fail_count >= CIRCUIT_FAILURES) {
       const last = new Date(row.updated_at).getTime();
       if (now().getTime() - last < CIRCUIT_COOLDOWN_MS)

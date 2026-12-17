@@ -1,0 +1,46 @@
+{
+  "provider": "breezy",
+  "recordedAt": "2026-12-17T18:35:22.213Z",
+  "fixtureNote": "Trimmed live public response for offline tests. Do not add personal data.",
+  "jobs": [
+    {
+      "externalId": "65a0ae7042c9",
+      "title": " Sales Manager | Vigo Street Central London",
+      "company": "Reiss",
+      "location": "United Kingdom",
+      "remote": false,
+      "url": "https://reiss.breezy.hr/p/65a0ae7042c9-sales-manager-vigo-street-central-london",
+      "applyUrl": "https://reiss.breezy.hr/p/65a0ae7042c9-sales-manager-vigo-street-central-london",
+      "postedAt": "2026-11-18T10:35:07.654Z",
+      "salaryText": "",
+      "employmentType": "Full-Time",
+      "description": ""
+    },
+    {
+      "externalId": "de474aa54f0a",
+      "title": "Assistant Manager | Belfast",
+      "company": "Reiss",
+      "location": "United Kingdom",
+      "remote": false,
+      "url": "https://reiss.breezy.hr/p/de474aa54f0a-assistant-manager-belfast",
+      "applyUrl": "https://reiss.breezy.hr/p/de474aa54f0a-assistant-manager-belfast",
+      "postedAt": "2026-11-26T08:54:58.110Z",
+      "salaryText": "",
+      "employmentType": "Full-Time",
+      "description": ""
+    },
+    {
+      "externalId": "8b84d404f81c",
+      "title": "Assistant Manager | Bleeker Street, New York",
+      "company": "Reiss",
+      "location": "United States",
+      "remote": false,
+      "url": "https://reiss.breezy.hr/p/8b84d404f81c-assistant-manager-bleeker-street-new-york",
+      "applyUrl": "https://reiss.breezy.hr/p/8b84d404f81c-assistant-manager-bleeker-street-new-york",
+      "postedAt": "2026-11-09T17:15:24.804Z",
+      "salaryText": "$68,000 – $72,000 / year",
+      "employmentType": "Full-Time",
+      "description": ""
+    }
+  ]
+}

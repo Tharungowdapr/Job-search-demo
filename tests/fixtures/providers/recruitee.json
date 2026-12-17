@@ -1,0 +1,46 @@
+{
+  "provider": "recruitee",
+  "recordedAt": "2026-12-17T18:35:15.387Z",
+  "fixtureNote": "Trimmed live public response for offline tests. Do not add personal data.",
+  "jobs": [
+    {
+      "externalId": "2844477",
+      "title": "Chief Commercial Officer",
+      "company": "HelloPrint",
+      "location": "Rotterdam Netherlands",
+      "remote": false,
+      "url": "https://helloprint.recruitee.com/o/chief-commercial-officer",
+      "applyUrl": "https://helloprint.recruitee.com/o/chief-commercial-officer/c/new",
+      "postedAt": "2026-11-27 15:00:02 UTC",
+      "salaryText": "",
+      "employmentType": "fulltime_fixed_term",
+      "description": "The opportunity: \n We've built a stronger, more profitable business. Now it's time to accelerate growth. Our ambition is to build a billion-euro platform and become the global infrastructure that customised print runs through. \n \nWe're looking for a Chief Commercial Officer who can turn that ambition into commercial reality. A strategic commercial leader who understands markets and customers, identifies opportunities, makes clear choices and has the drive to turn strategy into results. \n \nThis i"
+    },
+    {
+      "externalId": "2843820",
+      "title": "Open Call for Ex-Founders and Commercial Builders",
+      "company": "HelloPrint",
+      "location": "Rotterdam Netherlands",
+      "remote": false,
+      "url": "https://helloprint.recruitee.com/o/open-call-for-ex-founders-and-commercial-builders",
+      "applyUrl": "https://helloprint.recruitee.com/o/open-call-for-ex-founders-and-commercial-builders/c/new",
+      "postedAt": "2026-11-27 11:26:19 UTC",
+      "salaryText": "",
+      "employmentType": "fulltime_fixed_term",
+      "description": "HelloPrint is on a mission to become the world’s leading infrastructure for customizable printed products. From our offices in Rotterdam and Valencia, 100+ professionals from 20+ nationalities are building an AI-first company that scales output faster than headcount. We’re at €85M revenue and aiming for €1B. Every hire we make needs to help get us there. \n \nYou have built something before. A company, a product line, a market. You know what it feels like when the numbers are yours and nobody else"
+    },
+    {
+      "externalId": "2824296",
+      "title": "HR & Payroll Specialist (Spanish Native/English C1 level)",
+      "company": "HelloPrint",
+      "location": "Valencia Spain",
+      "remote": false,
+      "url": "https://helloprint.recruitee.com/o/hr-payroll-specialist-spanish-nativeenglish-c1-level-1",
+      "applyUrl": "https://helloprint.recruitee.com/o/hr-payroll-specialist-spanish-nativeenglish-c1-level-1/c/new",
+      "postedAt": "2026-11-11 15:25:44 UTC",
+      "salaryText": "",
+      "employmentType": "fulltime_permanent",
+      "description": "This is not a payroll-processing-only role. You own payroll for weWow and HelloPrint end to end, and you run the HR operations around it. Every WeWower & HelloPrinter gets paid correctly and on time, contracts and records are airtight, and you make the processes more consistent and scalable with every cycle. You work from our Valencia office, five days a week.\n \n What you’ll be doing 🚀\n \n Payroll management & administration \n - Take full ownership of the monthly payroll process across weWow and"
+    }
+  ]
+}

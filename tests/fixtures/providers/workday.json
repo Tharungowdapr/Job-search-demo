@@ -1,0 +1,46 @@
+{
+  "provider": "workday",
+  "recordedAt": "2026-12-17T18:37:51.105Z",
+  "fixtureNote": "Trimmed live public response for offline tests. Do not add personal data.",
+  "jobs": [
+    {
+      "externalId": "JR371813",
+      "title": "Lead Solution Engineer, ECS, Public Sector",
+      "company": "Salesforce",
+      "location": "Virginia - Mclean",
+      "remote": false,
+      "url": "https://salesforce.wd12.myworkdayjobs.com/External_Career_Site/job/Virginia---Mclean/Lead-Solution-Engineer--ECS--Public-Sector_JR371813-1",
+      "applyUrl": "https://salesforce.wd12.myworkdayjobs.com/External_Career_Site/job/Virginia---Mclean/Lead-Solution-Engineer--ECS--Public-Sector_JR371813-1",
+      "postedAt": "2026-12-17",
+      "salaryText": "",
+      "employmentType": "Full time",
+      "description": "To get the best candidate experience, please consider applying for a maximum of 3 roles within 12 months to ensure you are not duplicating efforts. \n \n Job Category \nSales \n Job Details \n \n About Salesforce \n Salesforce is the #1 AI CRM, where humans with agents drive customer success together. Here, ambition meets action. Tech meets trust. And innovation isn’t a buzzword — it’s a way of life. The world of work as we know it is changing and we're looking for Trailblazers who are passionate about"
+    },
+    {
+      "externalId": "JR368576",
+      "title": "Senior Program Lead, Global Security Policy & Partnership",
+      "company": "Salesforce",
+      "location": "Virginia - Mclean",
+      "remote": false,
+      "url": "https://salesforce.wd12.myworkdayjobs.com/External_Career_Site/job/Virginia---Mclean/Senior-Program-Lead--Global-Security-Policy---Partnership_JR368576",
+      "applyUrl": "https://salesforce.wd12.myworkdayjobs.com/External_Career_Site/job/Virginia---Mclean/Senior-Program-Lead--Global-Security-Policy---Partnership_JR368576",
+      "postedAt": "2026-12-17",
+      "salaryText": "",
+      "employmentType": "Full time",
+      "description": "To get the best candidate experience, please consider applying for a maximum of 3 roles within 12 months to ensure you are not duplicating efforts. \n \n Job Category \nEnterprise Technology & Infrastructure \n Job Details \n \n About Salesforce \n Salesforce is the #1 AI CRM, where humans with agents drive customer success together. Here, ambition meets action. Tech meets trust. And innovation isn’t a buzzword — it’s a way of life. The world of work as we know it is changing and we're looking for Trai"
+    },
+    {
+      "externalId": "JR373098",
+      "title": "Associate Demo Engineer – Vaga Exclusiva para Pessoas com Deficiência (PCD)",
+      "company": "Salesforce",
+      "location": "Brazil - Sao Paulo",
+      "remote": false,
+      "url": "https://salesforce.wd12.myworkdayjobs.com/External_Career_Site/job/Brazil---Sao-Paulo/Associate-Demo-Engineer---Vaga-Exclusiva-para-Pessoas-com-Deficincia--PCD-_JR373098",
+      "applyUrl": "https://salesforce.wd12.myworkdayjobs.com/External_Career_Site/job/Brazil---Sao-Paulo/Associate-Demo-Engineer---Vaga-Exclusiva-para-Pessoas-com-Deficincia--PCD-_JR373098",
+      "postedAt": "2026-12-17",
+      "salaryText": "",
+      "employmentType": "Full time",
+      "description": "To get the best candidate experience, please consider applying for a maximum of 3 roles within 12 months to ensure you are not duplicating efforts. \n \n Job Category \nUser Experience \n Job Details \n \n About Salesforce \n Salesforce is the #1 AI CRM, where humans with agents drive customer success together. Here, ambition meets action. Tech meets trust. And innovation isn’t a buzzword — it’s a way of life. The world of work as we know it is changing and we're looking for Trailblazers who are passio"
+    }
+  ]
+}

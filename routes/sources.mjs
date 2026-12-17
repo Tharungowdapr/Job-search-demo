@@ -201,12 +201,16 @@ export async function handleSources(ctx, req, res, url) {
         return send(res, 400, {
           error: "Could not detect a supported provider from that URL.",
         });
+      const board = detected.board || detected.slug || detected.tenant || "";
       const entry = {
         provider: detected.provider,
-        company: body.company || detected.board,
-        board: detected.board,
-        slug: detected.board,
+        company: body.company || detected.company || board,
+        board,
+        slug: detected.slug || detected.board || detected.tenant || "",
         careersUrl: body.careersUrl,
+        ...(detected.tenant ? { tenant: detected.tenant } : {}),
+        ...(detected.site ? { site: detected.site } : {}),
+        ...(detected.host ? { host: detected.host } : {}),
       };
       const preview = await registry.runProvider(detected.provider, [entry]);
       if (body.confirm === true) {

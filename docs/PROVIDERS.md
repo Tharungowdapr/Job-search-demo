@@ -14,39 +14,42 @@ export default {
 
 ## Status from the live probe (`npm run probe:all`, 2026-12-16)
 
-| Provider             | Status | Sample jobs | Notes                                                                              |
-| -------------------- | ------ | ----------- | ---------------------------------------------------------------------------------- |
-| greenhouse           | OK     | 720         | `?content=false`; fixture `tests/fixtures/providers/greenhouse.json`               |
-| lever                | OK     | 10          | fixture `lever.json`                                                               |
-| ashby                | OK     | 32          | fixture `ashby.json`                                                               |
-| smartrecruiters      | OK     | 2           | fixture `smartrecruiters.json`                                                     |
-| rippling             | OK     | 773         | fixture `rippling.json`                                                            |
-| teamtailor           | OK     | 11          | fixture `teamtailor.json`                                                          |
-| remotive             | OK     | 11          | fixture `remotive.json`                                                            |
-| remoteok             | OK     | 100         | fixture `remoteok.json`                                                            |
-| jobicy               | OK     | 50          | fixture `jobicy.json`                                                              |
-| himalayas            | OK     | 20          | fixture `himalayas.json`                                                           |
-| workingnomads        | OK     | 40          | fixture `workingnomads.json`                                                       |
-| arbeitnow            | OK     | 300         | fixture `arbeitnow.json`                                                           |
-| landingjobs          | OK     | 50          | fixture `landingjobs.json`                                                         |
-| weworkremotely       | OK     | 100         | fixture `weworkremotely.json`                                                      |
-| jobspresso           | OK     | 10          | fixture `jobspresso.json`                                                          |
-| nodesk               | OK     | 10          | fixture `nodesk.json`                                                              |
-| pythonorg            | OK     | 20          | fixture `pythonorg.json`                                                           |
-| wordpressjobs        | OK     | 8           | fixture `wordpressjobs.json`                                                       |
-| hackernews           | OK     | 120         | fixture `hackernews.json`                                                          |
-| a16z-speedrun-talent | OK     | 50          | fixture `a16z-speedrun-talent.json`                                                |
-| workable             | EMPTY  | 0           | probe slug `talently` returned 0 jobs; provider works only with a valid board slug |
-| recruitee            | BROKEN | 0           | probe slug `probe-unverified` returned HTTP 404; needs a real tenant slug          |
+| Provider             | Status | Sample jobs | Notes                                                                                                                               |
+| -------------------- | ------ | ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| greenhouse           | OK     | 720         | `?content=false`; fixture `tests/fixtures/providers/greenhouse.json`                                                                |
+| lever                | OK     | 10          | fixture `lever.json`                                                                                                                |
+| ashby                | OK     | 32          | fixture `ashby.json`                                                                                                                |
+| smartrecruiters      | OK     | 2           | fixture `smartrecruiters.json`                                                                                                      |
+| rippling             | OK     | 773         | fixture `rippling.json`                                                                                                             |
+| teamtailor           | OK     | 11          | fixture `teamtailor.json`                                                                                                           |
+| remotive             | OK     | 11          | fixture `remotive.json`                                                                                                             |
+| remoteok             | OK     | 100         | fixture `remoteok.json`                                                                                                             |
+| jobicy               | OK     | 50          | fixture `jobicy.json`                                                                                                               |
+| himalayas            | OK     | 20          | fixture `himalayas.json`                                                                                                            |
+| workingnomads        | OK     | 40          | fixture `workingnomads.json`                                                                                                        |
+| arbeitnow            | OK     | 300         | fixture `arbeitnow.json`                                                                                                            |
+| landingjobs          | OK     | 50          | fixture `landingjobs.json`                                                                                                          |
+| weworkremotely       | OK     | 100         | fixture `weworkremotely.json`                                                                                                       |
+| jobspresso           | OK     | 10          | fixture `jobspresso.json`                                                                                                           |
+| nodesk               | OK     | 10          | fixture `nodesk.json`                                                                                                               |
+| pythonorg            | OK     | 20          | fixture `pythonorg.json`                                                                                                            |
+| wordpressjobs        | OK     | 8           | fixture `wordpressjobs.json`                                                                                                        |
+| hackernews           | OK     | 120         | fixture `hackernews.json`                                                                                                           |
+| a16z-speedrun-talent | OK     | 50          | fixture `a16z-speedrun-talent.json`                                                                                                 |
+| workable             | OK     | 7           | probe slug `huggingface`; the widget API returns 0 jobs for slugs with no openings                                                  |
+| recruitee            | OK     | 6           | probe slug `helloprint`; optional `X-Careers-Sites-Token` header supported (required from 10 Feb 2027)                              |
+| bamboohr             | OK     | 5           | probe slug `flyio`; list JSON plus one detail call per job for description and pay                                                  |
+| breezy               | OK     | 226         | probe slug `reiss`; list JSON has no job description                                                                                |
+| workday              | OK     | 5           | probe `salesforce/External_Career_Site`; POST /wday/cxs list (20/page) plus one detail call per job; needs a non-default user-agent |
 
-20 of 22 probed providers returned live jobs. Fixtures are trimmed live responses saved under `tests/fixtures/providers/`; unit tests never use the network.
+All 27 providers have a working probe target: 22 were checked on 2026-12-16 and the 5 fixed providers above were checked live on 2026-12-17. Fixtures are trimmed live responses saved under `tests/fixtures/providers/`; unit tests never use the network.
 
 ## Stubbed or config-required providers
 
 These ship as stubs with honest status labels and stay disabled until configured:
 
-- **Config required:** darwinbox (tenant + companyId), keka (two-step feed id), zoho-recruit, turbohire, ripplehire, workday, bamboohr, breezy, eightfold, oraclecloud, successfactors, getro, consider, builtin.
-- **Blocked / unverified:** techinasia (blocked), workable (empty on probe slug), recruitee (broken on probe slug).
+- **Config required:** darwinbox (tenant + companyId), keka (two-step feed id), zoho-recruit, turbohire, ripplehire, eightfold, oraclecloud, successfactors, getro, consider, builtin.
+- **Blocked / unverified:** techinasia (blocked).
 - **Opt-in OFF by default:** instahyre, internshala, wellfound. Notice shown in Settings: "uses undocumented public endpoints; terms not verified; personal use; may break". They are never enabled by migration or scheduled runs; enabling requires the owner toggle plus explicit consent, which is audit-logged.
 - **Alert-email only (no provider):** Naukri, LinkedIn, Glassdoor, Indeed.
 

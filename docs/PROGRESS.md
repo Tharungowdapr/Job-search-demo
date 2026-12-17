@@ -208,3 +208,14 @@ SMOKE OK
 
 - Checks: `node --test` 204 pass, 0 fail; ESLint 0 errors / 1 warning; `npm run format:check` clean; `npm run typecheck` clean; `npm run license:check` passes; `npm audit --audit-level=high` 0 vulnerabilities.
 - Not run live: Google OAuth against a real account, ntfy/Telegram push, real Ollama scoring, Windows reboot acceptance; these need owner credentials/hardware.
+
+### Feature pass 1 — provider gaps (2026-12-17)
+
+- Recruitee: probe slug fixed (`helloprint`, 6 offers OK). Provider now strips HTML, reads salary/company fields and supports the optional `X-Careers-Sites-Token` header (required by Recruitee from 10 Feb 2027).
+- Workable: probe slug fixed (`huggingface`, 7 jobs OK). The widget API returns HTTP 200 with an empty jobs list for slugs with no openings.
+- BambooHR: stub replaced with a working provider (`flyio`, 5 jobs OK). Reads `/careers/list` and one `/careers/{id}/detail` call per job for description, pay and posting date (detail calls capped by `maxDetails`, default 30).
+- Breezy HR: stub replaced with a working provider (`reiss`, 226 jobs OK). Reads the public `/{slug}.breezy.hr/json` list; the list has no description.
+- Workday: stub replaced with a working provider (`salesforce/External_Career_Site`, 5 jobs OK). POST `/wday/cxs/{tenant}/{site}/jobs` (20 per page) plus one detail call per job; sends an honest user-agent because Workday answers the default Node agent with HTTP 429.
+- Host allowlists added for bamboohr.com, breezy.hr, myworkdayjobs.com and myworkdaysite.com. Add-company route keeps tenant/site/host for Workday URLs.
+- Registry: a provider marked `blocked` now retries after the 5-minute cooldown (half-open) instead of staying blocked forever.
+- Config-required stubs reduced from 15 to 11 (remaining: darwinbox, keka, zoho-recruit, turbohire, ripplehire, eightfold, oraclecloud, successfactors, getro, consider, builtin); techinasia remains blocked.

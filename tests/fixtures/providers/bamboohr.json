@@ -1,0 +1,46 @@
+{
+  "provider": "bamboohr",
+  "recordedAt": "2026-12-17T18:35:20.769Z",
+  "fixtureNote": "Trimmed live public response for offline tests. Do not add personal data.",
+  "jobs": [
+    {
+      "externalId": "35",
+      "title": "Infrastructure Ops Engineer",
+      "company": "Fly.io",
+      "location": "Remote",
+      "remote": true,
+      "url": "https://flyio.bamboohr.com/careers/35",
+      "applyUrl": "https://flyio.bamboohr.com/careers/35",
+      "postedAt": "2023-12-22T00:00:00.000Z",
+      "salaryText": "",
+      "employmentType": "",
+      "description": "Infrastructure Ops engineers are our human to metal interface. They manage the foundation that everything else is built on, and provide the tools to support our Platform team and Fly.io end customers. This is one of the most important roles in the company.\n\n  \n\n This role is a good fit for you if:\n\n \n- You care about users. You can empathize with the problems they encounter using our products and build solutions that treat reliability as a feature.\n\n- You’re excited about building tools and syst"
+    },
+    {
+      "externalId": "36",
+      "title": "Developer Relations Engineer",
+      "company": "Fly.io",
+      "location": "Remote",
+      "remote": true,
+      "url": "https://flyio.bamboohr.com/careers/36",
+      "applyUrl": "https://flyio.bamboohr.com/careers/36",
+      "postedAt": "2024-03-01T00:00:00.000Z",
+      "salaryText": "",
+      "employmentType": "",
+      "description": "We’re Fly.io, and we’re building a new public cloud. We transmogrify containers into lightweight VMs and run them on our hardware around the world – hundreds of thousands of applications rely on us, running on every continent except Antarctica. If you haven’t already,   take us for spin . Your app will be up and running in just minutes.\n\n \n\n Unlike all the rest of our roles, these roles are geographically specific; devrel here is in large part about engaging local communities. We’re currently hi"
+    },
+    {
+      "externalId": "37",
+      "title": "Solutions Architect ",
+      "company": "Fly.io",
+      "location": "Remote",
+      "remote": true,
+      "url": "https://flyio.bamboohr.com/careers/37",
+      "applyUrl": "https://flyio.bamboohr.com/careers/37",
+      "postedAt": null,
+      "salaryText": "",
+      "employmentType": "",
+      "description": ""
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "provider": "workable",
+  "recordedAt": "2026-12-17T18:35:16.851Z",
+  "fixtureNote": "Trimmed live public response for offline tests. Do not add personal data.",
+  "jobs": [
+    {
+      "externalId": "81B46579FE",
+      "title": "Open-Source Machine Learning Engineer - EMEA Remote",
+      "company": "Hugging Face",
+      "location": "Remote",
+      "remote": true,
+      "url": "https://apply.workable.com/j/81B46579FE",
+      "applyUrl": "https://apply.workable.com/j/81B46579FE/apply",
+      "postedAt": "2026-05-29",
+      "salaryText": "",
+      "employmentType": "Full-time",
+      "description": "At Hugging Face, we're on a journey to democratize good AI. We are building the fastest growing platform for AI builders with over 11 million users who collectively shared over 4 million models, 1 million datasets & 1.5 million Gradio apps. Our open-source libraries have more than 700,000 stars on Github.\n About the Role\n As an Open-Source Machine Learning Engineer, you'll work to improve the open-source machine learning ecosystem. You'll mainly work on existing open-source libraries such as Tra"
+    },
+    {
+      "externalId": "19A136F8E2",
+      "title": "Open-Source Machine Learning Engineer - US Remote",
+      "company": "Hugging Face",
+      "location": "United States",
+      "remote": true,
+      "url": "https://apply.workable.com/j/19A136F8E2",
+      "applyUrl": "https://apply.workable.com/j/19A136F8E2/apply",
+      "postedAt": "2026-05-29",
+      "salaryText": "",
+      "employmentType": "Full-time",
+      "description": "At Hugging Face, we're on a journey to democratize good AI. We are building the fastest growing platform for AI builders with over 11 million users who collectively shared over 4 million models, 1 million datasets & 1.5 million Gradio apps. Our open-source libraries have more than 700,000 stars on Github.\n About the Role\n As an Open-Source Machine Learning Engineer, you'll work to improve the open-source machine learning ecosystem. You'll mainly work on existing open-source libraries such as Tra"
+    },
+    {
+      "externalId": "DB4D7C0EC8",
+      "title": "Senior Open-Source Python Engineer, ML Developer Tools - EMEA Remote",
+      "company": "Hugging Face",
+      "location": "Remote",
+      "remote": true,
+      "url": "https://apply.workable.com/j/DB4D7C0EC8",
+      "applyUrl": "https://apply.workable.com/j/DB4D7C0EC8/apply",
+      "postedAt": "2026-09-21",
+      "salaryText": "",
+      "employmentType": "Full-time",
+      "description": "At Hugging Face, we're on a journey to democratize good AI. We are building the fastest growing platform for AI builders with over 11 million users who collectively shared over 4 million models, 1 million datasets & 1.5 million Gradio apps. Our open-source libraries have more than 700,000 stars on Github.\n \n About the Role \n Roles at Hugging Face are very fluid and dynamic — we are looking for someone who is comfortable taking on different challenges that will evolve over time.\n You'll join the "
+    }
+  ]
+}
