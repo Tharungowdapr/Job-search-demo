@@ -14,6 +14,7 @@ import {
   exchangeGoogleCode,
   loopbackRedirectUri,
 } from "../services/google-oauth.mjs";
+import { getGoogleConfig, setGoogleConfig } from "../services/app-secrets.mjs";
 
 const stateStore = createOAuthStateStore();
 const REQUESTED_SCOPES = [
@@ -22,23 +23,7 @@ const REQUESTED_SCOPES = [
   GOOGLE_SCOPES.calendar,
 ];
 
-function envClientId() {
-  return String(process.env.GMAIL_CLIENT_ID || "").trim();
-}
-function envClientSecret() {
-  return String(
-    process.env.GMAIL_CLIENT_SECRET || process.env.GOOGLE_CLIENT_SECRET || "",
-  ).trim();
-}
-function googleConfig(data) {
-  const settings = data?.settings || {};
-  return {
-    clientId: String(settings.googleClientId || envClientId() || "").trim(),
-    clientSecret: String(
-      settings.googleClientSecret || envClientSecret() || "",
-    ).trim(),
-  };
-}
+const GOOGLE_CONSOLE = "https://console.cloud.google.com";
 
 function redirectPort(hostValue) {
   const value = String(hostValue || "127.0.0.1:8765");
@@ -58,14 +43,19 @@ export async function handleGoogleCallback(ctx, req, res, url) {
     return true;
   };
   try {
-    if (url.searchParams.get("error")) return redirect("google=error");
+    const googleError = url.searchParams.get("error");
+    if (googleError) {
+      const reason =
+        googleError === "access_denied" ? "access_denied" : googleError;
+      return redirect(`google=error&reason=${encodeURIComponent(reason)}`);
+    }
     const state = url.searchParams.get("state");
     const code = url.searchParams.get("code");
     const consumed = stateStore.consume({ state, code });
-    if (!consumed.ok) return redirect("google=error");
+    if (!consumed.ok) return redirect("google=error&reason=state");
     const dataForConfig = await readState();
-    const cfg = googleConfig(dataForConfig);
-    if (!cfg.clientId) return redirect("google=error");
+    const cfg = await getGoogleConfig(secretVault, dataForConfig);
+    if (!cfg.clientId) return redirect("google=error&reason=config");
     const entry = consumed.entry;
     const tokens = await exchangeGoogleCode({
       clientId: cfg.clientId,
@@ -105,7 +95,7 @@ export async function handleGoogleCallback(ctx, req, res, url) {
     }
     return redirect("google=connected");
   } catch {
-    return redirect("google=error");
+    return redirect("google=error&reason=exchange");
   }
 }
 
@@ -116,7 +106,7 @@ export async function handleGoogle(ctx, req, res, url) {
   if (p === "/api/google/status" && req.method === "GET") {
     const { payload } = await readStoredGoogle(secretVault);
     const data = await readState();
-    const cfg = googleConfig(data);
+    const cfg = await getGoogleConfig(secretVault, data);
     return send(res, 200, {
       configured: Boolean(cfg.clientId),
       connected: Boolean(
@@ -131,11 +121,48 @@ export async function handleGoogle(ctx, req, res, url) {
       calendarConnected: Boolean(
         payload?.scope && payload.scope.includes("calendar"),
       ),
+      consoleLinks: {
+        consent: `${GOOGLE_CONSOLE}/apis/credentials/consent`,
+        credentials: `${GOOGLE_CONSOLE}/apis/credentials`,
+        audience: `${GOOGLE_CONSOLE}/apis/credentials/consent`,
+      },
     });
+  }
+  if (p === "/api/google/credentials" && req.method === "POST") {
+    const input = (await readJsonSafe(req)) || {};
+    if (
+      typeof input.clientId === "string" &&
+      input.clientId.trim() &&
+      !/^[0-9]+-[a-z0-9-]+\.apps\.googleusercontent\.com$/i.test(
+        input.clientId.trim(),
+      )
+    )
+      return send(res, 400, {
+        error:
+          "That does not look like a Google OAuth client ID. Copy the value that ends with .apps.googleusercontent.com.",
+      });
+    try {
+      const data = await readState();
+      const result = await setGoogleConfig(secretVault, data, input);
+      if (data) {
+        appendAudit(data, {
+          actor: "owner",
+          action: "google_credentials_saved",
+        });
+        await writeState(data);
+      }
+      return send(res, 200, {
+        ok: true,
+        configured: result.configured,
+        clientId: result.clientId,
+      });
+    } catch (error) {
+      return send(res, 400, { error: error.message });
+    }
   }
   if (p === "/api/google/connect" && req.method === "POST") {
     const data = await readState();
-    const cfg = googleConfig(data);
+    const cfg = await getGoogleConfig(secretVault, data);
     if (!cfg.clientId)
       return send(res, 400, {
         error:
@@ -166,7 +193,7 @@ export async function handleGoogle(ctx, req, res, url) {
   }
   if (p === "/api/google/sync" && req.method === "POST") {
     const data = await readState();
-    const cfg = googleConfig(data);
+    const cfg = await getGoogleConfig(secretVault, data);
     if (!cfg.clientId)
       return send(res, 400, { error: "Google sign-in is not set up yet." });
     if (!data)
@@ -195,6 +222,16 @@ export async function handleGoogle(ctx, req, res, url) {
     return send(res, 200, { drafts: data?.outreachDrafts || [] });
   }
   return false;
+}
+
+async function readJsonSafe(req) {
+  try {
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    return JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
+  } catch {
+    return {};
+  }
 }
 
 export { accessTokenFor };

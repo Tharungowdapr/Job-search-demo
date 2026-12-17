@@ -21,6 +21,14 @@ import {
 } from "../profile.mjs";
 import { addAnswer } from "../core/answer-bank.mjs";
 import { appendAudit } from "../core/audit.mjs";
+import { createTailoredVariant } from "../core/resume-library.mjs";
+import { generateResumePdf } from "../resume-export.mjs";
+
+function templateForRoleFamily(roleFamily = "") {
+  if (roleFamily === "ml-engineer" || roleFamily === "ai-research") return "ml";
+  if (roleFamily === "data-analytics") return "data";
+  return "sde";
+}
 
 const pendingReviews = new Map();
 const REVIEW_TTL_MS = 30 * 60_000;
@@ -282,6 +290,115 @@ export async function handleResumes(ctx, req, res, url) {
         uploadedAt: resume.addedAt,
       },
     });
+  }
+
+  // Tailor a role-specific resume from confirmed profile facts and save the PDF.
+  if (url.pathname === "/api/resumes/tailor" && req.method === "POST") {
+    const input = (await readJson(req, 10_000).catch(() => ({}))) || {};
+    const data = await readState();
+    if (!data) return send(res, 404, { error: "Workspace not found." });
+    const job = (data.jobs || []).find(
+      (item) => item.id === input.jobId && !item.demo,
+    );
+    if (!job)
+      return send(res, 404, {
+        error:
+          "Open a real job from your list first, then tailor a resume for it.",
+      });
+    const profile = data.structuredProfile || emptyStructuredProfile();
+    try {
+      validateStructuredProfile(profile);
+    } catch (error) {
+      return send(res, 409, {
+        error: `Save a valid profile before tailoring: ${error.message}`,
+      });
+    }
+    try {
+      const variant = createTailoredVariant({
+        profile,
+        job,
+        baseResumeId: profile.activeResumeId || null,
+        profileRevision: Number(data.profileRevision || 0),
+        now: new Date(),
+      });
+      const template = templateForRoleFamily(variant.roleFamily);
+      const bytes = await generateResumePdf({
+        profile,
+        variant: template,
+        jobKeywords: variant.keywords || [],
+      });
+      const company = String(job.company || "Company")
+        .replace(/[^a-z0-9]+/gi, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 40);
+      const role = String(job.title || "Role")
+        .replace(/[^a-z0-9]+/gi, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 50);
+      const resume = await saveResume({
+        bytes,
+        filename: `Tailored-${company || "Company"}-${role || "Role"}.pdf`,
+        dataDirectory: DATA_DIR,
+      });
+      const entry = {
+        id: variant.id,
+        resumeId: resume.id,
+        jobId: job.id,
+        jobTitle: job.title || "",
+        company: job.company || "",
+        roleFamily: variant.roleFamily,
+        template,
+        createdAt: variant.createdAt,
+        valid: variant.valid,
+        unsupportedClaims: variant.unsupportedClaims || [],
+        keywords: (variant.keywords || []).slice(0, 20),
+        variant,
+      };
+      data.tailoredResumes = [
+        entry,
+        ...(data.tailoredResumes || []).filter((item) => item.jobId !== job.id),
+      ].slice(0, 40);
+      data.jobResumeSelections = {
+        ...(data.jobResumeSelections || {}),
+        [job.id]: resume.id,
+      };
+      data.resumeSelections = {
+        ...(data.resumeSelections || {}),
+        [job.id]: resume.id,
+      };
+      appendAudit(data, {
+        actor: "owner",
+        action: "resume_tailored",
+        entityType: "resume",
+        entityId: resume.id,
+        details: {
+          jobId: job.id,
+          roleFamily: variant.roleFamily,
+          template,
+          valid: variant.valid,
+        },
+      });
+      await writeState(data);
+      return send(res, 201, {
+        ok: true,
+        resume: {
+          id: resume.id,
+          name: resume.originalName,
+          size: resume.size,
+          mediaType: resume.mediaType,
+        },
+        tailoredResume: entry,
+      });
+    } catch (error) {
+      const errorId = await logResumeError(DATA_DIR, error, {
+        step: "tailor",
+        jobId: job.id,
+      });
+      return send(res, 422, {
+        error: `Could not tailor a resume yet: ${String(error?.message || error).slice(0, 200)}. Check that your profile has skills, projects or experience saved.`,
+        errorId,
+      });
+    }
   }
 
   // Pasted-text fallback: same pipeline, no file needed.

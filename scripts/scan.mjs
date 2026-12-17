@@ -7,6 +7,8 @@ import path from "node:path";
 import { createRegistry } from "../sources/registry.mjs";
 import { runScan } from "../sources/scanner.mjs";
 import { updateBoardHealth } from "../sources/upkeep.mjs";
+import { mergeFeedEntries } from "../sources/feed-entries.mjs";
+import { runPostScan } from "../core/review.mjs";
 
 export async function loadCatalogEntries() {
   try {
@@ -26,7 +28,7 @@ export async function loadCatalogEntries() {
         careersUrl: company.careersUrl || company.url,
       });
     }
-    return byProvider;
+    return mergeFeedEntries(byProvider);
   } catch {
     return {};
   }
@@ -115,6 +117,10 @@ export async function scanCli(argv = process.argv.slice(2)) {
         perProvider: result.summary.perProvider,
         now: new Date(),
       });
+      const post = runPostScan(data, { now: new Date() });
+      console.log(
+        `Scored ${post.scored}/${post.reviewed} jobs and built a shortlist of ${post.digestItems}.`,
+      );
       await fs.writeFile(workspacePath, JSON.stringify(data, null, 2));
       await fs.writeFile(
         path.join(dataDir, "scan-runs.json"),

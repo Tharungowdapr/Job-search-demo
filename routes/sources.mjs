@@ -6,6 +6,7 @@ import { probeProvider } from "../scripts/probe.mjs";
 import { loadCatalogEntries } from "../scripts/scan.mjs";
 import { runScan } from "../sources/scanner.mjs";
 import { updateBoardHealth } from "../sources/upkeep.mjs";
+import { runPostScan } from "../core/review.mjs";
 
 let scanInProgress = false;
 
@@ -99,6 +100,7 @@ export async function handleSources(ctx, req, res, url) {
           perProvider: result.summary.perProvider,
           now,
         });
+        const post = runPostScan(data, { now });
         appendAudit(data, {
           actor: "owner",
           action: "manual_scan",
@@ -118,6 +120,9 @@ export async function handleSources(ctx, req, res, url) {
             failed: result.summary.failed,
             blockedByGuard: result.summary.blockedByGuard,
             interrupted: Boolean(result.summary.interrupted),
+            reviewed: post.reviewed,
+            scored: post.scored,
+            digestItems: post.digestItems,
           },
           perProvider: result.summary.perProvider || [],
           totalJobs: data.jobs.length,
@@ -157,6 +162,7 @@ export async function handleSources(ctx, req, res, url) {
       data.settings.providers[provider.id] = {
         ...(data.settings.providers[provider.id] || {}),
         enabled,
+        explicitlySet: true,
       };
       appendAudit(data, {
         actor: "owner",

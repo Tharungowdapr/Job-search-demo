@@ -12,11 +12,11 @@ import { createApplyHandlers } from "../apply/runner.mjs";
 import { backupWorkspace } from "../services/backups.mjs";
 import { createSecretVault } from "../llm/vault.mjs";
 import { createModelRouter } from "../llm/router.mjs";
+import { readStoredGoogle, syncGmail } from "../services/gmail-sync.mjs";
 import {
-  googleClientId,
-  readStoredGoogle,
-  syncGmail,
-} from "../services/gmail-sync.mjs";
+  getGoogleConfig,
+  getNotificationsConfig,
+} from "../services/app-secrets.mjs";
 
 export function logEvent(level, event, details = {}) {
   process.stdout.write(
@@ -59,7 +59,7 @@ async function defaultScanProviders({ data, now }) {
       index += 1;
     }
     for (const id of providerIds) entriesByProvider[id] = sampled[id] || [];
-    return await runScan({
+    const scanResult = await runScan({
       registry,
       data,
       profile: data.structuredProfile || data.profile || null,
@@ -67,6 +67,10 @@ async function defaultScanProviders({ data, now }) {
       now,
       sinceDays: Number(data.settings?.scanSinceDays) || 7,
     });
+    const { runPostScan } = await import("../core/review.mjs");
+    const post = runPostScan(data, { now });
+    scanResult.summary.postScan = post;
+    return scanResult;
   } finally {
     registry.close();
   }
@@ -343,8 +347,9 @@ export async function startDaemon({
     databasePath: path.join(dataDir, "agent.db"),
   });
   const data = await workspace.read();
+  const vault = createSecretVault({ directory: dataDir });
   const notifier = createNotifier({
-    settings: data?.settings?.notifications || {},
+    settings: await getNotificationsConfig(vault, data || { settings: {} }),
     now,
   });
   const applyHandlers = createApplyHandlers({
@@ -352,19 +357,19 @@ export async function startDaemon({
     dataDir,
     now,
   });
-  const vault = createSecretVault({ directory: dataDir });
   const modelRouter = createModelRouter({ vault });
   const mailSync = async () => {
-    const clientId = googleClientId();
-    if (!clientId) return { summary: { skipped: "google-not-configured" } };
     const current = await workspace.read();
     if (!current) return { summary: { skipped: "no-workspace" } };
+    const cfg = await getGoogleConfig(vault, current);
+    if (!cfg.clientId) return { summary: { skipped: "google-not-configured" } };
     const { payload } = await readStoredGoogle(vault);
     if (!payload || (!payload.refreshToken && !payload.accessToken))
       return { summary: { skipped: "google-not-connected" } };
     const result = await syncGmail({
       data: current,
-      clientId,
+      clientId: cfg.clientId,
+      clientSecret: cfg.clientSecret,
       vault,
       dataDir,
       modelRouter,

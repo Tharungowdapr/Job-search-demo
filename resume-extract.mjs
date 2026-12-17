@@ -35,6 +35,62 @@ async function defaultOcr({ bytes }) {
   return result?.data?.text || "";
 }
 
+function pdfPageLines(content) {
+  const items = (content.items || []).filter((item) => "str" in item);
+  const lines = [];
+  for (const item of items) {
+    const text = String(item.str || "");
+    if (!text.trim()) continue;
+    const rawY = item.transform?.[5];
+    const rawX = item.transform?.[4];
+    const y = Number.isFinite(rawY) ? Math.round(rawY) : lines.length * -10;
+    const x = Number.isFinite(rawX) ? rawX : 0;
+    let line = lines.find((entry) => Math.abs(entry.y - y) <= 2);
+    if (!line) {
+      line = { y, parts: [] };
+      lines.push(line);
+    }
+    line.parts.push({ x, text });
+  }
+  lines.sort((a, b) => b.y - a.y);
+  return lines
+    .map((line) =>
+      line.parts
+        .sort((a, b) => a.x - b.x)
+        .map((part) => part.text)
+        .join(" ")
+        .replace(/[ \t]+/g, " ")
+        .trim(),
+    )
+    .filter(Boolean);
+}
+
+async function extractPdfLinks(page) {
+  try {
+    const annotations = await page.getAnnotations();
+    const links = [];
+    for (const annotation of annotations || []) {
+      const raw = annotation?.url || annotation?.unsafeUrl || "";
+      if (!raw) continue;
+      if (/^mailto:/i.test(raw)) {
+        const email = raw
+          .replace(/^mailto:/i, "")
+          .split("?")[0]
+          .trim();
+        if (email && !links.includes(email)) links.push(email);
+        continue;
+      }
+      if (/^https?:\/\//i.test(raw)) {
+        const clean = raw.trim();
+        if (!links.includes(clean)) links.push(clean);
+      }
+    }
+    return links;
+  } catch {
+    return [];
+  }
+}
+
 async function extractPdfText(bytes, { ocr }) {
   const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const task = getDocument({
@@ -46,17 +102,31 @@ async function extractPdfText(bytes, { ocr }) {
   try {
     doc = await task.promise;
     let text = "";
+    const pageLinks = [];
     const pages = [];
     for (let index = 1; index <= doc.numPages; index += 1) {
       const page = await doc.getPage(index);
       const content = await page.getTextContent();
-      const pageText = (content.items || [])
-        .map((item) => ("str" in item ? item.str : ""))
-        .join(" ");
-      text += `${pageText}\n`;
+      const lines = pdfPageLines(content);
+      text += `${lines.join("\n")}\n`;
+      pageLinks.push(...(await extractPdfLinks(page)));
       pages.push(page);
     }
-    if (text.trim().length >= MIN_PDF_TEXT) return { text, ocrUsed: false };
+    const linked = [
+      ...new Set(
+        pageLinks.filter((url) => {
+          if (/^https?:\/\//i.test(url))
+            return !text.toLowerCase().includes(url.toLowerCase());
+          return !text.toLowerCase().includes(url.toLowerCase());
+        }),
+      ),
+    ];
+    if (linked.length) {
+      const urls = linked.filter((value) => /^https?:\/\//i.test(value));
+      if (urls.length) text += `\nLINKS\n${urls.join("\n")}\n`;
+    }
+    if (text.trim().length >= MIN_PDF_TEXT)
+      return { text: text.trim(), ocrUsed: false };
     // Scanned/image-only PDF: rasterize pages and OCR them.
     let ocrText = "";
     try {
@@ -87,6 +157,53 @@ async function extractPdfText(bytes, { ocr }) {
   }
 }
 
+function docxHtmlToText(html = "") {
+  const decode = (value = "") =>
+    String(value)
+      .replace(/&nbsp;/gi, " ")
+      .replace(/&amp;/gi, "&")
+      .replace(/&lt;/gi, "<")
+      .replace(/&gt;/gi, ">")
+      .replace(/&#39;|&apos;/gi, "'")
+      .replace(/&quot;/gi, '"');
+  const withLinks = String(html).replace(
+    /<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi,
+    (_match, href, label) => {
+      const text = decode(String(label).replace(/<[^>]+>/g, " ")).trim();
+      if (!text) return href;
+      if (/^mailto:/i.test(href)) return text;
+      return text.toLowerCase().includes(String(href).toLowerCase())
+        ? text
+        : `${text} ${href}`;
+    },
+  );
+  return decode(
+    withLinks
+      .replace(/<li\b[^>]*>/gi, "\n• ")
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/<\/(?:p|div|h[1-6]|li|tr|section)>/gi, "\n")
+      .replace(/<[^>]+>/g, " "),
+  )
+    .split("\n")
+    .map((line) => line.replace(/[ \t]+/g, " ").trim())
+    .filter(Boolean)
+    .join("\n");
+}
+
+async function extractDocxText(bytes) {
+  const module = await import("mammoth");
+  const mammoth = module.default || module;
+  try {
+    const html = await mammoth.convertToHtml({ buffer: Buffer.from(bytes) });
+    const text = docxHtmlToText(html?.value || "");
+    if (text.trim()) return text;
+  } catch {
+    // Fall back to raw text below.
+  }
+  const result = await mammoth.extractRawText({ buffer: Buffer.from(bytes) });
+  return result.value || "";
+}
+
 export async function extractResumeText({
   bytes,
   mediaType = "",
@@ -97,12 +214,8 @@ export async function extractResumeText({
   const type = String(mediaType || "").toLowerCase();
   if (!bytes || !bytes.length) throw new Error("Resume file is empty.");
   if (type.includes("wordprocessingml") || name.endsWith(".docx")) {
-    const module = await import("mammoth");
-    const mammoth = module.default || module;
-    const result = await mammoth.extractRawText({
-      buffer: Buffer.from(bytes),
-    });
-    return { text: result.value || "", ocrUsed: false };
+    const text = await extractDocxText(bytes);
+    return { text, ocrUsed: false };
   }
   if (type.includes("pdf") || name.endsWith(".pdf")) {
     return extractPdfText(bytes, { ocr });
@@ -211,6 +324,7 @@ export async function extractStructuredWithLlm({
     phone: scalar("phone"),
     linkedin: scalar("linkedin"),
     github: scalar("github"),
+    portfolio: scalar("portfolio"),
     summary: scalar("summary"),
     workAuthorization: scalar("workAuthorization"),
     skills: validateList(fields.skills, source, (item) => {
@@ -390,6 +504,7 @@ export function mergeExtraction({
     ],
     ["links", "github", "github", "GitHub"],
     ["links", "linkedin", "linkedin", "LinkedIn"],
+    ["links", "portfolio", "portfolio", "Portfolio"],
   ];
   for (const [bucket, key, fieldKey, label] of scalarMap)
     setScalar(
@@ -479,7 +594,7 @@ export function mergeExtraction({
       stack: item.stack || [],
       tags: item.stack || [],
       metrics: [],
-      links: [],
+      links: (item.links || []).filter((link) => /^https?:\/\//i.test(link)),
       bullets: (item.bullets || []).map((bullet, index) => ({
         id: `${id}-b${index}`,
         text: bullet.text,
@@ -509,7 +624,7 @@ export function mergeExtraction({
     const id = `exp-${randomUUID().slice(0, 8)}`;
     profile.experience.push({
       id,
-      name: item.organization,
+      name: item.organization || item.title,
       organization: item.organization,
       title: item.title,
       oneLiner: item.summary || item.title,
@@ -517,7 +632,7 @@ export function mergeExtraction({
       tags: [],
       stack: [],
       metrics: [],
-      links: [],
+      links: (item.links || []).filter((link) => /^https?:\/\//i.test(link)),
       bullets: (item.bullets || []).map((bullet, index) => ({
         id: `${id}-b${index}`,
         text: bullet.text,

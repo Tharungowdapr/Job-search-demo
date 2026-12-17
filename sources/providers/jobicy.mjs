@@ -1,6 +1,6 @@
 // Jobicy public feed provider. Ported (MIT) concept from career-ops providers/jobicy.mjs
 // Copyright (c) 2026 Santiago Fernández de Valderrama. See NOTICE.md / docs/ATTRIBUTION.md.
-import { htmlToText } from "./_shared.mjs";
+import { htmlToText, normalizeLocation } from "./_shared.mjs";
 
 export default {
   id: "jobicy",
@@ -14,12 +14,13 @@ export default {
       : null;
   },
   async fetch(entry, ctx) {
-    const data = await ctx.http.json(
-      "https://jobicy.com/api/v2/remote-jobs?count=50",
-      { source: "jobicy" },
-    );
+    const geo = String(entry?.geo || "").trim();
+    const endpoint = `https://jobicy.com/api/v2/remote-jobs?count=50${
+      geo ? `&geo=${encodeURIComponent(geo)}` : ""
+    }`;
+    const data = await ctx.http.json(endpoint, { source: "jobicy" });
     const jobs = (data.jobs || []).map((job) => ({
-      externalId: String(job.id),
+      externalId: `${job.id}${geo ? `-${geo}` : ""}`,
       title: job.jobTitle,
       company: job.companyName,
       location: normalizeLocation(job.jobGeo || "Remote").location,

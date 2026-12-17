@@ -1,3 +1,5 @@
+import { stripSecretsFromState } from "../services/app-secrets.mjs";
+
 export async function handleWorkspace(ctx, req, res, url) {
   const {
     send,
@@ -47,6 +49,7 @@ export async function handleWorkspace(ctx, req, res, url) {
       });
     data.coverLetterDrafts ||= {};
     data.jobs = data.jobs.map((job) => reviewJob(job, data));
+    stripSecretsFromState(data);
     await writeState(data);
     return send(res, 200, {
       ok: true,

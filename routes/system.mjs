@@ -2,6 +2,14 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { modelProviders } from "../llm/router.mjs";
 import {
+  PROVIDER_INFO,
+  getGoogleConfig,
+  listLlmKeys,
+  notificationsPublicConfig,
+  saveNotificationsConfig,
+  providerLabel,
+} from "../services/app-secrets.mjs";
+import {
   normalizeOllamaBaseUrl,
   discoverProviderModels,
 } from "../llm/models.mjs";
@@ -53,7 +61,21 @@ export async function handleSystem(ctx, req, res, url) {
     }
     return send(res, 200, {
       providers: modelProviders,
-      keys: await secretVault.list(),
+      providerInfo: Object.fromEntries(
+        modelProviders.map((id) => [
+          id,
+          {
+            id,
+            label: providerLabel(id),
+            ...(PROVIDER_INFO[id] || {
+              keyUrl: "",
+              hint: "",
+              placeholderModel: "",
+            }),
+          },
+        ]),
+      ),
+      keys: await listLlmKeys(secretVault),
       routes,
       usage,
     });
@@ -335,14 +357,35 @@ export async function handleSystem(ctx, req, res, url) {
   }
   if (url.pathname === "/api/config" && req.method === "GET") {
     const data = await readState().catch(() => null);
-    const settings = data?.settings || {};
-    const clientId = String(
-      settings.googleClientId || process.env.GMAIL_CLIENT_ID || "",
-    ).trim();
+    const cfg = await getGoogleConfig(secretVault, data);
     return send(res, 200, {
-      gmailConfigured: Boolean(clientId),
-      gmailClientId: clientId,
+      gmailConfigured: Boolean(cfg.clientId),
+      gmailClientId: cfg.clientId,
     });
+  }
+  if (url.pathname === "/api/notifications" && req.method === "GET") {
+    const data = await readState().catch(() => null);
+    return send(
+      res,
+      200,
+      await notificationsPublicConfig(secretVault, data || { settings: {} }),
+    );
+  }
+  if (url.pathname === "/api/notifications" && req.method === "PUT") {
+    const input = await readJson(req, 20_000).catch(() => ({}));
+    const data = await readState();
+    if (!data) return send(res, 404, { error: "Workspace not found." });
+    try {
+      const saved = await saveNotificationsConfig(
+        secretVault,
+        data,
+        input || {},
+      );
+      await writeState(data);
+      return send(res, 200, { ok: true, notifications: saved });
+    } catch (error) {
+      return send(res, 400, { error: error.message });
+    }
   }
   return false;
 }

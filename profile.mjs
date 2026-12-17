@@ -353,11 +353,21 @@ export function selectResumeBullets(profile, variant, jobKeywords = []) {
       const tagOverlap = (entry.tags || []).filter((tag) =>
         template.tags.includes(tag),
       );
-      const bulletMatches = (entry.bullets || []).filter(
-        (bullet) =>
-          !keywords.size ||
-          bullet.tags.some((tag) => keywords.has(tag.toLowerCase())),
-      );
+      const allBullets = entry.bullets || [];
+      const keywordList = [...keywords];
+      let bulletMatches = !keywords.size
+        ? allBullets
+        : allBullets.filter((bullet) => {
+            const tags = bullet.tags || [];
+            if (tags.some((tag) => keywords.has(String(tag).toLowerCase())))
+              return true;
+            const text = String(bullet.text || "").toLowerCase();
+            return keywordList.some(
+              (keyword) => keyword.length > 2 && text.includes(keyword),
+            );
+          });
+      // Imported resumes often have empty tags; never drop all bullets.
+      if (keywords.size && !bulletMatches.length) bulletMatches = allBullets;
       result.push({
         section,
         entryId: entry.id,

@@ -6,12 +6,16 @@ import {
 } from "../components/profile-rules.js";
 import {
   refreshAnswers,
+  refreshFromServer,
   refreshResumes,
   saveData,
   saveProfile,
   store,
 } from "../store.js";
-import { openResumePicker } from "../components/resume-review.js";
+import {
+  openResumePicker,
+  startResumeReview,
+} from "../components/resume-review.js";
 import { toast } from "../toast.js";
 import {
   formatDate,
@@ -530,6 +534,7 @@ function renderResumes(root, ctx) {
                     ${isDefault ? `<span class="badge badge-green">Default</span>` : `<button type="button" class="btn btn-secondary btn-sm" data-resume-default="${escapeHtml(resume.id)}">Set as default</button>`}
                     <a class="btn btn-secondary btn-sm" href="/api/resumes/${encodeURIComponent(resume.id)}" target="_blank" rel="noopener">Preview</a>
                     <a class="btn btn-secondary btn-sm" href="/api/resumes/${encodeURIComponent(resume.id)}" download>Download</a>
+                    <button type="button" class="btn btn-secondary btn-sm" data-resume-read="${escapeHtml(resume.id)}">Read again</button>
                     <button type="button" class="btn btn-danger btn-sm" data-resume-delete="${escapeHtml(resume.id)}">Remove</button>
                   </div>
                 </article>`;
@@ -607,6 +612,26 @@ function renderResumes(root, ctx) {
         ctx.rerender();
       } catch (error) {
         toast(error.message, { error: true });
+      }
+    }),
+  );
+  root.querySelectorAll("[data-resume-read]").forEach((button) =>
+    button.addEventListener("click", async () => {
+      const id = button.dataset.resumeRead;
+      const resume = (store.resumes || []).find((item) => item.id === id);
+      if (!resume) return;
+      button.disabled = true;
+      try {
+        await startResumeReview({
+          resumeId: id,
+          name: resume.name || resume.originalName || "Resume",
+          onSaved: async () => {
+            await refreshFromServer();
+            ctx.rerender();
+          },
+        });
+      } finally {
+        button.disabled = false;
       }
     }),
   );

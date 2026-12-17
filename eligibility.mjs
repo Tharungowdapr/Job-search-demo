@@ -87,17 +87,29 @@ function roleGate(job, config, body) {
     const aliases = {
       "software development engineer": [
         "software engineer",
-        "backend engineer",
         "software developer",
+        "backend engineer",
+        "sde",
       ],
       "software engineer": [
         "software development engineer",
-        "backend engineer",
         "software developer",
+        "backend engineer",
+        "sde",
+      ],
+      "software developer": [
+        "software engineer",
+        "software development engineer",
+        "backend engineer",
       ],
       backend: [
         "backend engineer",
         "back end engineer",
+        "server side engineer",
+      ],
+      "backend engineer": [
+        "back end engineer",
+        "backend developer",
         "server side engineer",
       ],
       "backend engineering": [
@@ -106,20 +118,66 @@ function roleGate(job, config, body) {
         "server side engineer",
       ],
       devops: ["site reliability engineer", "sre", "platform engineer"],
-      "machine learning": ["machine learning engineer", "ml engineer"],
+      "machine learning": [
+        "machine learning engineer",
+        "ml engineer",
+        "ai engineer",
+      ],
+      "machine learning engineer": [
+        "ml engineer",
+        "ai engineer",
+        "ai ml engineer",
+        "aiml engineer",
+      ],
+      "ml engineer": [
+        "machine learning engineer",
+        "ai engineer",
+        "ai ml engineer",
+        "aiml engineer",
+      ],
+      "ai engineer": [
+        "machine learning engineer",
+        "ml engineer",
+        "ai ml engineer",
+        "aiml engineer",
+        "artificial intelligence engineer",
+      ],
+      "ai ml engineer": [
+        "aiml engineer",
+        "ai/ml engineer",
+        "ai ml engineer",
+        "machine learning engineer",
+        "ml engineer",
+        "ai engineer",
+      ],
+      "aiml engineer": [
+        "ai ml engineer",
+        "ai/ml engineer",
+        "machine learning engineer",
+        "ml engineer",
+        "ai engineer",
+      ],
       "ai ml": [
         "artificial intelligence",
         "machine learning",
         "ml engineer",
         "ai engineer",
       ],
-      "generative ai": ["genai", "llm engineer"],
+      "generative ai": ["genai", "llm engineer", "generative ai engineer"],
+      "llm engineer": [
+        "genai engineer",
+        "generative ai engineer",
+        "ai engineer",
+      ],
     };
     return [normalized, ...(aliases[normalized] || [])].some((candidate) => {
       const escaped = candidate.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const flexible = escaped
+        .replace(/\\?\s+/g, "[\\s/-]+")
+        .replace(/aiml/g, "ai[\\s/-]*ml");
       return (
         new RegExp(`\\b${escaped}\\b`, "i").test(title) ||
-        new RegExp(escaped.replace(/\\s+/g, "[\\s-]+"), "i").test(title)
+        new RegExp(`\\b${flexible}\\b`, "i").test(title)
       );
     });
   });
@@ -144,20 +202,64 @@ function roleGate(job, config, body) {
 }
 
 function seniorityGate(job, config, body) {
-  const text = `${job?.title ?? ""}\n${body}`;
-  if (SENIOR_TERMS.test(text))
+  const title = String(job?.title ?? "");
+  // Seniority words in the job title are the reliable signal; body text often
+  // mentions "senior stakeholders" or "leadership" for junior roles.
+  if (SENIOR_TERMS.test(title))
     return gate(
       "fail",
-      "Posting signals seniority beyond the entry-level target.",
-      text.match(SENIOR_TERMS)?.[0] ?? "",
+      "Job title signals seniority beyond the entry-level target.",
+      title.match(SENIOR_TERMS)?.[0] ?? title,
     );
-  if (ENTRY_TERMS.test(text))
+  const yearsMatch = body.match(
+    /(\d{1,2})\s*\+?\s*(?:-|–|to)?\s*(?:\d{1,2})?\s*\+?\s*years?\b/i,
+  );
+  const requiredYears = yearsMatch ? Number(yearsMatch[1]) : null;
+  const maxYears = Number.isFinite(Number(config.maxYearsExperience))
+    ? Number(config.maxYearsExperience)
+    : config.entryLevelOnly
+      ? 2
+      : null;
+  if (
+    requiredYears !== null &&
+    maxYears !== null &&
+    requiredYears > maxYears &&
+    /(?:experience|years? of experience|minimum|at least|required)/i.test(
+      body.slice(
+        Math.max(0, (yearsMatch?.index ?? 0) - 80),
+        (yearsMatch?.index ?? 0) + 120,
+      ),
+    )
+  )
+    return gate(
+      "fail",
+      `Posting asks for ${requiredYears}+ years of experience, above the ${maxYears}-year target.`,
+      yearsMatch[0],
+    );
+  if (
+    requiredYears !== null &&
+    maxYears !== null &&
+    requiredYears <= maxYears &&
+    /(?:experience|years? of experience|minimum|at least|required)/i.test(
+      body.slice(
+        Math.max(0, (yearsMatch?.index ?? 0) - 80),
+        (yearsMatch?.index ?? 0) + 120,
+      ),
+    )
+  )
+    return gate(
+      "pass",
+      `Posting asks for ${requiredYears}+ years, within the ${maxYears}-year target.`,
+      yearsMatch[0],
+    );
+  if (ENTRY_TERMS.test(title) || ENTRY_TERMS.test(body.slice(0, 2000)))
     return gate(
       "pass",
       "Posting explicitly signals entry-level, graduate, junior, or early-career hiring.",
-      text.match(ENTRY_TERMS)?.[0] ?? "",
+      (title.match(ENTRY_TERMS) ||
+        body.slice(0, 2000).match(ENTRY_TERMS))?.[0] ?? "",
     );
-  if (!config.entryLevelOnly)
+  if (!config.entryLevelOnly || maxYears === null)
     return gate(
       "pass",
       "Entry-level-only filtering is disabled.",
@@ -300,12 +402,22 @@ function parseCompensation(job) {
         : null;
 
   const amountRe =
-    /(?:₹|\$|€|£)?\s*(\d+(?:\.\d+)?)\s*(k|m|lpa|lakhs?|crore|cr)?/gi;
+    /(₹|\$|€|£)?\s*(\d+(?:\.\d+)?)\s*(k|m|lpa|lakhs?|crore|cr)?/gi;
+  const currencyContext =
+    /\b(?:salary|compensation|ctc|pay|per annum|annual|package|stipend|inr|usd|eur|gbp)\b|₹|\$|€|£/i;
   const values = [];
   for (const match of text.matchAll(amountRe)) {
-    const n = Number(match[1]);
+    const n = Number(match[2]);
     if (!Number.isFinite(n)) continue;
-    const suffix = (match[2] ?? "").toLowerCase();
+    const symbol = match[1] || "";
+    const suffix = (match[3] ?? "").toLowerCase();
+    const index = match.index ?? 0;
+    const nearCurrency = currencyContext.test(
+      text.slice(Math.max(0, index - 45), index + match[0].length + 25),
+    );
+    // Ignore bare numbers from dates, counts and project metrics.
+    if (!symbol && !suffix && !nearCurrency) continue;
+    if (!symbol && !suffix && n < 100) continue;
     let multiplier = 1;
     if (suffix === "k") multiplier = 1_000;
     if (suffix === "m") multiplier = 1_000_000;

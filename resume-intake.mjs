@@ -4,7 +4,10 @@ import {
   mergeExtraction,
   detectMissingFacts,
 } from "./resume-extract.mjs";
-import { extractFactsFromText } from "./resume-parser.mjs";
+import {
+  extractFactsFromText,
+  extractStructuredFallback,
+} from "./resume-parser.mjs";
 import { validateStructuredProfile } from "./profile.mjs";
 import { RESUME_LIMITS } from "./resume-store.mjs";
 
@@ -93,94 +96,92 @@ export async function readResumeText({
   return { text, ocrUsed: Boolean(result?.ocrUsed), warning: result?.warning };
 }
 
-/** Build a fallback extraction from local regex facts when no model is usable. */
-export function fallbackExtractionFromFacts(facts = [], text = "") {
-  const byKey = Object.fromEntries(facts.map((fact) => [fact.key, fact]));
-  const field = (key, confidence = 0.6) => {
-    const fact = byKey[key];
-    if (!fact) return null;
+/** Build a structured fallback extraction from resume text when no model is usable. */
+export function fallbackExtractionFromFacts(_facts = [], text = "") {
+  if (!String(text || "").trim()) {
     return {
-      value: fact.value,
-      quote: String(fact.evidence || fact.value).slice(0, 1000),
-      confidence,
-      supported: true,
+      fullName: null,
+      email: null,
+      phone: null,
+      linkedin: null,
+      github: null,
+      portfolio: null,
+      summary: null,
+      workAuthorization: null,
+      skills: [],
+      education: [],
+      projects: [],
+      experience: [],
+      achievements: [],
+      certifications: [],
     };
-  };
-  const education = [];
-  if (byKey.degree || byKey.college || byKey.grad || byKey.cgpa) {
-    const degree = byKey.degree?.value || "";
-    const institution = byKey.college?.value || "";
-    const quote = [byKey.degree, byKey.college, byKey.grad, byKey.cgpa]
-      .filter(Boolean)
-      .map((fact) => fact.evidence || fact.value)[0];
-    education.push({
-      degree,
-      institution,
-      university: institution,
-      graduationYear: byKey.grad?.value || "",
-      score: byKey.cgpa?.value || "",
-      value: [degree, institution].filter(Boolean).join(" · "),
-      quote: String(quote || degree || "education").slice(0, 1000),
-      confidence: 0.6,
-      supported: true,
-    });
   }
-  const skills = (byKey.skills?.value || "")
-    .split(",")
-    .map((name) => name.trim())
-    .filter(Boolean)
-    .map((name) => ({
-      name,
-      group: "General",
-      value: name,
-      quote: String(byKey.skills.evidence || name).slice(0, 1000),
-      confidence: 0.6,
-      supported: true,
-    }));
-  const projects = byKey.projects
-    ? [
-        {
-          name: "Projects from resume",
-          summary: byKey.projects.value.slice(0, 1200),
-          stack: [],
-          bullets: [],
-          value: "Projects from resume",
-          quote: String(byKey.projects.evidence || "").slice(0, 1000),
-          confidence: 0.5,
-          supported: true,
-        },
-      ]
-    : [];
-  const experience = byKey.experience
-    ? [
-        {
-          organization: "",
-          title: "Experience from resume",
-          summary: byKey.experience.value.slice(0, 1200),
-          bullets: [],
-          value: "Experience from resume",
-          quote: String(byKey.experience.evidence || "").slice(0, 1000),
-          confidence: 0.5,
-          supported: true,
-        },
-      ]
-    : [];
-  return {
-    fullName: field("fullname", 0.6),
-    email: field("email", 0.9),
-    phone: field("phone", 0.8),
-    linkedin: field("linkedin", 0.9),
-    github: field("github", 0.9),
-    summary: null,
-    workAuthorization: null,
-    skills,
-    education,
-    projects,
-    experience,
-    achievements: [],
-    certifications: [],
-    sourceText: text.slice(0, 4000),
+  return extractStructuredFallback(text);
+}
+
+/** Fill sections the AI missed with the local structured parser's results. */
+export function mergeFallbackExtraction(primary, fallback) {
+  if (!primary) return fallback;
+  if (!fallback) return primary;
+  const merged = { ...primary };
+  for (const key of [
+    "fullName",
+    "email",
+    "phone",
+    "linkedin",
+    "github",
+    "portfolio",
+    "summary",
+    "workAuthorization",
+  ]) {
+    if (!merged[key]?.value || !merged[key]?.supported)
+      merged[key] = fallback[key] || merged[key] || null;
+  }
+  const mergeList = (key, identity) => {
+    const current = Array.isArray(merged[key]) ? merged[key] : [];
+    const extra = Array.isArray(fallback[key]) ? fallback[key] : [];
+    if (!current.length) {
+      merged[key] = extra;
+      return;
+    }
+    const seen = new Set(current.map(identity).filter(Boolean));
+    for (const item of extra) {
+      const id = identity(item);
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      current.push(item);
+    }
+    merged[key] = current;
   };
+  mergeList("skills", (item) =>
+    String(item?.name || "")
+      .toLowerCase()
+      .trim(),
+  );
+  mergeList("education", (item) =>
+    [item?.degree, item?.institution].filter(Boolean).join("|").toLowerCase(),
+  );
+  mergeList("projects", (item) =>
+    String(item?.name || "")
+      .toLowerCase()
+      .replace(/\s+/g, " ")
+      .trim(),
+  );
+  mergeList("experience", (item) =>
+    [item?.title, item?.organization].filter(Boolean).join("|").toLowerCase(),
+  );
+  mergeList("achievements", (item) =>
+    String(item?.evidence || item?.name || "")
+      .toLowerCase()
+      .replace(/\s+/g, " ")
+      .trim(),
+  );
+  mergeList("certifications", (item) =>
+    String(item?.name || "")
+      .toLowerCase()
+      .trim(),
+  );
+  return merged;
 }
 
 /** True when a quote appears in the resume text after whitespace/case folding. */
@@ -254,6 +255,11 @@ export async function extractResumeIntake({
   if (!extraction) {
     extraction = fallbackExtractionFromFacts(regexFacts, text);
     source = "regex";
+  } else {
+    const fallback = fallbackExtractionFromFacts(regexFacts, text);
+    const before = JSON.stringify(extraction);
+    extraction = mergeFallbackExtraction(extraction, fallback);
+    if (JSON.stringify(extraction) !== before) source = "llm+local";
   }
   extraction.extractedAt = now().toISOString();
   return {
@@ -300,6 +306,26 @@ function scalarReviewItem({
     existing: normalizedExisting || null,
     defaultSelected: supported && confidence >= SIGNAL.good && !conflict,
   };
+}
+
+function projectReviewValue(item = {}) {
+  const lines = [];
+  if (item.summary && item.summary !== item.name) lines.push(item.summary);
+  if (Array.isArray(item.stack) && item.stack.length)
+    lines.push(`Stack: ${item.stack.join(", ")}`);
+  for (const bullet of item.bullets || [])
+    if (bullet?.text) lines.push(`- ${bullet.text}`);
+  if (Array.isArray(item.links) && item.links.length)
+    lines.push(`Links: ${item.links.join(", ")}`);
+  return lines.join("\n") || item.summary || item.name || "";
+}
+
+function experienceReviewValue(item = {}) {
+  const lines = [];
+  if (item.summary && item.summary !== item.title) lines.push(item.summary);
+  for (const bullet of item.bullets || [])
+    if (bullet?.text) lines.push(`- ${bullet.text}`);
+  return lines.join("\n") || item.summary || item.title || "";
 }
 
 /**
@@ -398,7 +424,7 @@ export function buildReviewGroups({
       id: `project:${index}`,
       group: "Projects",
       label: item.name,
-      value: item.summary,
+      value: projectReviewValue(item),
       quote: item.quote,
       confidence: supported ? item.confidence : Math.min(item.confidence, 0.3),
       supported,
@@ -419,7 +445,7 @@ export function buildReviewGroups({
       id: `experience:${index}`,
       group: "Experience",
       label: [item.title, item.organization].filter(Boolean).join(" at "),
-      value: item.summary,
+      value: experienceReviewValue(item),
       quote: item.quote,
       confidence: supported ? item.confidence : Math.min(item.confidence, 0.3),
       supported,
@@ -431,6 +457,7 @@ export function buildReviewGroups({
   const links = [
     ["links.linkedin", "LinkedIn", "linkedin", profile.links?.linkedin],
     ["links.github", "GitHub", "github", profile.links?.github],
+    ["links.portfolio", "Portfolio", "portfolio", profile.links?.portfolio],
   ];
   for (const [id, label, key, existing] of links)
     push(
@@ -497,6 +524,7 @@ export function filterExtractionBySelection(extraction, selectedIds = []) {
     summary: selected.has("summary") ? extraction?.summary : null,
     linkedin: selected.has("links.linkedin") ? extraction?.linkedin : null,
     github: selected.has("links.github") ? extraction?.github : null,
+    portfolio: selected.has("links.portfolio") ? extraction?.portfolio : null,
     skills,
     education: keepList("education", extraction?.education),
     projects: keepList("project", extraction?.projects),

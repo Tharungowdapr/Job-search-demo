@@ -222,14 +222,20 @@ async function boot() {
       `${location.pathname}${location.hash || "#today"}`,
     );
   } else if (params.get("google") === "error") {
-    toast("Google sign-in did not finish. Try Connect Google again.", {
-      error: true,
-    });
-    history.replaceState(
-      null,
-      "",
-      `${location.pathname}${location.hash || "#today"}`,
-    );
+    const reason = params.get("reason") || "";
+    history.replaceState(null, "", location.pathname);
+    if (reason === "access_denied") {
+      sessionStorage.setItem("northstar-google-error", "access_denied");
+      toast(
+        "Google blocked sign-in (403 access_denied). Add your Google email as a test user, then try again.",
+        { error: true },
+      );
+    } else {
+      toast("Google sign-in did not finish. Try Connect Google again.", {
+        error: true,
+      });
+    }
+    navigateTo("settings", { sub: "connections" });
   } else if (params.get("mcp") === "connected") {
     toast("Service connected");
     history.replaceState(

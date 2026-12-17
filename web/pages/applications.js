@@ -1,6 +1,11 @@
 // Applications: board/list tracker with stages, filters, saved views and a detail drawer.
-import { downloadText, escapeHtml } from "../api.js";
-import { saveData, stageOfJobState, store } from "../store.js";
+import { apiJson, downloadFrom, downloadText, escapeHtml } from "../api.js";
+import {
+  refreshFromServer,
+  saveData,
+  stageOfJobState,
+  store,
+} from "../store.js";
 import {
   STAGES,
   formatDate,
@@ -36,6 +41,28 @@ function saveSavedViews(views) {
   localStorage.setItem(VIEWS_KEY, JSON.stringify(views.slice(0, 12)));
 }
 
+const STATE_LABELS = {
+  needs_help: "Needs your answer",
+  prepared_dry_run: "Ready (dry run)",
+  dry_run_ready: "Ready (dry run)",
+  prepared: "Ready to apply",
+  needs_manual: "Ready for you to submit",
+  approved_to_submit: "Approved - submitting",
+  submitted: "Applied",
+  replied: "Replied",
+  interview: "Interview",
+  offer: "Offer",
+  rejected: "Closed",
+  skipped: "Closed",
+};
+
+function stateLabel(app) {
+  const value = String(app.state || app.stage || "").toLowerCase();
+  if (STATE_LABELS[value]) return STATE_LABELS[value];
+  if (!value) return "Prepared";
+  return value.replace(/_/g, " ").replace(/^./, (ch) => ch.toUpperCase());
+}
+
 function appInfo(app) {
   const data = store.data || {};
   const job = (data.jobs || []).find((item) => item.id === app.jobId) || {};
@@ -46,6 +73,7 @@ function appInfo(app) {
     location: app.location || job.location || "",
     stage: stageOf(app),
     state: app.stage || app.state || "",
+    stateLabel: stateLabel(app),
     resumeId: app.resumeId || "",
     createdAt:
       app.createdAt || app.appliedAt || app.submittedAt || app.updatedAt,
@@ -285,6 +313,11 @@ function openApplicationDrawer(id, ctx) {
         String(contact.company).toLowerCase() === info.company.toLowerCase()),
   );
   const archive = app.archive || app.artifacts || null;
+  const fields = app.fields || [];
+  const unknownFields = app.unknownFields || [];
+  const tailored = (data.tailoredResumes || []).find(
+    (item) => item.jobId === app.jobId,
+  );
   const notes =
     typeof app.notes === "string"
       ? app.notes
@@ -296,7 +329,7 @@ function openApplicationDrawer(id, ctx) {
     <div class="drawer-head">
       <div>
         <h2 id="drawer-title">${escapeHtml(info.role)}</h2>
-        <p class="muted small">${escapeHtml(info.company)} · ${escapeHtml(info.stage)}</p>
+        <p class="muted small">${escapeHtml(info.company)} · ${escapeHtml(info.stateLabel)}</p>
       </div>
       <button type="button" class="icon-btn" data-drawer-close aria-label="Close panel">
         <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
@@ -310,6 +343,56 @@ function openApplicationDrawer(id, ctx) {
         <dt>Location</dt><dd>${escapeHtml(info.location || job?.location || "Not listed")}</dd>
         ${job?.url ? `<dt>Posting</dt><dd><a href="${escapeHtml(job.url)}" target="_blank" rel="noopener noreferrer">Open original posting</a></dd>` : ""}
       </dl>
+
+      ${
+        unknownFields.length
+          ? `<section class="card card-tight stack-sm">
+               <h3 style="margin: 0">Needs your answer</h3>
+               <p class="small muted" style="margin: 0">Answer these missing required fields. Northstar saves the answer and continues the application.</p>
+               ${unknownFields
+                 .map(
+                   (label) =>
+                     `<label class="field"><span>${escapeHtml(label)}</span><input type="text" data-answer-input="${escapeHtml(label)}" placeholder="Type your answer" /><button type="button" class="btn btn-secondary btn-sm" data-save-answer="${escapeHtml(label)}">Save answer</button></label>`,
+                 )
+                 .join("")}
+               <div class="small muted" id="drawer-answer-status" role="status"></div>
+             </section>`
+          : ""
+      }
+      ${
+        tailored || app.tailoredResume
+          ? `<section class="card card-tight stack-sm">
+               <h3 style="margin: 0">Tailored resume for this role</h3>
+               <p class="small muted" style="margin: 0">Role family: ${escapeHtml(tailored?.roleFamily || app.tailoredResume?.roleFamily || "custom")}${tailored?.valid === false ? " · review unsupported claims" : ""}</p>
+               ${
+                 tailored?.resumeId
+                   ? `<div><button type="button" class="btn btn-secondary btn-sm" id="drawer-download-tailored">Download tailored PDF</button></div>`
+                   : `<p class="small muted" style="margin: 0">Open the job and press Tailor resume to save a downloadable PDF.</p>`
+               }
+             </section>`
+          : ""
+      }
+      ${
+        fields.length
+          ? `<section>
+               <h3 style="margin-bottom: 6px">Prepared form answers</h3>
+               <div class="table-wrap"><table class="table"><thead><tr><th>Field</th><th>Answer</th></tr></thead><tbody>${fields
+                 .slice(0, 30)
+                 .map(
+                   (field) =>
+                     `<tr><td>${escapeHtml(field.label)}${field.required ? " *" : ""}</td><td>${escapeHtml(field.value || "(missing)")}</td></tr>`,
+                 )
+                 .join("")}</tbody></table></div>
+             </section>`
+          : ""
+      }
+      ${
+        app.coverLetter?.text
+          ? `<section>
+               <details class="collapsible"><summary>Cover letter prepared</summary><div class="collapsible-body"><div class="prose">${escapeHtml(app.coverLetter.text)}</div></div></details>
+             </section>`
+          : ""
+      }
 
       <section>
         <h3 style="margin-bottom: 6px">Timeline</h3>
@@ -393,6 +476,57 @@ function openApplicationDrawer(id, ctx) {
     .querySelectorAll("[data-drawer-close]")
     .forEach((node) => node.addEventListener("click", close));
   backdrop.onclick = close;
+  dialog.querySelectorAll("[data-save-answer]").forEach((button) =>
+    button.addEventListener("click", async () => {
+      const label = button.dataset.saveAnswer;
+      const input = dialog.querySelector(
+        `[data-answer-input="${CSS.escape(label)}"]`,
+      );
+      const answer = input ? input.value.trim() : "";
+      const status = dialog.querySelector("#drawer-answer-status");
+      if (!answer) {
+        toast("Type an answer first.", { error: true });
+        return;
+      }
+      button.disabled = true;
+      try {
+        await apiJson(`/api/applications/${encodeURIComponent(id)}/answer`, {
+          method: "POST",
+          body: JSON.stringify({ label, answer }),
+        });
+        toast("Answer saved - continuing");
+        await refreshFromServer();
+        close();
+        ctx.rerender();
+      } catch (error) {
+        if (status) status.textContent = error.message;
+        toast(error.message, { error: true });
+        button.disabled = false;
+      }
+    }),
+  );
+  dialog
+    .querySelector("#drawer-download-tailored")
+    ?.addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      try {
+        const entry = (store.data.tailoredResumes || []).find(
+          (item) => item.jobId === app.jobId,
+        );
+        if (!entry?.resumeId) throw new Error("Tailored resume is missing.");
+        await downloadFrom(
+          `/api/resumes/${encodeURIComponent(entry.resumeId)}`,
+          {},
+          `Tailored-${info.company}-${info.role}.pdf`,
+        );
+        toast("Tailored resume downloaded");
+      } catch (error) {
+        toast(error.message, { error: true });
+      } finally {
+        button.disabled = false;
+      }
+    });
   dialog
     .querySelector("#drawer-save-notes")
     .addEventListener("click", async () => {
@@ -529,6 +663,24 @@ export function renderApplications(root, ctx) {
     </div>
   `;
 
+  const needingAction = all.filter(
+    (app) =>
+      app.raw.state === "needs_help" ||
+      (app.raw.unknownFields || []).length > 0,
+  );
+  const actionPanel = needingAction.length
+    ? `<div class="card card-tight stack-sm" style="border-color: var(--amber, #d97706)">
+         <strong>Needs your action (${needingAction.length})</strong>
+         <p class="small muted" style="margin: 0">Northstar prepared these applications and is waiting for your answer before it can continue.</p>
+         ${needingAction
+           .map(
+             (app) =>
+               `<div class="row-between"><div class="grow"><strong>${escapeHtml(app.role)}</strong> <span class="small muted">· ${escapeHtml(app.company)} · ${escapeHtml((app.raw.unknownFields || []).join(", ") || "Missing answer")}</span></div><button type="button" class="btn btn-primary btn-sm" data-open-app="${escapeHtml(app.id)}">Answer</button></div>`,
+           )
+           .join("")}
+       </div>`
+    : "";
+
   let content;
   if (!all.length) {
     content = emptyState(
@@ -555,7 +707,7 @@ export function renderApplications(root, ctx) {
               <button type="button" class="board-card" data-open-app="${escapeHtml(app.id)}">
                 <strong>${escapeHtml(app.role)}</strong>
                 <span class="small muted">${escapeHtml(app.company)}</span>
-                <span class="small muted">${escapeHtml(formatDate(app.createdAt))}</span>
+                <span class="small muted">${escapeHtml(app.stateLabel)} · ${escapeHtml(formatDate(app.createdAt))}</span>
               </button>`,
                 )
                 .join("")
@@ -581,7 +733,7 @@ export function renderApplications(root, ctx) {
           key: "stage",
           label: "Stage",
           render: (app) =>
-            `<span class="badge ${app.stage === "Offer" ? "badge-green" : app.stage === "Closed" ? "badge-red" : "badge-accent"}">${escapeHtml(app.stage)}</span>`,
+            `<span class="badge ${app.stage === "Offer" ? "badge-green" : app.stage === "Closed" ? "badge-red" : "badge-accent"}">${escapeHtml(app.stateLabel)}</span>`,
         },
         {
           key: "applied",
@@ -605,6 +757,7 @@ export function renderApplications(root, ctx) {
   root.innerHTML = `
     <div class="stack">
       ${controls}
+      ${actionPanel}
       ${content}
     </div>
   `;

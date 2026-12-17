@@ -410,20 +410,36 @@ async function renderAi(body, ctx) {
     return;
   }
 
-  // API keys mode
-  const keyOptions = keys
-    .filter((key) => !key.disabled)
-    .map(
-      (key) =>
-        `<option value="${escapeHtml(key.id)}">${escapeHtml(PROVIDER_LABELS[key.provider] || key.provider)} ${key.last4 ? `(...${escapeHtml(key.last4)})` : ""}</option>`,
-    )
-    .join("");
+  // API keys mode: one clear Main AI, plus an optional Backup AI.
+  const info = llm.providerInfo || {};
+  const labelFor = (provider) =>
+    info[provider]?.label || PROVIDER_LABELS[provider] || provider;
+  const keyUrlFor = (provider) => info[provider]?.keyUrl || "";
+  const hintFor = (provider) => info[provider]?.hint || "";
+  const modelPlaceholder = (provider) =>
+    info[provider]?.placeholderModel || "model name";
+  const activeKeys = keys.filter((key) => !key.disabled);
+  const mainRoute = routes[0] || null;
+  const backupRoutes = routes.slice(1);
+  const keyOptions = (selected = "") =>
+    activeKeys
+      .map(
+        (key) =>
+          `<option value="${escapeHtml(key.id)}" ${key.id === selected ? "selected" : ""}>${escapeHtml(labelFor(key.provider))}${key.last4 ? ` (…${escapeHtml(key.last4)})` : ""}</option>`,
+      )
+      .join("");
+  const routeRow = (route, index, title) => `
+            <div class="provider-row">
+              <div class="grow"><strong>${title}: ${escapeHtml(labelFor(route.provider))}</strong><span class="small muted"> ${escapeHtml(route.model)}</span></div>
+              <button type="button" class="btn btn-secondary btn-sm" data-test-route="${index}">Test</button>
+              <button type="button" class="btn btn-danger btn-sm" data-remove-route="${index}">Remove</button>
+            </div>`;
   detail.innerHTML = `
     <div class="card stack">
       <div class="card-head">
         <div>
-          <h3>My API keys</h3>
-          <p class="muted small">Keys are stored encrypted on this computer and never shown back on this page.</p>
+          <h3>Step 1: Add one API key</h3>
+          <p class="muted small">You only need one key. It is stored encrypted on this computer and never shown again.</p>
         </div>
       </div>
       ${
@@ -432,75 +448,109 @@ async function renderAi(body, ctx) {
               .map(
                 (key) => `
             <div class="provider-row">
-              <div class="grow"><strong>${escapeHtml(PROVIDER_LABELS[key.provider] || key.provider)}</strong><span class="small muted"> ...${escapeHtml(key.last4 || "")}${key.disabled ? " · paused after an error" : ""}</span></div>
+              <div class="grow"><strong>${escapeHtml(labelFor(key.provider))}</strong>${key.id === mainRoute?.keyId ? ` <span class="badge badge-green">Main AI key</span>` : ""}<span class="small muted"> …${escapeHtml(key.last4 || "")}${key.disabled ? " · paused after an error" : ""}</span></div>
               <button type="button" class="btn btn-danger btn-sm" data-remove-key="${escapeHtml(key.id)}">Remove</button>
             </div>`,
               )
               .join("")}</div>`
           : `<p class="muted small">No keys saved yet.</p>`
       }
-      <details class="collapsible">
-        <summary>Add a key<span class="meta">Groq, OpenAI, Gemini and more</span></summary>
-        <div class="collapsible-body">
-          <div class="form-grid">
-            <label class="field"><span>Provider</span>
-              <select id="ai-key-provider">
-                ${Object.entries(PROVIDER_LABELS)
-                  .map(
-                    ([value, label]) =>
-                      `<option value="${value}">${label}</option>`,
-                  )
-                  .join("")}
-              </select>
-            </label>
-            <label class="field"><span>API key</span><input type="password" id="ai-key-value" autocomplete="new-password" placeholder="Paste the key" /></label>
-          </div>
-          <div><button type="button" class="btn btn-secondary btn-sm" id="ai-key-save">Save key</button></div>
+      <form class="stack-sm" id="ai-key-form">
+        <div class="form-grid">
+          <label class="field"><span>Provider</span>
+            <select id="ai-key-provider">
+              ${Object.entries(PROVIDER_LABELS)
+                .map(
+                  ([value, label]) =>
+                    `<option value="${value}">${label}</option>`,
+                )
+                .join("")}
+            </select>
+          </label>
+          <label class="field"><span>API key</span><input type="password" id="ai-key-value" autocomplete="new-password" placeholder="Paste the key here" /></label>
         </div>
-      </details>
+        <div class="row-between">
+          <a href="${escapeHtml(keyUrlFor(Object.keys(PROVIDER_LABELS)[0]) || "#")}" id="ai-key-link" target="_blank" rel="noopener noreferrer">Get a ${escapeHtml(labelFor(Object.keys(PROVIDER_LABELS)[0]))} API key →</a>
+          <button type="submit" class="btn btn-secondary btn-sm">Save key</button>
+        </div>
+        <div class="small muted" id="ai-key-hint">${escapeHtml(hintFor(Object.keys(PROVIDER_LABELS)[0]))}</div>
+      </form>
     </div>
 
     <div class="card stack" style="margin-top: 16px">
       <div class="card-head">
         <div>
-          <h3>Models in fallback order</h3>
-          <p class="muted small">If the first model fails, Northstar tries the next one.</p>
+          <h3>Step 2: Choose your Main AI</h3>
+          <p class="muted small">Northstar uses this one model for scoring, resume reading and cover letters.</p>
         </div>
       </div>
       ${
-        routes.length
-          ? `<div class="list">${routes
-              .map(
-                (route, index) => `
-            <div class="provider-row">
-              <div class="grow"><strong>${index + 1}. ${escapeHtml(PROVIDER_LABELS[route.provider] || route.provider)}</strong><span class="small muted"> ${escapeHtml(route.model)}</span></div>
-              <button type="button" class="btn btn-secondary btn-sm" data-test-route="${index}">Test</button>
-              <button type="button" class="btn btn-danger btn-sm" data-remove-route="${index}">Remove</button>
-            </div>`,
-              )
-              .join("")}</div>`
-          : `<p class="muted small">No model added yet. Add one below.</p>`
+        mainRoute
+          ? routeRow(mainRoute, 0, "Main AI")
+          : `<p class="muted small">No Main AI set yet. Pick a saved key and a model below.</p>`
       }
-      <details class="collapsible" open>
-        <summary>Add a model<span class="meta">pick a saved key, load or type a model name</span></summary>
-        <div class="collapsible-body">
-          <div class="form-grid">
-            <label class="field"><span>Key</span><select id="ai-route-key">${keyOptions || `<option value="">Save a key first</option>`}</select></label>
-            <label class="field"><span>Model</span>
-              <select id="ai-route-model-select"><option value="">Load models or type below</option></select>
-            </label>
-            <label class="field"><span>Or type a model name</span><input type="text" id="ai-route-model" placeholder="llama-3.1-8b-instant" /></label>
-          </div>
-          <div class="btn-row">
-            <button type="button" class="btn btn-secondary btn-sm" id="ai-route-load-models">Load models from provider</button>
-            <button type="button" class="btn btn-primary btn-sm" id="ai-route-add">Add model</button>
-          </div>
-          <div class="small muted" id="ai-route-model-status" role="status"></div>
+      <form class="stack-sm" id="ai-main-form">
+        <div class="form-grid">
+          <label class="field"><span>Main key</span><select id="ai-main-key">${keyOptions(mainRoute?.keyId) || `<option value="">Save a key in Step 1 first</option>`}</select></label>
+          <label class="field"><span>Main model</span><input type="text" id="ai-main-model" value="${escapeHtml(mainRoute?.model || "")}" placeholder="${escapeHtml(modelPlaceholder(mainRoute?.provider || activeKeys[0]?.provider || "groq"))}" /></label>
         </div>
-      </details>
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary btn-sm" id="ai-main-load">Load models from provider</button>
+          <button type="submit" class="btn btn-primary btn-sm">${mainRoute ? "Update Main AI" : "Save as Main AI"}</button>
+        </div>
+        <div class="small muted" id="ai-main-status" role="status"></div>
+      </form>
+    </div>
+
+    <div class="card stack" style="margin-top: 16px">
+      <div class="card-head">
+        <div>
+          <h3>Backup AI <span class="muted small">(optional)</span></h3>
+          <p class="muted small">Only used when the Main AI fails. Leave empty if you do not need a fallback.</p>
+        </div>
+      </div>
+      ${
+        backupRoutes.length
+          ? `<div class="list">${backupRoutes
+              .map((route, i) => routeRow(route, i + 1, "Backup AI"))
+              .join("")}</div>`
+          : `<p class="muted small">No backup AI added.</p>`
+      }
+      <form class="stack-sm" id="ai-backup-form">
+        <div class="form-grid">
+          <label class="field"><span>Backup key</span><select id="ai-backup-key">${keyOptions() || `<option value="">Save a key in Step 1 first</option>`}</select></label>
+          <label class="field"><span>Backup model</span><input type="text" id="ai-backup-model" placeholder="${escapeHtml(modelPlaceholder(activeKeys[0]?.provider || "groq"))}" /></label>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary btn-sm" id="ai-backup-load">Load models from provider</button>
+          <button type="submit" class="btn btn-secondary btn-sm">Add Backup AI</button>
+        </div>
+        <div class="small muted" id="ai-backup-status" role="status"></div>
+      </form>
       <div class="small muted" id="ai-route-status" role="status"></div>
     </div>
   `;
+  const syncKeyLink = () => {
+    const provider = detail.querySelector("#ai-key-provider").value;
+    const link = detail.querySelector("#ai-key-link");
+    const url = keyUrlFor(provider);
+    link.textContent = url
+      ? `Get a ${labelFor(provider)} API key →`
+      : `${labelFor(provider)} docs`;
+    link.href = url || "#";
+    link.style.display = url ? "" : "none";
+    detail.querySelector("#ai-key-hint").textContent = hintFor(provider);
+    const mainModel = detail.querySelector("#ai-main-model");
+    const backupModel = detail.querySelector("#ai-backup-model");
+    if (mainModel && !mainModel.value)
+      mainModel.placeholder = modelPlaceholder(provider);
+    if (backupModel && !backupModel.value)
+      backupModel.placeholder = modelPlaceholder(provider);
+  };
+  detail
+    .querySelector("#ai-key-provider")
+    .addEventListener("change", syncKeyLink);
+  syncKeyLink();
   const saveRoutes = async (nextRoutes, message) => {
     try {
       const result = await apiJson("/api/llm/routes", {
@@ -541,9 +591,10 @@ async function renderAi(body, ctx) {
     }),
   );
   detail
-    .querySelector("#ai-key-save")
-    .addEventListener("click", async (event) => {
-      const button = event.currentTarget;
+    .querySelector("#ai-key-form")
+    .addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const button = event.target.querySelector('button[type="submit"]');
       const provider = detail.querySelector("#ai-key-provider").value;
       const secret = detail.querySelector("#ai-key-value").value.trim();
       if (!secret) {
@@ -557,12 +608,105 @@ async function renderAi(body, ctx) {
           body: JSON.stringify({ provider, secret }),
         });
         detail.querySelector("#ai-key-value").value = "";
-        toast(`${PROVIDER_LABELS[provider] || provider} key saved`);
+        toast(`${labelFor(provider)} key saved`);
         ctx.rerender();
       } catch (error) {
         toast(error.message, { error: true });
         button.disabled = false;
       }
+    });
+  const loadModels = async (prefix) => {
+    const keyId = detail.querySelector(`#ai-${prefix}-key`).value;
+    const key = keys.find((item) => item.id === keyId);
+    const statusBox = detail.querySelector(`#ai-${prefix}-status`);
+    const button = detail.querySelector(`#ai-${prefix}-load`);
+    if (!key) {
+      toast("Save a key in Step 1 first.", { error: true });
+      return;
+    }
+    button.disabled = true;
+    statusBox.textContent = "Loading models...";
+    try {
+      const result = await apiJson(
+        `/api/llm/models?provider=${encodeURIComponent(key.provider)}&keyId=${encodeURIComponent(key.id)}`,
+      );
+      const models = result.models || [];
+      if (models.length) {
+        detail.querySelector(`#ai-${prefix}-model`).value = models[0];
+        statusBox.innerHTML = `Loaded ${models.length} model${models.length === 1 ? "" : "s"}. Pick one: <select id="ai-${prefix}-picked">${models
+          .slice(0, 40)
+          .map(
+            (model) =>
+              `<option value="${escapeHtml(model)}">${escapeHtml(model)}</option>`,
+          )
+          .join("")}</select>`;
+        detail
+          .querySelector(`#ai-${prefix}-picked`)
+          .addEventListener("change", (event) => {
+            detail.querySelector(`#ai-${prefix}-model`).value =
+              event.target.value;
+          });
+        detail.querySelector(`#ai-${prefix}-picked`).value = models[0];
+      } else {
+        statusBox.textContent =
+          "No model list returned. Type a model name manually.";
+      }
+    } catch (error) {
+      statusBox.textContent = `Could not load models: ${error.message}`;
+      toast(error.message, { error: true });
+    } finally {
+      button.disabled = false;
+    }
+  };
+  detail
+    .querySelector("#ai-main-load")
+    .addEventListener("click", () => loadModels("main"));
+  detail
+    .querySelector("#ai-backup-load")
+    .addEventListener("click", () => loadModels("backup"));
+  detail
+    .querySelector("#ai-main-form")
+    .addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const keyId = detail.querySelector("#ai-main-key").value;
+      const model = detail.querySelector("#ai-main-model").value.trim();
+      const key = keys.find((item) => item.id === keyId);
+      if (!key) {
+        toast("Save a key in Step 1 first.", { error: true });
+        return;
+      }
+      if (!model) {
+        toast("Type or load a model name first.", { error: true });
+        return;
+      }
+      await saveRoutes(
+        [{ provider: key.provider, model, keyId: key.id }, ...backupRoutes],
+        "Main AI saved",
+      );
+    });
+  detail
+    .querySelector("#ai-backup-form")
+    .addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const keyId = detail.querySelector("#ai-backup-key").value;
+      const model = detail.querySelector("#ai-backup-model").value.trim();
+      const key = keys.find((item) => item.id === keyId);
+      if (!key) {
+        toast("Save a key in Step 1 first.", { error: true });
+        return;
+      }
+      if (!model) {
+        toast("Type or load a model name first.", { error: true });
+        return;
+      }
+      await saveRoutes(
+        [
+          ...(mainRoute ? [mainRoute] : []),
+          ...backupRoutes,
+          { provider: key.provider, model, keyId: key.id },
+        ],
+        "Backup AI added",
+      );
     });
   detail.querySelectorAll("[data-test-route]").forEach((button) =>
     button.addEventListener("click", async () => {
@@ -595,85 +739,33 @@ async function renderAi(body, ctx) {
       );
     }),
   );
-  detail
-    .querySelector("#ai-route-load-models")
-    .addEventListener("click", async () => {
-      const keyId = detail.querySelector("#ai-route-key").value;
-      const key = keys.find((item) => item.id === keyId);
-      const statusBox = detail.querySelector("#ai-route-model-status");
-      const select = detail.querySelector("#ai-route-model-select");
-      if (!key) {
-        toast("Save a key first.", { error: true });
-        return;
-      }
-      const button = detail.querySelector("#ai-route-load-models");
-      button.disabled = true;
-      statusBox.textContent = "Loading models...";
-      try {
-        const result = await apiJson(
-          `/api/llm/models?provider=${encodeURIComponent(key.provider)}&keyId=${encodeURIComponent(key.id)}`,
-        );
-        const models = result.models || [];
-        select.innerHTML = models.length
-          ? models
-              .map(
-                (model) =>
-                  `<option value="${escapeHtml(model)}">${escapeHtml(model)}</option>`,
-              )
-              .join("")
-          : `<option value="">No models returned</option>`;
-        statusBox.textContent = models.length
-          ? `${models.length} model${models.length === 1 ? "" : "s"} loaded. Pick one or type your own.`
-          : "No models returned. Type a model name manually.";
-        if (models.length)
-          detail.querySelector("#ai-route-model").value = models[0];
-      } catch (error) {
-        statusBox.textContent = `Could not load models: ${error.message}`;
-        toast(error.message, { error: true });
-      } finally {
-        button.disabled = false;
-      }
-    });
-  detail
-    .querySelector("#ai-route-model-select")
-    ?.addEventListener("change", (event) => {
-      const value = event.target.value;
-      if (value) detail.querySelector("#ai-route-model").value = value;
-    });
-  detail.querySelector("#ai-route-add").addEventListener("click", async () => {
-    const keyId = detail.querySelector("#ai-route-key").value;
-    const model = detail.querySelector("#ai-route-model").value.trim();
-    const key = keys.find((item) => item.id === keyId);
-    if (!key) {
-      toast("Save a key first.", { error: true });
-      return;
-    }
-    if (!model) {
-      toast("Choose or type a model name first.", { error: true });
-      return;
-    }
-    await saveRoutes(
-      [...routes, { provider: key.provider, model, keyId: key.id }],
-      "Model added",
-    );
-  });
 }
 
-function renderNotifications(body, ctx) {
-  const n = store.data.settings.notifications || {};
+async function renderNotifications(body, ctx) {
+  let n = { channels: {}, saved: {} };
+  try {
+    n = await apiJson("/api/notifications");
+  } catch {
+    n = store.data.settings.notifications || { channels: {}, saved: {} };
+  }
   const channels = n.channels || {};
+  const saved = n.saved || {};
+  const placeholderFor = (label, fallback) =>
+    saved[label]?.present
+      ? `Saved (…${saved[label].last4 || ""}) - leave blank to keep it`
+      : fallback;
   body.innerHTML = `
     <form class="card stack" id="settings-notify-form">
       <div class="card-head">
         <div>
           <h2>How should Northstar reach you?</h2>
-          <p class="muted small">Alerts for new matches, help questions and updates.</p>
+          <p class="muted small">Alerts for new matches, help questions and updates. Tokens and webhook links are stored encrypted on this computer.</p>
         </div>
       </div>
       <div class="form-grid">
-        <label class="field full"><span>Phone alerts with ntfy</span><input type="text" id="notify-ntfy-topic" value="${escapeHtml(n.ntfyTopic || "")}" placeholder="Your private topic name, e.g. northstar-tharun-8f2k" /><small>Install the free ntfy app on your phone, subscribe to the same topic, and alerts arrive as push messages.</small></label>
-        <label class="field"><span>Telegram bot key</span><input type="password" id="notify-telegram-key" value="${escapeHtml(n.telegramBotToken || "")}" autocomplete="off" placeholder="From @BotFather" /></label>
-        <label class="field"><span>Telegram chat ID</span><input type="text" id="notify-telegram-chat" value="${escapeHtml(n.telegramChatId || "")}" placeholder="Your chat ID" /></label>
+        <label class="field full"><span>Phone alerts with ntfy</span><input type="password" id="notify-ntfy-topic" autocomplete="off" placeholder="${escapeHtml(placeholderFor("ntfyTopic", "Your private topic name, e.g. northstar-tharun-8f2k"))}" /><small>Install the free ntfy app on your phone, subscribe to the same topic, and alerts arrive as push messages.</small></label>
+        <label class="field"><span>Telegram bot key</span><input type="password" id="notify-telegram-key" autocomplete="off" placeholder="${escapeHtml(placeholderFor("telegramBotToken", "From @BotFather"))}" /></label>
+        <label class="field"><span>Telegram chat ID</span><input type="password" id="notify-telegram-chat" autocomplete="off" placeholder="${escapeHtml(placeholderFor("telegramChatId", "Your chat ID"))}" /></label>
       </div>
       <div class="row">
         <label class="check"><input type="checkbox" id="notify-desktop" ${channels.toast !== false ? "checked" : ""} /><span>Desktop notification on this computer</span></label>
@@ -686,7 +778,7 @@ function renderNotifications(body, ctx) {
             <label class="field"><span>Quiet hours start</span><input type="time" id="notify-quiet-start" value="${escapeHtml(n.quietStart || "")}" /></label>
             <label class="field"><span>Quiet hours end</span><input type="time" id="notify-quiet-end" value="${escapeHtml(n.quietEnd || "")}" /></label>
             <label class="field full"><span>ntfy server</span><input type="url" id="notify-ntfy-server" value="${escapeHtml(n.ntfyServer || "https://ntfy.sh")}" /></label>
-            <label class="field full"><span>Slack webhook URL</span><input type="url" id="notify-slack" value="${escapeHtml(n.slackWebhookUrl || "")}" placeholder="https://hooks.slack.com/services/..." /></label>
+            <label class="field full"><span>Slack webhook URL</span><input type="password" id="notify-slack" autocomplete="off" placeholder="${escapeHtml(placeholderFor("slackWebhookUrl", "https://hooks.slack.com/services/..."))}" /></label>
           </div>
           <label class="check"><input type="checkbox" id="notify-enabled" ${n.enabled !== false ? "checked" : ""} /><span>Send alerts at all</span></label>
         </div>
@@ -698,39 +790,65 @@ function renderNotifications(body, ctx) {
       <div class="small muted" id="notify-status" role="status"></div>
     </form>
   `;
-  const read = () => ({
-    enabled: body.querySelector("#notify-enabled").checked,
-    ntfyTopic: body.querySelector("#notify-ntfy-topic").value.trim(),
-    ntfyServer:
-      body.querySelector("#notify-ntfy-server").value.trim() ||
-      "https://ntfy.sh",
-    telegramBotToken: body.querySelector("#notify-telegram-key").value.trim(),
-    telegramChatId: body.querySelector("#notify-telegram-chat").value.trim(),
-    slackWebhookUrl: body.querySelector("#notify-slack").value.trim(),
-    quietStart: body.querySelector("#notify-quiet-start").value,
-    quietEnd: body.querySelector("#notify-quiet-end").value,
-    channels: {
-      ntfy: true,
-      telegram: true,
-      slack: true,
-      toast: body.querySelector("#notify-desktop").checked,
-      gmail: body.querySelector("#notify-email").checked,
-    },
-  });
+  const read = () => {
+    const payload = {
+      enabled: body.querySelector("#notify-enabled").checked,
+      ntfyServer:
+        body.querySelector("#notify-ntfy-server").value.trim() ||
+        "https://ntfy.sh",
+      quietStart: body.querySelector("#notify-quiet-start").value,
+      quietEnd: body.querySelector("#notify-quiet-end").value,
+      channels: {
+        ntfy: true,
+        telegram: true,
+        slack: true,
+        toast: body.querySelector("#notify-desktop").checked,
+        gmail: body.querySelector("#notify-email").checked,
+      },
+    };
+    for (const [label, selector] of [
+      ["ntfyTopic", "#notify-ntfy-topic"],
+      ["telegramBotToken", "#notify-telegram-key"],
+      ["telegramChatId", "#notify-telegram-chat"],
+      ["slackWebhookUrl", "#notify-slack"],
+    ]) {
+      const value = body.querySelector(selector).value.trim();
+      if (value) payload[label] = value;
+    }
+    return payload;
+  };
+  const saveNotifications = async (message = "") => {
+    const result = await apiJson("/api/notifications", {
+      method: "PUT",
+      body: JSON.stringify(read()),
+    });
+    if (store.data?.settings) {
+      const safe = { ...(store.data.settings.notifications || {}) };
+      for (const key of [
+        "ntfyTopic",
+        "telegramBotToken",
+        "telegramChatId",
+        "slackWebhookUrl",
+      ])
+        delete safe[key];
+      const updated = result.notifications || {};
+      for (const key of [
+        "ntfyTopic",
+        "telegramBotToken",
+        "telegramChatId",
+        "slackWebhookUrl",
+      ])
+        delete updated[key];
+      store.data.settings.notifications = { ...safe, ...updated };
+    }
+    if (message) toast(message);
+  };
   body
     .querySelector("#settings-notify-form")
     .addEventListener("submit", async (event) => {
       event.preventDefault();
       try {
-        await saveData(
-          (current) => {
-            current.settings.notifications = {
-              ...(current.settings.notifications || {}),
-              ...read(),
-            };
-          },
-          { message: "Notifications saved" },
-        );
+        await saveNotifications("Notifications saved");
         ctx.rerender();
       } catch (error) {
         toast(error.message, { error: true });
@@ -744,12 +862,7 @@ function renderNotifications(body, ctx) {
       button.disabled = true;
       status.innerHTML = `<span class="spinner"></span> Sending...`;
       try {
-        await saveData((current) => {
-          current.settings.notifications = {
-            ...(current.settings.notifications || {}),
-            ...read(),
-          };
-        });
+        await saveNotifications();
         const result = await apiJson("/api/notify/test", {
           method: "POST",
           body: "{}",
@@ -816,9 +929,31 @@ async function renderConnections(body, ctx) {
       </div>
     </article>`;
   };
+  const googleError = sessionStorage.getItem("northstar-google-error") || "";
+  const consoleLinks = google.consoleLinks || {};
+  const consentUrl =
+    consoleLinks.consent ||
+    "https://console.cloud.google.com/apis/credentials/consent";
+  const credentialsUrl =
+    consoleLinks.credentials ||
+    "https://console.cloud.google.com/apis/credentials";
   body.innerHTML = `
     <div class="stack">
       <div class="notice">Each service signs in here separately. Sign-ins from ChatGPT or Claude do not carry over.</div>
+      ${
+        googleError === "access_denied"
+          ? `<div class="notice notice-red" role="alert">
+               <strong>Google blocked sign-in: 403 access_denied</strong>
+               <p class="small" style="margin: 6px 0">Your Google Cloud app is in <strong>Testing</strong> mode, so Google only lets accounts you added as Test users sign in. This is not a Northstar problem and cannot be fixed from inside the app.</p>
+               <ol class="checklist-bullets small">
+                 <li>Open the <a href="${escapeHtml(consentUrl)}" target="_blank" rel="noopener noreferrer">OAuth consent screen / Audience page</a>.</li>
+                 <li>Under <strong>Test users</strong>, click <strong>Add users</strong> and add the exact Google account you sign in with (for example <code>tharun2005328@gmail.com</code> and <code>tharungowdapr@gmail.com</code>). Save.</li>
+                 <li>Wait a minute, then come back here and press <strong>Connect Google</strong> again using that same account.</li>
+                 <li>Still blocked? On the same page set <strong>Publishing status</strong> to <strong>In production</strong> (personal use). You may see a warning you can pass with <strong>Advanced → Go to jobsearch</strong>.</li>
+               </ol>
+             </div>`
+          : ""
+      }
 
       <section class="card stack">
         <div class="card-head">
@@ -853,23 +988,23 @@ async function renderConnections(body, ctx) {
                  <summary>What Google asks for<span class="meta">permissions</span></summary>
                  <div class="collapsible-body"><ul class="checklist-bullets"><li>Read job-related email</li><li>Create drafts and send email only if you turn it on</li><li>Add interview and deadline events to your calendar</li><li>Save your tracker to a Google Sheet if you use it</li></ul></div>
                </details>`
-            : `<div class="notice notice-amber">Google sign-in needs a free Google Cloud client ID once. You can paste it here (saved on this computer) or set GMAIL_CLIENT_ID in the <code>.env</code> file.</div>
+            : `<div class="notice notice-amber">Google sign-in needs a free Google Cloud client ID once. Paste it here - both the client ID and secret are stored encrypted on this computer.</div>
                <form class="stack-sm" id="google-creds-form" style="margin-top: 8px">
                  <label class="field"><span>Google client ID</span><input type="text" id="google-client-id" value="${escapeHtml(config.gmailClientId || "")}" placeholder="123456-abc.apps.googleusercontent.com" /></label>
-                 <label class="field"><span>Google client secret (optional for web clients)</span><input type="password" id="google-client-secret" placeholder="Paste the secret if Google gave you one" autocomplete="new-password" /></label>
+                 <label class="field"><span>Google client secret</span><input type="password" id="google-client-secret" placeholder="Paste the secret from the same credentials page" autocomplete="new-password" /></label>
                  <div class="btn-row"><button type="submit" class="btn btn-primary btn-sm">Save Google credentials</button></div>
                </form>
                <details class="collapsible">
                  <summary>Exact setup steps<span class="meta">about 5 minutes, free</span></summary>
                  <div class="collapsible-body">
                    <ol class="checklist-bullets">
-                     <li>Open console.cloud.google.com and create a project.</li>
-                     <li>Enable the Gmail API and Google Calendar API.</li>
-                     <li>Open "OAuth consent screen", choose External, and add your own email as a test user.</li>
-                     <li>Open "Credentials", create an OAuth client ID of type "Web application".</li>
-                     <li>Add the redirect link: <code>http://127.0.0.1:8765/oauth/google/callback</code></li>
-                     <li>Copy the client ID (ends with .apps.googleusercontent.com) into <code>GMAIL_CLIENT_ID=</code> in <code>.env</code>.</li>
-                     <li>Restart Northstar, then press Connect Google.</li>
+                     <li>Open <a href="${escapeHtml(credentialsUrl)}" target="_blank" rel="noopener noreferrer">Google Cloud Credentials</a> and create a project (or pick one).</li>
+                     <li>Enable the Gmail API and Google Calendar API from the API Library.</li>
+                     <li>Open <a href="${escapeHtml(consentUrl)}" target="_blank" rel="noopener noreferrer">OAuth consent screen / Audience</a>, choose External if asked, and under <strong>Test users</strong> add the Gmail address you sign in with.</li>
+                     <li>Back on Credentials, create an OAuth client ID of type "Web application".</li>
+                     <li>Add this exact redirect link: <code>http://127.0.0.1:8765/oauth/google/callback</code></li>
+                     <li>Paste the client ID (ends with .apps.googleusercontent.com) and the client secret above, then Save.</li>
+                     <li>Press Connect Google and sign in with the account you added as a test user.</li>
                    </ol>
                  </div>
                </details>`
@@ -896,6 +1031,7 @@ async function renderConnections(body, ctx) {
   body
     .querySelector("#google-connect")
     ?.addEventListener("click", async (event) => {
+      sessionStorage.removeItem("northstar-google-error");
       const button = event.currentTarget;
       button.disabled = true;
       try {
@@ -923,12 +1059,11 @@ async function renderConnections(body, ctx) {
         return;
       }
       try {
-        await saveData((current) => {
-          current.settings = current.settings || {};
-          current.settings.googleClientId = clientId;
-          if (secret) current.settings.googleClientSecret = secret;
+        await apiJson("/api/google/credentials", {
+          method: "POST",
+          body: JSON.stringify({ clientId, clientSecret: secret || undefined }),
         });
-        toast("Google credentials saved");
+        toast("Google credentials saved in the encrypted vault");
         await renderConnections(body, ctx);
       } catch (error) {
         toast(error.message, { error: true });

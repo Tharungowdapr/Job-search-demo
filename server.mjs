@@ -1,9 +1,15 @@
 import http from "node:http";
 import fs from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { discoverJobs, removeDeadBoards } from "./sources.mjs";
-import { mergeJobs, normalizeSources, reviewJob } from "./core/review.mjs";
+import {
+  mergeJobs,
+  normalizeSources,
+  reviewJob,
+  runPostScan,
+} from "./core/review.mjs";
 import {
   emptyStructuredProfile,
   validateStructuredProfile,
@@ -35,9 +41,26 @@ import { handleFeatures } from "./routes/features.mjs";
 import { handleSources } from "./routes/sources.mjs";
 import { handleGoogle, handleGoogleCallback } from "./routes/google.mjs";
 import { createAuth } from "./services/auth.mjs";
+import { loadProviders } from "./sources/registry.mjs";
+import {
+  migrateSecretsToVault,
+  restoreDefaultProviders,
+} from "./services/app-secrets.mjs";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(ROOT, "data");
+// Load simple KEY=VALUE lines from .env when present (start.ps1 also does this).
+try {
+  const envText = readFileSync(path.join(ROOT, ".env"), "utf8");
+  for (const line of envText.split(/\r?\n/)) {
+    const match = line.match(/^\s*([A-Z][A-Z0-9_]*)=(.*)$/);
+    if (!match) continue;
+    if (process.env[match[1]] === undefined)
+      process.env[match[1]] = match[2].trim().replace(/^["']|["']$/g, "");
+  }
+} catch {
+  // No .env file is fine.
+}
 const PORT = Number(process.env.PORT || 8765);
 // Bind IPv4 explicitly; Windows environments may reserve or strand ::1:8765.
 const HOST = process.env.NORTHSTAR_HOST || "127.0.0.1";
@@ -128,6 +151,40 @@ async function readState() {
 }
 async function writeState(value) {
   await store.save(value);
+}
+
+// One-time startup housekeeping: move plaintext credentials into the encrypted
+// vault and restore default-on free job feeds that were stored as disabled.
+try {
+  const startupData = await readState();
+  if (startupData) {
+    const migrated = await migrateSecretsToVault(secretVault, startupData);
+    let restored = false;
+    try {
+      const loaded = await loadProviders();
+      restored = restoreDefaultProviders(startupData, loaded.providers);
+    } catch {
+      restored = false;
+    }
+    let post = null;
+    if (
+      (startupData.jobs || []).some(
+        (job) => !job.demo && !Number.isFinite(Number(job.score)),
+      )
+    )
+      post = runPostScan(startupData, { now: new Date() });
+    if (migrated || restored || post) {
+      await writeState(startupData);
+      logEvent("info", "startup_migration", {
+        secretsMovedToVault: migrated,
+        providersRestored: restored,
+        jobsScored: post?.scored || 0,
+        digestItems: post?.digestItems || 0,
+      });
+    }
+  }
+} catch (error) {
+  logEvent("error", "startup_migration_failed", { message: error.message });
 }
 async function recoverInterruptedSubmissions(data) {
   if (!data || !Array.isArray(data.applications)) return data;

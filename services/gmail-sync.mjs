@@ -4,6 +4,7 @@ import { appendAudit } from "../core/audit.mjs";
 import { processMailMessage } from "../mail/classifier.mjs";
 import { buildTaskCaller } from "../llm/task-call.mjs";
 import { refreshGoogleToken } from "./google-oauth.mjs";
+import { readNamedSecret } from "./app-secrets.mjs";
 
 const GMAIL_API = "https://gmail.googleapis.com/gmail/v1/users/me";
 const CALENDAR_API =
@@ -54,14 +55,14 @@ export async function storeGoogleToken(vault, payload) {
   return created.id;
 }
 
-export async function accessTokenFor({
-  vault,
-  clientId,
-  clientSecret = envClientSecret(),
-}) {
+export async function accessTokenFor({ vault, clientId, clientSecret = "" }) {
   const { payload } = await readStoredGoogle(vault);
   if (!payload || (!payload.accessToken && !payload.refreshToken))
     throw new Error("Google is not connected yet. Press Connect Google first.");
+  if (!clientSecret)
+    clientSecret =
+      (await readNamedSecret(vault, "google-oauth", "clientSecret")) ||
+      envClientSecret();
   if (
     payload.accessToken &&
     Number(payload.expiresAt || 0) > Date.now() + 60_000

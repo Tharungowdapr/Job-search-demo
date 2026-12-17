@@ -3,6 +3,11 @@ import { appendAudit } from "../core/audit.mjs";
 import { addAnswer, suggestAnswer } from "../core/answer-bank.mjs";
 import { createNotifier } from "../notify/index.mjs";
 import { createTaskQueue } from "../agent/queue.mjs";
+import { getNotificationsConfig } from "../services/app-secrets.mjs";
+import {
+  prepareAndApplyNow,
+  queueApplicationWork,
+} from "../services/agent-run.mjs";
 import path from "node:path";
 
 function html(res, status, title, message) {
@@ -35,8 +40,155 @@ export async function handleApprovals(ctx, req, res, url) {
       source: input.source || "ui",
     });
     if (!result.ok) return send(res, 409, { error: result.error });
+    let queued = null;
+    if (result.decision === "approve" && result.updated.length) {
+      appendAudit(data, {
+        actor: "agent",
+        action: "application_work_queued",
+        details: { jobs: result.updated.length },
+      });
+      await writeState(data);
+      try {
+        const work = await prepareAndApplyNow({
+          DATA_DIR,
+          readState,
+          writeState,
+          jobIds: result.updated,
+        });
+        queued = work;
+      } catch (error) {
+        queued = {
+          error: String(error?.message || error).slice(0, 200),
+        };
+        try {
+          queueApplicationWork({ DATA_DIR, jobIds: result.updated });
+        } catch {
+          // The queue keeps the work for the next daemon tick.
+        }
+      }
+    } else {
+      await writeState(data);
+    }
+    return send(res, 200, { ...result, queued });
+  }
+  if (url.pathname === "/api/applications/prepare" && req.method === "POST") {
+    const input = (await readJson(req, 10_000).catch(() => ({}))) || {};
+    const jobId = String(input.jobId || "").trim();
+    if (!jobId) return send(res, 400, { error: "Choose a job first." });
+    const data = await readState();
+    if (!data) return send(res, 404, { error: "Workspace not found." });
+    const job = (data.jobs || []).find((item) => item.id === jobId);
+    if (!job) return send(res, 404, { error: "Job not found." });
+    if (job.status !== "approved") {
+      const result = applyDecisions(data, {
+        jobIds: [jobId],
+        decision: "approve",
+        actor: "owner",
+        source: "prepare-button",
+      });
+      if (!result.ok) return send(res, 409, { error: result.error });
+    }
+    appendAudit(data, {
+      actor: "agent",
+      action: "application_work_queued",
+      entityType: "job",
+      entityId: jobId,
+    });
     await writeState(data);
-    return send(res, 200, result);
+    let queued = null;
+    try {
+      queued = await prepareAndApplyNow({
+        DATA_DIR,
+        readState,
+        writeState,
+        jobIds: [jobId],
+      });
+    } catch (error) {
+      queued = { error: String(error?.message || error).slice(0, 200) };
+      try {
+        queueApplicationWork({ DATA_DIR, jobIds: [jobId] });
+      } catch {
+        // The queue keeps the work for the next daemon tick.
+      }
+    }
+    return send(res, 200, { ok: true, queued });
+  }
+  const appAnswerRoute = url.pathname.match(
+    /^\/api\/applications\/([0-9a-zA-Z-]+)\/answer$/,
+  );
+  if (appAnswerRoute && req.method === "POST") {
+    const input = (await readJson(req, 20_000).catch(() => ({}))) || {};
+    const data = await readState();
+    if (!data) return send(res, 404, { error: "Workspace not found." });
+    const application = (data.applications || []).find(
+      (item) => item.id === appAnswerRoute[1],
+    );
+    if (!application)
+      return send(res, 404, { error: "Application not found." });
+    const answer = String(input.answer || "")
+      .trim()
+      .slice(0, 4000);
+    if (!answer) return send(res, 400, { error: "Type an answer first." });
+    const fields = application.fields || [];
+    const label = String(input.label || "").trim();
+    const target =
+      fields.find((field) => field.label === label) ||
+      fields.find(
+        (field) =>
+          field.required &&
+          !field.value &&
+          (application.unknownFields || []).includes(field.label),
+      );
+    if (!target)
+      return send(res, 409, {
+        error: "This application has no unanswered field.",
+      });
+    target.value = answer;
+    target.source = "owner-answer";
+    target.needsConfirm = false;
+    application.unknownFields = (application.unknownFields || []).filter(
+      (item) => item !== target.label,
+    );
+    try {
+      addAnswer(data, {
+        question: target.label,
+        answer,
+        scope: "global",
+        source: "application-answer",
+      });
+    } catch {
+      // Existing answer is fine.
+    }
+    const remaining = fields.filter((field) => field.required && !field.value);
+    let queued = null;
+    if (!remaining.length && application.state === "needs_help") {
+      application.state = application.dryRun ? "prepared_dry_run" : "prepared";
+      application.updatedAt = new Date().toISOString();
+      await writeState(data);
+      try {
+        queued = await prepareAndApplyNow({
+          DATA_DIR,
+          readState,
+          writeState,
+          jobIds: application.jobId ? [application.jobId] : [],
+        });
+      } catch (error) {
+        queued = { error: String(error?.message || error).slice(0, 200) };
+      }
+    }
+    appendAudit(data, {
+      actor: "owner",
+      action: "application_answer_saved",
+      entityType: "application",
+      entityId: application.id,
+    });
+    await writeState(data);
+    return send(res, 200, {
+      ok: true,
+      application,
+      remainingFields: remaining.map((field) => field.label),
+      queued,
+    });
   }
   if (url.pathname === "/api/approvals/confirm" && req.method === "GET") {
     const token = url.searchParams.get("token") || "";
@@ -55,6 +207,22 @@ export async function handleApprovals(ctx, req, res, url) {
     });
     if (!result.ok) return html(res, 409, "Link already used", result.error);
     await writeState(data);
+    if (result.decision === "approve" && result.updated.length) {
+      try {
+        await prepareAndApplyNow({
+          DATA_DIR,
+          readState,
+          writeState,
+          jobIds: result.updated,
+        });
+      } catch {
+        try {
+          queueApplicationWork({ DATA_DIR, jobIds: result.updated });
+        } catch {
+          // The queue keeps working on the next tick.
+        }
+      }
+    }
     return html(
       res,
       200,
@@ -72,7 +240,10 @@ export async function handleApprovals(ctx, req, res, url) {
   if (url.pathname === "/api/notify/test" && req.method === "POST") {
     const data = await readState();
     const notifier = createNotifier({
-      settings: data?.settings?.notifications || {},
+      settings: await getNotificationsConfig(
+        ctx.secretVault,
+        data || { settings: {} },
+      ),
       env: process.env,
     });
     const results = await notifier.send({

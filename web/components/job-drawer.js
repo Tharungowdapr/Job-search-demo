@@ -1,5 +1,5 @@
 // Job side drawer: cleaned description, why it matched, why held back, resume, actions.
-import { escapeHtml } from "../api.js";
+import { apiJson, downloadFrom, escapeHtml } from "../api.js";
 import { openDrawer } from "../drawer.js";
 import {
   badgeList,
@@ -8,6 +8,7 @@ import {
   jobId,
   matchReasons,
   matchScore,
+  refreshFromServer,
   saveData,
   store,
 } from "../store.js";
@@ -73,6 +74,13 @@ export function openJobDrawer(job, { onAction } = {}) {
       </select>
       <small>Used when the agent prepares this application.</small>
     </section>
+    <section class="field">
+      <span>Tailor a resume for this role</span>
+      <div class="btn-row">
+        <button type="button" class="btn btn-secondary btn-sm" id="drawer-tailor">Tailor resume (PDF)</button>
+      </div>
+      <small id="drawer-tailor-status" role="status">Creates a role-specific PDF from your saved profile and selects it for this job.</small>
+    </section>
     <p class="small muted">Source: ${escapeHtml(job.sourceName || job.source || "Added by you")}${job.lane ? ` · ${escapeHtml(job.lane)}` : ""}</p>
   `;
   const footer = `
@@ -83,7 +91,7 @@ export function openJobDrawer(job, { onAction } = {}) {
         ? `<a class="btn btn-secondary" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Open original</a>`
         : ""
     }
-    <button type="button" class="btn btn-primary" data-drawer-action="approve">Approve</button>
+    <button type="button" class="btn btn-primary" data-drawer-action="approve">Approve &amp; prepare</button>
   `;
   openDrawer({
     title: escapeHtml(job.title || "Untitled role"),
@@ -92,6 +100,34 @@ export function openJobDrawer(job, { onAction } = {}) {
     footer,
     onMount(panel) {
       const select = panel.querySelector("#drawer-resume-select");
+      const tailorButton = panel.querySelector("#drawer-tailor");
+      const tailorStatus = panel.querySelector("#drawer-tailor-status");
+      tailorButton?.addEventListener("click", async () => {
+        tailorButton.disabled = true;
+        tailorButton.innerHTML = `<span class="spinner"></span> Tailoring...`;
+        try {
+          const result = await apiJson("/api/resumes/tailor", {
+            method: "POST",
+            body: JSON.stringify({ jobId: id }),
+          });
+          await refreshFromServer();
+          const resume = result.resume;
+          if (resume?.id)
+            await downloadFrom(
+              `/api/resumes/${encodeURIComponent(resume.id)}`,
+              {},
+              resume.name || "tailored-resume.pdf",
+            );
+          tailorStatus.textContent = `Tailored ${result.tailoredResume?.roleFamily || "role"} resume saved and selected for this job.`;
+          toast("Tailored resume saved and selected");
+        } catch (error) {
+          tailorStatus.textContent = error.message;
+          toast(error.message, { error: true });
+        } finally {
+          tailorButton.disabled = false;
+          tailorButton.textContent = "Tailor resume (PDF)";
+        }
+      });
       panel.querySelectorAll("[data-drawer-action]").forEach((button) => {
         button.addEventListener("click", async () => {
           const action = button.dataset.drawerAction;
@@ -119,7 +155,11 @@ export function openJobDrawer(job, { onAction } = {}) {
               );
             } else {
               await decideJobs([id], action);
-              toast(action === "approve" ? "Approved" : "Skipped");
+              toast(
+                action === "approve"
+                  ? "Approved - preparing the application now"
+                  : "Skipped",
+              );
             }
             if (typeof onAction === "function") onAction();
           } catch (error) {

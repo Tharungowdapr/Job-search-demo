@@ -244,10 +244,15 @@ export function createApplyHandlers({
       }
     }
     const settings = data.settings || {};
+    const requestedIds =
+      Array.isArray(payload.jobIds) && payload.jobIds.length
+        ? new Set(payload.jobIds.map(String))
+        : null;
     const candidates = (data.jobs || []).filter(
       (job) =>
         !job.demo &&
         job.status === "approved" &&
+        (!requestedIds || requestedIds.has(String(job.id))) &&
         !existing.some(
           (app) =>
             app.jobId === job.id &&
@@ -299,11 +304,10 @@ export function createApplyHandlers({
         jobTitle: job.title,
         company: job.company,
         adapter: adapter.name,
-        resumeId: selectedResumeIdForJob(
-          job.id,
-          data.structuredProfile || {},
-          data.resumeSelections || {},
-        ),
+        resumeId: selectedResumeIdForJob(job.id, data.structuredProfile || {}, {
+          ...(data.resumeSelections || {}),
+          ...(data.jobResumeSelections || {}),
+        }),
         resumedFromMaster: Boolean(pkg.resumePick),
         tailoredResume: pkg.tailoredResume,
         resumeFitScore: pkg.resumePick?.score ?? null,

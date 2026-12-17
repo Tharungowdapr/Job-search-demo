@@ -10,6 +10,7 @@ import {
   pullOllamaModel,
 } from "../llm/ollama-setup.mjs";
 import { zonedParts } from "../services/scheduler.mjs";
+import { spawnDaemon } from "../services/agent-run.mjs";
 
 function queuePath(DATA_DIR) {
   return path.join(DATA_DIR, "agent.db");
@@ -224,6 +225,7 @@ export async function handleAgent(ctx, req, res, url) {
         taskId: resumeRoute[1],
         answer: answer || null,
       });
+      if (ok) spawnDaemon(DATA_DIR);
       return ok
         ? send(res, 200, { ok: true })
         : send(res, 404, { error: "Task not found." });
