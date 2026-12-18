@@ -295,3 +295,23 @@ SMOKE OK
 - `node --test`: 250 pass, 0 fail. `tsc` clean. Lint 0 errors, 1 warning.
 - `node scripts/smoke.mjs`: `SMOKE OK` (now includes google mock and mcp mock).
 - NOT TESTED: real live browser submit, real Google/MCP sign-in, visual a11y screenshots.
+
+## Prompt 5 phases (2026-12-18)
+
+Root cause found for "applied without confirmation":
+- Workspace data had stale `applyMode: "dry_run"` and 20 apps in `prepared_dry_run` (migrated: applyMode -> test, states -> prepared).
+- `stageOf()` mapped every non-terminal state to "Applied" — prepared/needs_help apps showed in the Applied column. Fixed: new "Preparing" stage.
+- Live submit had no user notification. Added: submission history entry + notifier message on success.
+
+Checks run after Phase 1+2: `npm test` 261 pass 0 fail; `npm run lint` 0 errors 3 warnings; `npm run smoke` SMOKE OK.
+Checks after Phase 3: 266 pass; after Phase 5: 272 pass; after Phase 6: 278 pass 0 fail; lint 0 errors; smoke SMOKE OK.
+
+Phase 1: core/job-insights.mjs (location chips, pay normalize, fresher fit, employment, apply method, why-rank, stable ranking), scanner enrichment, Jobs UI chips/rank/filters, Today rank + needs-help. Tests: tests/job-insights.test.mjs (9).
+Phase 2: /api/jobs/resume-fit, /api/jobs/resume-select, job drawer "Resume for this job" card. NOT TESTED: UI card in a real browser.
+Phase 3: /api/prepare/* + core/prepare.mjs + Prepare page (nav + tab bar). Tests: tests/prepare.test.mjs (5).
+Phase 4 (start): /api/applications/:id/help + "Help this application" panel; Today "Needs your help (N)".
+Phase 5: llm/providers.json + providers.mjs + router limiter/failover/privacy. Tests: tests/llm-providers.test.mjs (6).
+Phase 6 (part): core/semantic.mjs (TF-IDF fallback + cache), core/signals.mjs + Today "Hot companies". Tests: tests/semantic-signals.test.mjs (4).
+
+NOT TESTED: real Google sign-in, real hosted MCP servers, a live submission on a real Greenhouse/Lever/Ashby job, real free-provider keys, browser screenshots at 360/768/1280, fresh clone check, axe/Lighthouse.
+Not built: outreach v2, profile optimizer, practice/Q library, full prompt-5 rule limits per site type/adaptive pacing, Playwright submit route gate (unit gate still prepared+policy).

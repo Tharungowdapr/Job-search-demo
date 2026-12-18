@@ -14,6 +14,7 @@ import {
 } from "../store.js";
 import { toast } from "../toast.js";
 import { formatDate, scoreRing, statusLine } from "../components/format.js";
+import { companySignals } from "../../core/signals.mjs";
 import { openJobDrawer } from "../components/job-drawer.js";
 import { openResumePicker } from "../components/resume-review.js";
 
@@ -251,6 +252,27 @@ export function renderToday(root, ctx) {
                       <div class="grow"><strong>${escapeHtml(app.jobTitle || app.role || "Application")}</strong> <span class="small muted">· ${escapeHtml(app.company || "")}</span><div class="small muted">${escapeHtml((app.unknownFields || []).slice(0, 3).join(", ") || app.note || "Needs your input")}</div></div>
                       <button type="button" class="btn btn-primary btn-sm" data-today-open-app="${escapeHtml(app.id)}">Help</button>
                     </div>`,
+                  )
+                  .join("")}
+              </div>
+            </section>`
+          : "";
+      })()}
+
+      ${(() => {
+        const hot = companySignals((data.jobs || []).filter((j) => !j.demo), { days: 30, limit: 5 });
+        return hot.length
+          ? `<section class="card" id="hot-companies-card">
+              <div class="card-head">
+                <div>
+                  <h2>Hot companies</h2>
+                  <p class="muted small">From your own job scans in the last 30 days. No outside data.</p>
+                </div>
+              </div>
+              <div class="list">
+                ${hot
+                  .map(
+                    (item) => `<div class="row-between"><div class="grow"><strong>${escapeHtml(item.company)}</strong><div class="small muted">${escapeHtml((item.reasons || []).join(" · ") || `${item.openRoles} open roles`)}</div></div><span class="badge">${item.openRoles} roles</span></div>`,
                   )
                   .join("")}
               </div>

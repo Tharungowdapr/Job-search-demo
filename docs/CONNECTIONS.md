@@ -33,4 +33,12 @@ Probed on 2026-12-18 with `node scripts/probe-mcp.mjs`. A 401/403/406 on the MCP
 
 No hosted server was completed with a real account in this environment. Real sign-in: NOT TESTED.
 
+## Google OAuth client secret check (2026-12-18)
+
+Checked Google's OAuth 2.0 for Desktop Apps doc (developers.google.com/identity/protocols/oauth2/native-app). The doc's token-endpoint table marks `client_secret` as "Optional" for Desktop app clients and says Desktop apps are public clients that should use PKCE. Several 2025-2026 developer reports and issue threads (discuss.google.dev, GitHub issues) say Google's token endpoint still rejects a Desktop-client code exchange without `client_secret` (`invalid_request: client_secret is missing`).
+
+What Northstar does: always sends the Client ID; accepts an optional Client secret (stored in the encrypted vault); shows a clear error when Google replies `invalid_request: client_secret is missing` or the client rejects credentials; UI text no longer claims a Desktop app client needs no secret. Tests cover a mock token endpoint with and without the secret (tests/google-oauth-outreach.test.mjs).
+
+Real Google sign-in: NOT TESTED.
+
 Mock tests: `tests/mcp.test.mjs` covers discovery, dynamic registration, PKCE state, callback exchange, token refresh rotation, allow-list, gated tools, and audit.

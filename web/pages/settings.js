@@ -1177,7 +1177,7 @@ async function renderConnections(body, ctx) {
                  <li>Expand <strong>Change Google credentials</strong> below, paste both the client ID and secret, and press Save.</li>
                  <li>Press <strong>Connect Google</strong> again.</li>
                </ol>
-               <p class="small" style="margin: 6px 0">Alternatively, create a new OAuth client of type <strong>Desktop app</strong> in Google Cloud Console. Desktop app clients do not need a secret.</p>
+               <p class="small" style="margin: 6px 0">You can also create an OAuth client of type <strong>Desktop app</strong> in Google Cloud Console. Note: Google's token endpoint still asks for the client secret for Desktop app clients in most cases, even with PKCE. Paste both the client ID and the client secret.</p>
              </div>`
           : ""
       }
