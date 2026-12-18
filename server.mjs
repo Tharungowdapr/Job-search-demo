@@ -42,6 +42,7 @@ import { handleIntake } from "./routes/intake.mjs";
 import { handleFeatures } from "./routes/features.mjs";
 import { handleSources } from "./routes/sources.mjs";
 import { handleGoogle, handleGoogleCallback } from "./routes/google.mjs";
+import { handlePrepare } from "./routes/prepare.mjs";
 import { createAuth } from "./services/auth.mjs";
 import { loadProviders } from "./sources/registry.mjs";
 import {
@@ -313,6 +314,7 @@ async function readJson(req, maxBytes = 2_000_000) {
 export { reviewJob };
 
 const ROUTES = [
+  handlePrepare,
   handleAssist,
   handleDiagnostics,
   handleIntake,
