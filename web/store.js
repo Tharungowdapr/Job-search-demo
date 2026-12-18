@@ -31,7 +31,7 @@ export const DEFAULT_SETTINGS = {
   relocation: true,
   freeJobSources: ["remotive", "arbeitnow", "weworkremotely", "hackernews"],
   sources: [],
-  applyMode: "dry_run",
+  applyMode: "live",
   autoSubmitApproved: false,
   scanEnabled: false,
   aiChoice: "local",
@@ -329,7 +329,7 @@ const DECIDED = new Set([
 
 export function realJobs() {
   return ((store.data && store.data.jobs) || []).filter(
-    (job) => !job.demo && !job.prefFiltered,
+    (job) => !job.prefFiltered,
   );
 }
 

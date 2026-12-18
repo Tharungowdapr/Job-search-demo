@@ -70,7 +70,7 @@ test("policy blocks unapproved jobs, disabled auto-submit, caps and duplicates",
 
   const attempts = checkApplyPolicy({
     ...base,
-    application: { attempts: 2, dryRun: true },
+    application: { attempts: 2 },
   });
   assert.deepEqual(attempts.reasons, ["max-attempts"]);
 });

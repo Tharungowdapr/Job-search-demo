@@ -13,7 +13,7 @@ import {
 const GATED_TOOL_PATTERN =
   /\b(send|delete|remove|apply|submit|post|create|update|purchase|pay|archive|schedule)\b/i;
 const AUTH_ERROR_PATTERN =
-  /\b401\b|\bunauthori[sz]ed\b|authentication required|not authenticated|\boauth\b|\bbearer\b|access token|invalid token|needs? (?:sign|log)[ -]?in/i;
+  /\b40[0136]\b|\bunauthori[sz]ed\b|forbidden|authentication required|not authenticated|\boauth\b|\bbearer\b|access token|invalid token|needs? (?:sign|log)[ -]?in|bad request/i;
 
 export function isGatedTool(name = "") {
   const words = String(name)
@@ -335,13 +335,22 @@ export function createMcpManager({
       const connector = (data?.mcpConnectors || []).find(
         (item) => item.id === connectorId,
       );
-      if (connector && secretVault && isAuthError(error)) {
-        const started = await startOAuth({ connectorId, redirectUri });
-        return {
-          needsAuthorization: true,
-          authorizationUrl: started.authorizationUrl,
-          connector: publicConnector(connector),
-        };
+      // If the server needs sign-in, start OAuth. Try OAuth discovery for any
+      // connection failure when the connector has no stored tokens.
+      if (connector && secretVault) {
+        const hasTokens = Boolean(connector.tokenRef || connector.tokens);
+        if (!hasTokens || isAuthError(error)) {
+          try {
+            const started = await startOAuth({ connectorId, redirectUri });
+            return {
+              needsAuthorization: true,
+              authorizationUrl: started.authorizationUrl,
+              connector: publicConnector(connector),
+            };
+          } catch (oauthError) {
+            // OAuth not supported by this server; re-throw the original error.
+          }
+        }
       }
       throw error;
     }

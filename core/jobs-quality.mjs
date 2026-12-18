@@ -373,7 +373,6 @@ export function buildFreshPush({
   const since = lastPushAt ? new Date(lastPushAt).getTime() : 0;
   const unseen = jobs.filter((job) => {
     if (
-      job.demo ||
       ["applied", "skipped", "rejected", "archived"].includes(job.status)
     )
       return false;

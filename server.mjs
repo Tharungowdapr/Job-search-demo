@@ -176,7 +176,7 @@ try {
       needsPrefFilter ||
       hnFieldsFixed ||
       (startupData.jobs || []).some(
-        (job) => !job.demo && !Number.isFinite(Number(job.score)),
+        (job) => !Number.isFinite(Number(job.score)),
       )
     ) {
       post = runPostScan(startupData, { now: new Date() });

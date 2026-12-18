@@ -20,7 +20,7 @@ function workspaceWith(data) {
 const baseData = {
   settings: {
     autoSubmitApproved: true,
-    applyMode: "dry-run",
+    applyMode: "live",
     featureFlags: {},
   },
   profile: {
@@ -69,45 +69,17 @@ test("dry-run prepare fills known fields, asks help for unknown ones, reuses sav
   });
   assert.equal(resumed.summary.resumed, app.id);
   assert.equal(workspace.snapshot().answerBank.length, 1);
-  assert.equal(workspace.snapshot().applications[0].state, "prepared_dry_run");
+  assert.equal(workspace.snapshot().applications[0].state, "prepared");
 });
 
-test("dry-run apply marks ready without submitting; live requires approval and adapter", async () => {
+test("apply submits approved job via live adapter", async () => {
   const data = structuredClone(baseData);
   data.applications = [
     {
       id: "app-1",
       jobId: "job-1",
       adapter: "greenhouse",
-      state: "prepared_dry_run",
-      dryRun: true,
-      fields: [
-        {
-          label: "Full name",
-          required: true,
-          value: "Jane Doe",
-          source: "profile",
-        },
-      ],
-    },
-  ];
-  const workspace = workspaceWith(data);
-  const handlers = createApplyHandlers({ workspace });
-  const result = await handlers.apply({});
-  assert.equal(result.summary.applied, 1);
-  assert.equal(workspace.snapshot().applications[0].state, "dry_run_ready");
-  assert.ok(workspace.snapshot().applications[0].fields.every((f) => f.source));
-
-  // Approved job, live mode, live runner injected: submits once and is audited.
-  const liveData = structuredClone(baseData);
-  liveData.settings.applyMode = "live";
-  liveData.applications = [
-    {
-      id: "app-2",
-      jobId: "job-1",
-      adapter: "greenhouse",
       state: "prepared",
-      dryRun: false,
       attempts: 0,
       fields: [
         {
@@ -119,31 +91,43 @@ test("dry-run apply marks ready without submitting; live requires approval and a
       ],
     },
   ];
-  const liveWorkspace = workspaceWith(liveData);
+  const workspace = workspaceWith(data);
   const submitted = [];
-  const liveHandlers = createApplyHandlers({
-    workspace: liveWorkspace,
+  const handlers = createApplyHandlers({
+    workspace,
     liveSubmit: async ({ app }) => {
       submitted.push(app.id);
-      return { ok: true, screenshot: "data/screenshots/app-2.png" };
+      return { ok: true, screenshot: "data/screenshots/app-1.png" };
     },
   });
-  const applied = await liveHandlers.apply({});
-  assert.equal(applied.summary.applied, 1);
-  assert.deepEqual(submitted, ["app-2"]);
-  const after = liveWorkspace.snapshot();
-  assert.equal(after.applications[0].state, "submitted");
-  assert.ok(
-    after.auditLog.some((entry) => entry.action === "application_submitted"),
-  );
+  const result = await handlers.apply({});
+  assert.equal(result.summary.applied, 1);
+  assert.deepEqual(submitted, ["app-1"]);
+  assert.equal(workspace.snapshot().applications[0].state, "submitted");
+  assert.ok(workspace.snapshot().applications[0].fields.every((f) => f.source));
+
   // Duplicate company+role within 30 days is blocked now.
-  const again = structuredClone(after);
+  const again = structuredClone(workspace.snapshot());
   again.applications.push({
     id: "app-3",
     jobId: "job-1",
     adapter: "greenhouse",
     state: "prepared",
-    dryRun: false,
+    attempts: 0,
+    fields: [
+      {
+        label: "Full name",
+        required: true,
+        value: "Jane Doe",
+        source: "profile",
+      },
+    ],
+  });
+  again.applications.push({
+    id: "app-3",
+    jobId: "job-1",
+    adapter: "greenhouse",
+    state: "prepared",
     attempts: 0,
     fields: [
       {

@@ -51,16 +51,14 @@ export function checkApplyPolicy({
   if (adapter.mode !== "auto") return block("fill-review-required");
   if (Number(application.attempts || 0) >= caps.maxAttempts)
     return block("max-attempts");
-  if (!application.dryRun) {
-    if (
-      withinQuietHours(now, {
-        quietStart: settings.quietStart || "",
-        quietEnd: settings.quietEnd || "",
-        timezone: settings.timezone || "UTC",
-      })
-    )
-      return block("quiet-hours");
-  }
+  if (
+    withinQuietHours(now, {
+      quietStart: settings.quietStart || "",
+      quietEnd: settings.quietEnd || "",
+      timezone: settings.timezone || "UTC",
+    })
+  )
+    return block("quiet-hours");
   const applied = (data?.applications || []).filter(
     (item) => item.state === "submitted" || item.submittedAt,
   );

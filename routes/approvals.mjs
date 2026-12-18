@@ -162,7 +162,7 @@ export async function handleApprovals(ctx, req, res, url) {
     const remaining = fields.filter((field) => field.required && !field.value);
     let queued = null;
     if (!remaining.length && application.state === "needs_help") {
-      application.state = application.dryRun ? "prepared_dry_run" : "prepared";
+      application.state = "prepared";
       application.updatedAt = new Date().toISOString();
       await writeState(data);
       try {

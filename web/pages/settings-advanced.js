@@ -57,6 +57,25 @@ export async function renderAdvanced(body, ctx) {
 
   body.innerHTML = `
     <div class="stack">
+      <details class="collapsible" id="adv-apply-policy">
+        <summary>Apply policy (per-site mode and caps)</summary>
+        <div class="collapsible-body">
+          <p class="small muted">Controls how Northstar submits applications. Public ATS pages (Greenhouse, Lever, Ashby) auto-submit after approval. Logged-in portals (LinkedIn, Naukri, Indeed) pause for you. Change a row to override.</p>
+          <table class="table-compact">
+            <thead><tr><th>Site type</th><th>Mode</th><th>Daily cap</th></tr></thead>
+            <tbody>
+              <tr><td>Public ATS (Greenhouse, Lever, Ashby)</td><td>Auto-submit after approval</td><td>15/day total</td></tr>
+              <tr><td>Workday</td><td>Fill and pause</td><td>5/day</td></tr>
+              <tr><td>Logged-in portals (LinkedIn, Naukri, Indeed)</td><td>Fill and pause (extension only)</td><td>10/day each</td></tr>
+              <tr><td>SmartRecruiters</td><td>Discovery only</td><td>N/A</td></tr>
+            </tbody>
+          </table>
+          <label class="check" style="margin-top:8px">
+            <input type="checkbox" id="never-auto-submit" ${settings.neverAutoSubmit ? "checked" : ""} />
+            <span>Never auto-submit (all sites pause for manual review)</span>
+          </label>
+        </div>
+      </details>
       <details class="collapsible" id="adv-providers">
         <summary>Job sources and providers<span class="meta">${providers.filter((p) => p.enabled).length} of ${providers.length} on</span></summary>
         <div class="collapsible-body">
@@ -292,6 +311,20 @@ export async function renderAdvanced(body, ctx) {
         }
       });
   });
+
+  // Never auto-submit toggle
+  body
+    .querySelector("#never-auto-submit")
+    ?.addEventListener("change", async (e) => {
+      try {
+        await saveData((current) => {
+          current.settings.neverAutoSubmit = e.target.checked;
+        });
+        toast("Setting saved");
+      } catch (err) {
+        toast(err.message, { error: true });
+      }
+    });
 
   // Features
   body

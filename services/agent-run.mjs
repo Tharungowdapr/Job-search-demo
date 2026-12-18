@@ -45,7 +45,7 @@ export function queueApplicationWork({
         ...payload,
         jobIds: jobIds.map(String).slice(0, 100),
         applicationIds: applicationIds.map(String).slice(0, 100),
-        dryRun: true,
+        dryRun: false,
       },
     });
   } finally {
@@ -56,9 +56,8 @@ export function queueApplicationWork({
 }
 
 /**
- * Prepare approved applications and run the dry-run apply step immediately so
+ * Prepare approved applications and run the apply step immediately so
  * the Applications page shows real records as soon as the owner approves.
- * This step is local and fast; live browser submission stays owner-approved.
  */
 export async function prepareAndApplyNow({
   DATA_DIR,

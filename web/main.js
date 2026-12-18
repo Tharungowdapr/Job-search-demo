@@ -18,6 +18,7 @@ import { errorState } from "./components/table.js";
 import { renderToday } from "./pages/today.js";
 import { renderJobs, resetJobsView } from "./pages/jobs.js";
 import { renderApplications } from "./pages/applications.js";
+import { renderApplyQueue } from "./pages/apply-queue.js";
 import { renderProfile, invalidateProfileDraft } from "./pages/profile.js";
 import { renderSettings } from "./pages/settings.js";
 import { openWizard, shouldShowWizard } from "./wizard.js";
@@ -33,6 +34,7 @@ const RENDERERS = {
   today: renderToday,
   jobs: renderJobs,
   applications: renderApplications,
+  "apply-queue": renderApplyQueue,
   profile: renderProfile,
   settings: renderSettings,
 };
@@ -228,6 +230,11 @@ async function boot() {
       sessionStorage.setItem("northstar-google-error", "access_denied");
       toast(
         "Google blocked sign-in (403 access_denied). Add your Google email as a test user, then try again.",
+        { error: true },
+      );
+    } else if (reason === "secret") {
+      toast(
+        "Google needs a client secret for this OAuth client. Open Change Google credentials below and paste the client secret from Google Cloud Console.",
         { error: true },
       );
     } else {

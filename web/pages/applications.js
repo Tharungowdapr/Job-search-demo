@@ -43,8 +43,7 @@ function saveSavedViews(views) {
 
 const STATE_LABELS = {
   needs_help: "Needs your answer",
-  prepared_dry_run: "Ready (dry run)",
-  dry_run_ready: "Ready (dry run)",
+
   prepared: "Ready to apply",
   needs_manual: "Ready for you to submit",
   approved_to_submit: "Approved - submitting",

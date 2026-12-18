@@ -467,6 +467,7 @@ export async function handleSystem(ctx, req, res, url) {
     return send(res, 200, {
       gmailConfigured: Boolean(cfg.clientId),
       gmailClientId: cfg.clientId,
+      gmailClientSecretPresent: Boolean(cfg.clientSecret),
     });
   }
   if (url.pathname === "/api/notifications" && req.method === "GET") {

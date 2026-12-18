@@ -67,6 +67,7 @@ function renderGeneral(body, ctx) {
         <label class="field"><span>Your time zone</span><input type="text" id="settings-timezone" value="${escapeHtml(s.timezone || "Asia/Kolkata")}" placeholder="Asia/Kolkata" /></label>
         <label class="field"><span>Jobs to review per day</span><input type="number" id="settings-limit" min="1" max="500" value="${escapeHtml(s.limit || 100)}" /></label>
       </div>
+
       <div class="btn-row">
         <button type="submit" class="btn btn-primary">Save</button>
       </div>
@@ -1165,6 +1166,21 @@ async function renderConnections(body, ctx) {
              </div>`
           : ""
       }
+      ${
+        googleError === "secret"
+          ? `<div class="notice notice-red" role="alert">
+               <strong>Google needs a client secret</strong>
+               <p class="small" style="margin: 6px 0">Your OAuth client is a Web application type, which requires a client secret. Google rejected the sign-in because none was provided.</p>
+               <ol class="checklist-bullets small">
+                 <li>Open <a href="${escapeHtml(credentialsUrl)}" target="_blank" rel="noopener noreferrer">Google Cloud Credentials</a> and click your OAuth client.</li>
+                 <li>Copy the <strong>Client secret</strong> value.</li>
+                 <li>Expand <strong>Change Google credentials</strong> below, paste both the client ID and secret, and press Save.</li>
+                 <li>Press <strong>Connect Google</strong> again.</li>
+               </ol>
+               <p class="small" style="margin: 6px 0">Alternatively, create a new OAuth client of type <strong>Desktop app</strong> in Google Cloud Console. Desktop app clients do not need a secret.</p>
+             </div>`
+          : ""
+      }
 
       <section class="card stack">
         <div class="card-head">
@@ -1191,7 +1207,8 @@ async function renderConnections(body, ctx) {
                  <div class="collapsible-body">
                    <form class="stack-sm" id="google-creds-form">
                      <label class="field"><span>Google client ID</span><input type="text" id="google-client-id" value="${escapeHtml(config.gmailClientId || "")}" placeholder="123456-abc.apps.googleusercontent.com" /></label>
-                     <label class="field"><span>Google client secret (optional)</span><input type="password" id="google-client-secret" placeholder="Leave blank to keep the saved one" autocomplete="new-password" /></label>
+                     <label class="field"><span>Google client secret (required for Web app type clients)</span><input type="password" id="google-client-secret" placeholder="Leave blank to keep the saved one" autocomplete="new-password" /></label>
+                   ${config.gmailClientSecretPresent ? "" : `<p class="small muted" style="margin: 0; color: var(--color-warning, #b45309)">No client secret saved. If your OAuth client is a Web application type, sign-in will fail without it.</p>`}
                      <div class="btn-row"><button type="submit" class="btn btn-secondary btn-sm">Save</button></div>
                    </form>
                  </div>

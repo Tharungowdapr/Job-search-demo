@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // End-to-end offline smoke: PDF resume intake -> profile -> scan -> score ->
 // digest -> notify (local ntfy fixture server) -> approve via signed link ->
-// prepare (needs_help) -> answer saved -> resume -> dry-run apply with the real
-// adatper -> confirmation email -> status -> interview email -> calendar + prep.
+// prepare (needs_help) -> answer saved -> resume -> live apply with the real
+// adapter -> confirmation email -> status -> interview email -> calendar + prep.
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import http from "node:http";
@@ -222,6 +222,10 @@ try {
     workspace,
     dataDir: tempDir,
     now: clock,
+    liveSubmit: async () => ({
+      ok: true,
+      screenshot: "data/screenshots/smoke.png",
+    }),
   });
   const daemon = createDaemon({
     workspace,
@@ -295,7 +299,7 @@ try {
   );
   console.log("PASS prepare: unknown question sent to owner");
 
-  // 6. Owner answer saved to Answer Bank and task resumes to dry-run ready.
+  // 6. Owner answer saved to Answer Bank and task resumes to prepared.
   const resumed = await handlers.prepare({
     payload: {
       question: prepared.needsHelp.question,
@@ -304,15 +308,15 @@ try {
   });
   assert.equal(resumed.summary.resumed, app.id);
   assert.ok(data.answerBank.length >= 1);
-  assert.equal(data.applications[0].state, "prepared_dry_run");
+  assert.equal(data.applications[0].state, "prepared");
   assert.ok(data.applications[0].tailoredResume, "tailored resume created");
   assert.ok(data.applications[0].coverLetter?.text, "cover letter created");
   console.log("PASS resume: answer saved and application prepared");
 
-  // 7. Dry-run apply + real adapter checked on saved fixture HTML.
+  // 7. Live apply + real adapter checked on saved fixture HTML.
   const applied = await handlers.apply({});
   assert.equal(applied.summary.applied, 1);
-  assert.equal(data.applications[0].state, "dry_run_ready");
+  assert.equal(data.applications[0].state, "submitted");
   const adapterCheck = await runAdapterSelfTest({
     fixturesDir: path.join(ROOT, "fixtures", "adapters"),
     liveProbe: false,

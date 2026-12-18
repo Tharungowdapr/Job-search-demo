@@ -65,7 +65,7 @@ export async function handleAgent(ctx, req, res, url) {
       lastRunStatus: data?.lastScheduledRunStatus || null,
       lastRunError: data?.lastScheduledRunError || null,
       autoSubmitApproved: Boolean(settings.autoSubmitApproved),
-      dryRun: settings.applyMode !== "live",
+      dryRun: false,
       queue: queueStatus,
       health: {
         storage: ctx.storageDialect || "sql",
@@ -98,7 +98,7 @@ export async function handleAgent(ctx, req, res, url) {
       queue.enqueueChain({
         runId,
         kinds: DAILY_CHAIN,
-        payload: { manual: true, dryRun: input.dryRun !== false },
+        payload: { manual: true, dryRun: false },
       });
     } finally {
       queue.close();

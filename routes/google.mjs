@@ -94,7 +94,11 @@ export async function handleGoogleCallback(ctx, req, res, url) {
       await writeState(data);
     }
     return redirect("google=connected");
-  } catch {
+  } catch (error) {
+    const message = String(error?.message || error);
+    console.error("Google token exchange failed:", message);
+    if (/client_secret is missing/i.test(message))
+      return redirect("google=error&reason=secret");
     return redirect("google=error&reason=exchange");
   }
 }

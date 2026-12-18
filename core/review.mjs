@@ -133,7 +133,7 @@ export function runPostScan(data, { now = new Date() } = {}) {
   const candidates = data.jobs
     .filter(
       (job) =>
-        !job.demo &&
+
         !job.prefFiltered &&
         ["new", "digested"].includes(job.status || "new") &&
         job.guard?.verdict !== "blocked" &&

@@ -71,7 +71,7 @@ export function createSecretVault({
     return true;
   }
 
-  async function keyBytes() {
+  async function _deriveKeyBytes() {
     if (masterKey) return parseMasterKey(masterKey);
     await fs.mkdir(directory, { recursive: true });
     // 1. OS-protected key (DPAPI / Keychain / libsecret).
@@ -115,6 +115,13 @@ export function createSecretVault({
       });
       return generated;
     }
+  }
+
+  let _cachedKeyBytes = null;
+  async function keyBytes() {
+    if (_cachedKeyBytes) return _cachedKeyBytes;
+    _cachedKeyBytes = await _deriveKeyBytes();
+    return _cachedKeyBytes;
   }
 
   async function readVault() {

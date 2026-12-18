@@ -252,7 +252,7 @@ export function createSteps({
         const duplicates = [];
         for (const job of data.jobs || []) {
           const key = normalizeDedupeKey(job);
-          if (key && seen.has(key) && !job.demo) {
+          if (key && seen.has(key)) {
             duplicates.push(job);
             continue;
           }
@@ -345,7 +345,6 @@ export function createSteps({
         const current = now();
         const unevaluated = (data.jobs || []).filter(
           (job) =>
-            !job.demo &&
             !job.evaluation &&
             (job.status || "new") === "new" &&
             job.guard?.verdict !== "blocked",
@@ -446,7 +445,6 @@ export function createSteps({
         const candidates = (data.jobs || [])
           .filter(
             (job) =>
-              !job.demo &&
               ["new", "digested"].includes(job.status || "new") &&
               job.guard?.verdict !== "blocked" &&
               job.verdict !== "skip" &&
@@ -524,7 +522,7 @@ export function createSteps({
             }));
         if (watchlist.length && watchlistDue({ data, now: current })) {
           const fresh = (data.jobs || []).filter(
-            (job) => !job.demo && (job.status || "new") === "new",
+            (job) =>               (job.status || "new") === "new",
           );
           alerts = watchlistAlerts({
             data: { ...data, watchlist },

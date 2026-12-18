@@ -259,7 +259,7 @@ export function createApplyHandlers({
         (field) => field.required && !field.value,
       );
       if (!remaining.length) {
-        pendingHelp.state = "prepared_dry_run";
+        pendingHelp.state = "prepared";
         pendingHelp.resolvedAt = current.toISOString();
         data.applications = existing;
         appendAudit(data, {
@@ -268,7 +268,6 @@ export function createApplyHandlers({
           entityType: "application",
           entityId: pendingHelp.id,
           details: {
-            dryRun: Boolean(pendingHelp.dryRun),
             resumedFromHelp: true,
           },
         });
@@ -283,7 +282,6 @@ export function createApplyHandlers({
         : null;
     const candidates = (data.jobs || []).filter(
       (job) =>
-        !job.demo &&
         job.status === "approved" &&
         (!requestedIds || requestedIds.has(String(job.id))) &&
         !existing.some(
@@ -330,7 +328,6 @@ export function createApplyHandlers({
           !field.value &&
           !["file", "checkbox"].includes(field.type),
       );
-      const dryRun = settings.applyMode !== "live";
       const application = {
         id: randomUUID(),
         jobId: job.id,
@@ -354,12 +351,7 @@ export function createApplyHandlers({
         checks: pkg.checks,
         fields: plan,
         unknownFields: unknown.map((field) => field.label),
-        state: unknown.length
-          ? "needs_help"
-          : dryRun
-            ? "prepared_dry_run"
-            : "prepared",
-        dryRun,
+        state: unknown.length ? "needs_help" : "prepared",
         attempts: 0,
         createdAt: current.toISOString(),
         updatedAt: current.toISOString(),
@@ -398,7 +390,6 @@ export function createApplyHandlers({
         details: {
           jobId: job.id,
           adapter: adapter.name,
-          dryRun,
           unknownFields: application.unknownFields.length,
           tailored: Boolean(pkg.tailoredResume),
           resumeFitScore: application.resumeFitScore,
@@ -427,7 +418,7 @@ export function createApplyHandlers({
     const settings = data.settings || {};
     const applications = data.applications || [];
     const ready = applications.filter((app) =>
-      ["prepared", "prepared_dry_run"].includes(app.state),
+      ["prepared"].includes(app.state),
     );
     if (!ready.length)
       return { summary: { applied: 0, skipped: "nothing-ready" } };
@@ -468,17 +459,10 @@ export function createApplyHandlers({
         }
         continue;
       }
-      if (app.dryRun) {
-        app.state = "dry_run_ready";
-        app.dryRunAt = current.toISOString();
-        results.push({ id: app.id, outcome: "dry_run_ready" });
-        appendAudit(data, {
-          actor: "agent",
-          action: "application_dry_run",
-          entityType: "application",
-          entityId: app.id,
-          details: { adapter: adapter.name },
-        });
+      if (settings.neverAutoSubmit) {
+        app.state = "needs_manual";
+        app.note = "Auto-submit disabled by owner setting.";
+        results.push({ id: app.id, outcome: "needs_manual" });
         continue;
       }
       if (app.adapter === "workable" || app.adapter === "generic") {

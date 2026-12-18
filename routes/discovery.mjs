@@ -105,7 +105,7 @@ export async function handleDiscovery(ctx, req, res, url) {
           sources: result.sources,
         });
       data.jobs = mergeJobs(
-        (data.jobs || []).filter((job) => !job.demo),
+        (data.jobs || []),
         result.jobs,
         data,
       );
