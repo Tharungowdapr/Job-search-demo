@@ -268,3 +268,12 @@ SMOKE OK
 - Restarted local server; `/api/stats` and `/api/autostart/status` now return 200.
 - `node --test`: 244 pass, 0 fail. `tsc` clean. Lint 0 errors, 1 warning.
 - NOT TESTED: Data & privacy and Advanced settings tabs after restart.
+
+## Prompt 3 continuation
+
+- Added connection route tests for MCP auth redirect and Google secret non-disclosure: `tests/connections.test.mjs`.
+- Probed MCP presets live with `node scripts/probe-mcp.mjs`; recorded in `docs/CONNECTIONS.md`.
+- Added `docs/TROUBLESHOOTING.md`, `docs/KNOWN_LIMITS.md`, `docs/AUDIT-2.md`.
+- `node --test`: 246 pass, 0 fail. `tsc` clean. Lint 0 errors, 1 warning.
+- `node scripts/smoke.mjs`: `SMOKE OK`.
+- NOT TESTED: real Google sign-in, real hosted MCP sign-in, full apply runner, XSS sweep.
