@@ -6,6 +6,7 @@ import { extractYears, detectEmploymentTypes } from "./triage.mjs";
 import { parsePay, DEFAULT_FX_RATES } from "../core/pay.mjs";
 import { evaluateEligibility } from "../eligibility.mjs";
 import { buildEligibilityConfig } from "../eligibility-config.mjs";
+import { jobInsights } from "../core/job-insights.mjs";
 
 export const SCAN_BUDGET_MS = 10 * 60_000;
 export const SIMILARITY_THRESHOLD = 0.82;
@@ -410,6 +411,7 @@ export async function runScan({
         new Date(normalized.postedAt).getTime() < cutoff
       )
         continue;
+      normalized.insights = jobInsights(normalized, { preferences: profilePref });
       const guard = postingGuard({
         text: `${normalized.title}\n${normalized.description}`,
       });

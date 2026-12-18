@@ -228,6 +228,7 @@ export function createApplyHandlers({
   dataDir = null,
   now = () => new Date(),
   liveSubmit = null,
+  notify = null,
 } = {}) {
   async function prepare({ payload = {} } = {}) {
     const data = await workspace.read();
@@ -484,6 +485,19 @@ export function createApplyHandlers({
           app.state = submitted?.ok ? "submitted" : "needs_manual";
           app.submittedAt = submitted?.ok ? current.toISOString() : null;
           app.screenshot = submitted?.screenshot || null;
+          if (submitted?.ok) {
+            app.evidence = submitted?.evidence || app.evidence || null;
+            app.history = [
+              ...(Array.isArray(app.history) ? app.history : []),
+              {
+                state: "submitted",
+                at: current.toISOString(),
+                note: submitted?.evidence?.confirmationText
+                  ? `Confirmation seen: ${submitted.evidence.confirmationText}`
+                  : "Submission confirmed on the employer page",
+              },
+            ].slice(-30);
+          }
           results.push({ id: app.id, outcome: app.state });
           appendAudit(data, {
             actor: "agent",
@@ -492,6 +506,22 @@ export function createApplyHandlers({
             entityId: app.id,
             details: { adapter: adapter.name, ok: Boolean(submitted?.ok) },
           });
+          if (typeof notify === "function") {
+            try {
+              await notify({
+                title: submitted?.ok
+                  ? `Applied: ${job?.title || app.jobTitle || "job"} at ${job?.company || app.company || "company"}`
+                  : `Needs review: ${job?.title || app.jobTitle || "job"}`,
+                message: submitted?.ok
+                  ? `Northstar submitted your application.${submitted?.evidence?.confirmationText ? ` Confirmation: ${submitted.evidence.confirmationText}` : ""}`
+                  : "The form was filled but the site did not confirm the submission. Check the application.",
+                priority: submitted?.ok ? 3 : 4,
+                force: true,
+              });
+            } catch {
+              // A notification failure must never fail the submission.
+            }
+          }
         } catch (error) {
           app.state = "needs_help";
           app.note = error.message;

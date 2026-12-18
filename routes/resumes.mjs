@@ -21,7 +21,12 @@ import {
 } from "../profile.mjs";
 import { addAnswer } from "../core/answer-bank.mjs";
 import { appendAudit } from "../core/audit.mjs";
-import { createTailoredVariant } from "../core/resume-library.mjs";
+import {
+  createTailoredVariant,
+  resumeTextFromProfile,
+  scoreResumeForJob,
+} from "../core/resume-library.mjs";
+import { selectedResumeIdForJob } from "../application-resume.mjs";
 import { generateResumePdf } from "../resume-export.mjs";
 
 function templateForRoleFamily(roleFamily = "") {
@@ -289,6 +294,98 @@ export async function handleResumes(ctx, req, res, url) {
         mediaType: resume.mediaType,
         uploadedAt: resume.addedAt,
       },
+    });
+  }
+
+  // Rank the owner's resumes for one job and report the selected one.
+  if (url.pathname === "/api/jobs/resume-fit" && req.method === "GET") {
+    const jobId = String(url.searchParams.get("jobId") || "").trim();
+    const data = await readState();
+    if (!data) return send(res, 404, { error: "Workspace not found." });
+    const job = (data.jobs || []).find(
+      (item) => item.id === jobId && !item.demo,
+    );
+    if (!job) return send(res, 404, { error: "Job not found." });
+    const profile = data.structuredProfile || {};
+    const resumes = await listResumes({ dataDirectory: DATA_DIR });
+    const baseText = resumeTextFromProfile(profile);
+    const ranked = resumes
+      .map((resume) => {
+        const scored = scoreResumeForJob({
+          resumeText: `${baseText}\n${resume.originalName || ""}`,
+          job,
+        });
+        return {
+          resumeId: resume.id,
+          name: resume.originalName,
+          score: scored.score,
+          matched: scored.matched,
+          missing: scored.missing,
+        };
+      })
+      .sort((a, b) => b.score - a.score);
+    const selections = {
+      ...(data.resumeSelections || {}),
+      ...(data.jobResumeSelections || {}),
+    };
+    const chosenId = selectedResumeIdForJob(jobId, profile, selections);
+    const chosen =
+      ranked.find((item) => item.resumeId === chosenId) || ranked[0] || null;
+    const tailored = (data.tailoredResumes || []).find(
+      (item) => item.jobId === jobId,
+    ) || null;
+    return send(res, 200, {
+      best: ranked[0] || null,
+      chosen,
+      ranked,
+      matched: chosen?.matched || ranked[0]?.matched || [],
+      tailored: tailored
+        ? {
+            resumeId: tailored.resumeId,
+            roleFamily: tailored.roleFamily,
+            valid: tailored.valid,
+            unsupportedClaims: tailored.unsupportedClaims || [],
+            keywords: tailored.keywords || [],
+            diff: tailored.variant?.diff || tailored.diff || null,
+            createdAt: tailored.createdAt,
+          }
+        : null,
+    });
+  }
+  // Per-job resume override. Persists until the owner changes it.
+  if (url.pathname === "/api/jobs/resume-select" && req.method === "POST") {
+    const input = (await readJson(req, 10_000).catch(() => ({}))) || {};
+    const jobId = String(input.jobId || "").trim();
+    if (!jobId) return send(res, 400, { error: "Choose a job first." });
+    const data = await readState();
+    if (!data) return send(res, 404, { error: "Workspace not found." });
+    const job = (data.jobs || []).find(
+      (item) => item.id === jobId && !item.demo,
+    );
+    if (!job) return send(res, 404, { error: "Job not found." });
+    data.jobResumeSelections = { ...(data.jobResumeSelections || {}) };
+    if (input.resumeId) {
+      const exists = await readResume({
+        id: String(input.resumeId),
+        dataDirectory: DATA_DIR,
+      }).catch(() => null);
+      if (!exists) return send(res, 404, { error: "Resume not found." });
+      data.jobResumeSelections[jobId] = String(input.resumeId);
+    } else {
+      delete data.jobResumeSelections[jobId];
+    }
+    appendAudit(data, {
+      actor: "owner",
+      action: "resume_selected_for_job",
+      entityType: "job",
+      entityId: jobId,
+      details: { resumeId: data.jobResumeSelections[jobId] || null },
+    });
+    await writeState(data);
+    return send(res, 200, {
+      ok: true,
+      jobId,
+      resumeId: data.jobResumeSelections[jobId] || null,
     });
   }
 

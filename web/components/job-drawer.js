@@ -6,6 +6,7 @@ import {
   decideJobs,
   heldReasons,
   jobId,
+  jobInsight,
   matchReasons,
   matchScore,
   refreshFromServer,
@@ -33,19 +34,42 @@ export function openJobDrawer(job, { onAction } = {}) {
     )
     .join("");
   const url = job.url || job.applyUrl || "";
-  const pay = job.salaryText || job.compensation || "";
+  const insight = jobInsight(job);
+  const pay = insight.pay?.listed ? insight.pay.normalized : "";
   const body = `
     <div class="row">
       ${scoreRing(matchScore(job))}
       <div class="grow">
         <div class="row">${badgeList(job)}</div>
         <p class="small muted" style="margin-top: 6px">
-          ${escapeHtml(job.company || "Company not listed")} · ${escapeHtml(job.location || "Location not listed")}
+          ${escapeHtml(job.company || "Company not listed")} · ${escapeHtml(insight.location?.text || job.location || "Location not listed")}
           ${pay ? ` · ${escapeHtml(pay)}` : ""}
           ${job.postedAt ? ` · Posted ${escapeHtml(timeAgo(job.postedAt))}` : ""}
         </p>
+        <p class="small muted" style="margin-top: 4px">
+          ${escapeHtml(insight.employment || "")} · ${escapeHtml(insight.method?.label || "")}
+          ${insight.fresher?.evidence ? ` · <span title="${escapeHtml(insight.fresher.evidence)}">"${escapeHtml(insight.fresher.evidence.slice(0, 90))}"</span>` : ""}
+        </p>
       </div>
     </div>
+    <section>
+      <h3 style="margin-bottom: 6px">Why this rank</h3>
+      <table class="table-compact" aria-label="Rank breakdown">
+        <tbody>
+          ${(insight.why?.components || [])
+            .map(
+              (c) =>
+                `<tr><td>${escapeHtml(c.label)}</td><td>${c.points}/${c.max}</td><td class="small muted">${escapeHtml(c.detail || "")}</td></tr>`,
+            )
+            .join("")}
+          <tr><td><strong>Total</strong></td><td colspan="2"><strong>${insight.why?.total ?? "-"}/100</strong></td></tr>
+        </tbody>
+      </table>
+    </section>
+    <section>
+      <h3 style="margin-bottom: 6px">Resume for this job</h3>
+      <div id="drawer-resume-card"><span class="small muted">Finding the best resume...</span></div>
+    </section>
     ${
       held.length
         ? `<section>
@@ -102,6 +126,46 @@ export function openJobDrawer(job, { onAction } = {}) {
       const select = panel.querySelector("#drawer-resume-select");
       const tailorButton = panel.querySelector("#drawer-tailor");
       const tailorStatus = panel.querySelector("#drawer-tailor-status");
+      const resumeCard = panel.querySelector("#drawer-resume-card");
+      if (resumeCard) {
+        apiJson(`/api/jobs/resume-fit?jobId=${encodeURIComponent(id)}`)
+          .then((fit) => {
+            const best = fit.best || {};
+            const chosen = fit.chosen || {};
+            const alternatives = (fit.ranked || []).slice(0, 3);
+            resumeCard.innerHTML = `
+              <p class="small" style="margin:0 0 4px">
+                <strong>${escapeHtml(chosen.name || best.name || "No resume yet")}</strong>
+                ${typeof (chosen.score ?? best.score) === "number" ? ` · ${chosen.score ?? best.score}% fit` : ""}
+              </p>
+              ${(fit.matched || best.matched || []).length ? `<p class="small muted" style="margin:0 0 4px">Why: ${escapeHtml((fit.matched || best.matched || []).slice(0, 6).join(", "))}</p>` : ""}
+              <details class="small"><summary>Alternatives (${alternatives.length})</summary>
+                <ul>${alternatives.map((r) => `<li>${escapeHtml(r.name || r.resumeId)} · ${r.score}%${r.resumeId === chosen.resumeId ? " (selected)" : ""}</li>`).join("")}</ul>
+              </details>
+              <div class="btn-row" style="margin-top:6px">
+                <button type="button" class="btn btn-secondary btn-sm" id="drawer-use-resume">Use for this job</button>
+                ${fit.tailored ? `<a class="btn btn-secondary btn-sm" href="/api/resumes/${encodeURIComponent(fit.tailored.resumeId)}" target="_blank" rel="noopener">Preview tailored</a><span class="badge ${fit.tailored.valid === false ? "badge-amber" : "badge-green"}">${fit.tailored.valid === false ? "Fact-check failed" : "Fact-check passed"}</span>` : ""}
+              </div>
+              ${fit.tailored ? `<p class="small muted" style="margin:4px 0 0">${escapeHtml(fit.tailored.roleFamily || "")} · ${(fit.tailored.keywords || []).length} keywords · ${fit.tailored.valid === false ? `Unsupported: ${escapeHtml((fit.tailored.unsupportedClaims || []).join("; "))}` : "All claims from your profile"}</p>` : ""}
+            `;
+            resumeCard.querySelector("#drawer-use-resume")?.addEventListener("click", async () => {
+              try {
+                await apiJson("/api/jobs/resume-select", {
+                  method: "POST",
+                  body: JSON.stringify({ jobId: id, resumeId: chosen.resumeId || best.resumeId || null }),
+                });
+                await refreshFromServer();
+                toast("Resume selected for this job");
+              } catch (error) {
+                toast(error.message, { error: true });
+              }
+            });
+          })
+          .catch(() => {
+            if (resumeCard)
+              resumeCard.innerHTML = `<span class="small muted">Could not load resume fit. You can still choose a resume below.</span>`;
+          });
+      }
       tailorButton?.addEventListener("click", async () => {
         tailorButton.disabled = true;
         tailorButton.innerHTML = `<span class="spinner"></span> Tailoring...`;

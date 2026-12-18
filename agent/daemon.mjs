@@ -358,6 +358,7 @@ export async function startDaemon({
     workspace,
     dataDir,
     now,
+    notify: (payload) => notifier.send(payload),
   });
   const modelRouter = createModelRouter({ vault });
   const mailSync = async () => {

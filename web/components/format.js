@@ -1,7 +1,14 @@
 // Shared plain-language formatting helpers for all pages.
 import { escapeHtml } from "../api.js";
 
-export const STAGES = ["Applied", "Replied", "Interview", "Offer", "Closed"];
+export const STAGES = [
+  "Preparing",
+  "Applied",
+  "Replied",
+  "Interview",
+  "Offer",
+  "Closed",
+];
 
 export function formatDate(value, { time = false } = {}) {
   if (!value) return "";
@@ -95,6 +102,7 @@ export function stageOf(app = {}) {
       "withdrawn",
       "closed",
       "declined",
+      "skipped",
     ].includes(value)
   )
     return "Closed";
@@ -109,12 +117,26 @@ export function stageOf(app = {}) {
     ].includes(value)
   )
     return "Replied";
+  if (
+    [
+      "prepared",
+      "needs_help",
+      "needs_manual",
+      "approved_to_submit",
+      "awaiting_user_review",
+      "awaiting_human",
+      "preparing",
+      "filled",
+    ].includes(value)
+  )
+    return "Preparing";
   return "Applied";
 }
 
 export function stateForStage(stage) {
   return (
     {
+      Preparing: "prepared",
       Applied: "submitted",
       Replied: "replied",
       Interview: "interview",

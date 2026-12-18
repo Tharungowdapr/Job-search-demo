@@ -43,8 +43,9 @@ function saveSavedViews(views) {
 
 const STATE_LABELS = {
   needs_help: "Needs your answer",
-
-  prepared: "Ready to apply",
+  prepared: "Ready to apply (not sent yet)",
+  awaiting_user_review: "Needs your review",
+  filled: "Form filled, not sent yet",
   needs_manual: "Ready for you to submit",
   approved_to_submit: "Approved - submitting",
   submitted: "Applied",
@@ -395,6 +396,25 @@ function openApplicationDrawer(id, ctx) {
           : ""
       }
 
+      <section class="card card-tight stack-sm" id="help-application-panel">
+        <h3 style="margin: 0">Help this application</h3>
+        ${
+          app.state === "needs_help" || app.state === "needs_manual" || unknownFields.length
+            ? `<p class="small muted" style="margin: 0">Why it is stuck: ${escapeHtml(app.note || (unknownFields.length ? `Missing answers for: ${unknownFields.join(", ")}` : "The site needs you to finish this step"))}</p>`
+            : `<p class="small muted" style="margin: 0">${app.state === "submitted" ? "This application was submitted. You can still add notes or mark it applied manually if you sent it elsewhere." : "Add information, mark it applied manually, or close it as not applying."}</p>`
+        }
+        ${app.skipReason ? `<p class="small muted" style="margin: 0">Closed as not applying: ${escapeHtml(app.skipReason)}</p>` : ""}
+        <label class="field"><span>Add information for Northstar</span><textarea id="help-info-text" rows="3" maxlength="4000" placeholder="Anything the form needs: notice period, work authorization, portfolio link..."></textarea></label>
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary btn-sm" id="help-save-info">Save information</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="help-manual-applied">I applied manually</button>
+          <button type="button" class="btn btn-danger btn-sm" id="help-skip">Close as not applying</button>
+          <button type="button" class="btn btn-primary btn-sm" id="help-continue">Save &amp; continue</button>
+          ${job?.url ? `<a class="btn btn-secondary btn-sm" href="${escapeHtml(job.url)}" target="_blank" rel="noopener noreferrer">Open form in my browser</a>` : ""}
+        </div>
+        <div class="small muted" id="help-action-status" role="status"></div>
+      </section>
+
       <section>
         <h3 style="margin-bottom: 6px">Timeline</h3>
         ${
@@ -530,6 +550,41 @@ function openApplicationDrawer(id, ctx) {
         button.disabled = false;
       }
     });
+  const helpCall = async (action, extra = {}) => {
+    const status = dialog.querySelector("#help-action-status");
+    if (status) status.textContent = "Saving...";
+    try {
+      await apiJson(`/api/applications/${encodeURIComponent(id)}/help`, {
+        method: "POST",
+        body: JSON.stringify({ action, ...extra }),
+      });
+      toast("Saved");
+      await refreshFromServer();
+      close();
+      ctx.rerender();
+    } catch (error) {
+      if (status) status.textContent = error.message;
+      toast(error.message, { error: true });
+    }
+  };
+  dialog
+    .querySelector("#help-save-info")
+    ?.addEventListener("click", () => {
+      const text = dialog.querySelector("#help-info-text")?.value.trim() || "";
+      if (!text) return toast("Type the information first.", { error: true });
+      helpCall("note", { text });
+    });
+  dialog
+    .querySelector("#help-manual-applied")
+    ?.addEventListener("click", () => helpCall("manual_applied"));
+  dialog.querySelector("#help-skip")?.addEventListener("click", () => {
+    const reason = window.prompt("Why are you closing this application? (optional)");
+    if (reason === null) return;
+    helpCall("skip", { reason });
+  });
+  dialog
+    .querySelector("#help-continue")
+    ?.addEventListener("click", () => helpCall("continue"));
   dialog
     .querySelector("#drawer-save-notes")
     .addEventListener("click", async () => {
@@ -856,4 +911,9 @@ export function renderApplications(root, ctx) {
   void filtersActive;
   void listText;
   void stageOfJobState;
+  if (ctx.state?.openApplicationId) {
+    const pendingId = ctx.state.openApplicationId;
+    delete ctx.state.openApplicationId;
+    openApplicationDrawer(pendingId, ctx);
+  }
 }

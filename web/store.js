@@ -5,6 +5,7 @@ import {
 } from "./components/profile-rules.js";
 import { apiJson } from "./api.js";
 import { toast } from "./toast.js";
+import { jobInsights } from "../core/job-insights.mjs";
 
 export const FREE_FEEDS = [
   "remotive",
@@ -449,19 +450,48 @@ export function heldReasons(job) {
   return [...new Set(out.filter(Boolean))];
 }
 
+/** Insights stored at scan time, or computed on the fly for older jobs. */
+export function jobInsight(job) {
+  if (job.insights) return job.insights;
+  const profile = store.data?.structuredProfile || store.data?.profile || {};
+  const preferences = profile.preferences || profile || {};
+  return jobInsights(job, { preferences, settings: store.data?.settings || {} });
+}
+
 export function badgeList(job) {
   const badges = [];
   const seenAt = new Date(job.firstSeenAt || job.postedAt || 0).getTime();
   if (Number.isFinite(seenAt) && Date.now() - seenAt < 48 * 3600_000)
     badges.push(["New", "badge-green"]);
-  if (
+  const insights = job.insights || jobInsight(job);
+  if (insights?.location?.chips?.length) {
+    badges.push([insights.location.chips[0], "badge-accent"]);
+  } else if (
     job.remote ||
     job.indiaRemote ||
     /remote|anywhere|worldwide/i.test(job.location || "")
   )
     badges.push(["Remote", "badge-accent"]);
-  if (job.salaryText || job.compensation) badges.push(["Pay", "badge"]);
-  if (
+  if (insights?.pay) {
+    if (insights.pay.listed)
+      badges.push([
+        insights.pay.target === "below" ? "Pay below target" : insights.pay.label,
+        insights.pay.target === "below" ? "badge-amber" : "badge",
+      ]);
+    else badges.push(["Pay not listed", "badge"]);
+  } else if (job.salaryText || job.compensation) badges.push(["Pay", "badge"]);
+  if (insights?.fresher) {
+    const tone =
+      insights.fresher.badge === "Fresher-friendly"
+        ? "badge-green"
+        : insights.fresher.badge === "Not stated"
+          ? "badge"
+          : "badge-amber";
+    badges.push([insights.fresher.badge, tone]);
+  }
+  if (insights?.method)
+    badges.push([insights.method.label, insights.method.key === "auto" ? "badge-green" : "badge-amber"]);
+  else if (
     (job.eligibilityReview || {}).decision === "review" ||
     !["greenhouse", "lever", "ashby"].includes(
       String(job.ats || job.source || "").toLowerCase(),
@@ -479,10 +509,14 @@ export function stageOfJobState(state) {
   if (["offer"].includes(value)) return "Offer";
   if (["interview"].includes(value)) return "Interview";
   if (
-    ["rejected", "rejected_by_employer", "withdrawn", "closed"].includes(value)
+    ["rejected", "rejected_by_employer", "withdrawn", "closed", "skipped"].includes(value)
   )
     return "Closed";
   if (["replied", "received", "acknowledged", "assessment"].includes(value))
     return "Replied";
+  if (
+    ["prepared", "needs_help", "needs_manual", "approved_to_submit", "awaiting_review"].includes(value)
+  )
+    return "Preparing";
   return "Applied";
 }

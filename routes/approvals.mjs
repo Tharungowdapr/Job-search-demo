@@ -190,6 +190,87 @@ export async function handleApprovals(ctx, req, res, url) {
       queued,
     });
   }
+  const appHelpRoute = url.pathname.match(
+    /^\/api\/applications\/([0-9a-zA-Z-]+)\/help$/,
+  );
+  if (appHelpRoute && req.method === "POST") {
+    const input = (await readJson(req, 20_000).catch(() => ({}))) || {};
+    const data = await readState();
+    if (!data) return send(res, 404, { error: "Workspace not found." });
+    const application = (data.applications || []).find(
+      (item) => item.id === appHelpRoute[1],
+    );
+    if (!application)
+      return send(res, 404, { error: "Application not found." });
+    const action = String(input.action || "note").trim();
+    const now = new Date().toISOString();
+    const history = Array.isArray(application.history)
+      ? application.history
+      : [];
+    if (action === "manual_applied") {
+      application.state = "submitted";
+      application.appliedAt = input.date
+        ? new Date(`${input.date}T09:00:00`).toISOString()
+        : now;
+      application.submittedAt = application.appliedAt;
+      application.manual = true;
+      application.manualNote = String(input.note || "").slice(0, 2000);
+      history.push({
+        state: "submitted",
+        at: now,
+        note: `Marked applied manually${application.manualNote ? `: ${application.manualNote}` : ""}`,
+      });
+      const job = (data.jobs || []).find((j) => j.id === application.jobId);
+      if (job) {
+        job.status = "applied";
+        job.appliedAt = application.appliedAt;
+      }
+      application.updatedAt = now;
+    } else if (action === "skip") {
+      application.state = "skipped";
+      application.skipReason = String(input.reason || "").slice(0, 1000);
+      history.push({ state: "skipped", at: now, note: application.skipReason || "Closed as not applying" });
+      application.updatedAt = now;
+    } else if (action === "note") {
+      application.notes = `${application.notes ? `${application.notes}\n` : ""}${String(input.text || "").slice(0, 4000)}`;
+      history.push({ state: application.state, at: now, note: "Owner added information" });
+      application.updatedAt = now;
+    } else if (action === "continue") {
+      const remaining = (application.fields || []).filter(
+        (field) => field.required && !field.value,
+      );
+      if (remaining.length)
+        return send(res, 409, {
+          error: `Still missing: ${remaining.map((f) => f.label).join(", ")}`,
+        });
+      application.state = "prepared";
+      application.updatedAt = now;
+    } else {
+      return send(res, 400, { error: "Unknown help action." });
+    }
+    application.history = history.slice(-40);
+    appendAudit(data, {
+      actor: "owner",
+      action: `application_help_${action}`,
+      entityType: "application",
+      entityId: application.id,
+    });
+    await writeState(data);
+    let queued = null;
+    if (action === "continue") {
+      try {
+        queued = await prepareAndApplyNow({
+          DATA_DIR,
+          readState,
+          writeState,
+          jobIds: application.jobId ? [application.jobId] : [],
+        });
+      } catch (error) {
+        queued = { error: String(error?.message || error).slice(0, 200) };
+      }
+    }
+    return send(res, 200, { ok: true, application, queued });
+  }
   if (url.pathname === "/api/approvals/confirm" && req.method === "GET") {
     const token = url.searchParams.get("token") || "";
     const secret = process.env.APPROVAL_LINK_SECRET || "";

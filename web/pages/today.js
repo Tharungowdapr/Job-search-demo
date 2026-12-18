@@ -206,6 +206,7 @@ export function renderToday(root, ctx) {
                       "Match score is not ready yet. Run a search to score it.";
                     return `
                   <div class="job-row">
+                    <span class="rank" title="Rank by match score">#${approvals.indexOf(job) + 1}</span>
                     ${scoreRing(matchScore(job))}
                     <button type="button" class="job-main" data-open-job="${escapeHtml(id)}">
                       <span class="job-title">${escapeHtml(job.title || "Untitled role")}</span>
@@ -228,6 +229,34 @@ export function renderToday(root, ctx) {
               </div>`
         }
       </section>
+
+      ${(() => {
+        const needsHelp = (data.applications || []).filter(
+          (app) => app.state === "needs_help" || app.state === "needs_manual" || (app.unknownFields || []).length,
+        );
+        return needsHelp.length
+          ? `<section class="card" id="apps-need-help-card" style="border-color: var(--amber, #d97706)">
+              <div class="card-head">
+                <div>
+                  <h2>Needs your help (${needsHelp.length})</h2>
+                  <p class="muted small">These applications are waiting on you. Answer, or open the help panel.</p>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" data-today-go="applications">Open tracker</button>
+              </div>
+              <div class="list">
+                ${needsHelp
+                  .slice(0, 5)
+                  .map(
+                    (app) => `<div class="row-between">
+                      <div class="grow"><strong>${escapeHtml(app.jobTitle || app.role || "Application")}</strong> <span class="small muted">· ${escapeHtml(app.company || "")}</span><div class="small muted">${escapeHtml((app.unknownFields || []).slice(0, 3).join(", ") || app.note || "Needs your input")}</div></div>
+                      <button type="button" class="btn btn-primary btn-sm" data-today-open-app="${escapeHtml(app.id)}">Help</button>
+                    </div>`,
+                  )
+                  .join("")}
+              </div>
+            </section>`
+          : "";
+      })()}
 
       <section class="card" id="help-card">
         <div class="card-head">
@@ -475,6 +504,13 @@ export function renderToday(root, ctx) {
         ctx.navigate(button.dataset.todayGo),
       ),
     );
+  root.querySelectorAll("[data-today-open-app]").forEach((button) =>
+    button.addEventListener("click", () => {
+      ctx.state = ctx.state || {};
+      ctx.state.openApplicationId = button.dataset.todayOpenApp;
+      ctx.navigate("applications");
+    }),
+  );
   root
     .querySelectorAll("[data-today-settings]")
     .forEach((button) =>

@@ -20,6 +20,7 @@ import {
   store,
 } from "../store.js";
 import { locationGroup, roleType, scoreRing } from "../components/format.js";
+import { jobInsight } from "../store.js";
 import { openJobDrawer } from "../components/job-drawer.js";
 import { emptyState } from "../components/table.js";
 import { toast } from "../toast.js";
@@ -31,6 +32,8 @@ const view = {
   location: "",
   source: "",
   employment: "",
+  pay: "",
+  fresher: "",
   limit: 50,
   selected: new Set(),
 };
@@ -75,6 +78,17 @@ function filtered(jobs) {
     if (view.source && (job.sourceName || job.source || "") !== view.source)
       return false;
     if (view.employment && employmentOf(job) !== view.employment) return false;
+    if (view.pay) {
+      const pay = jobInsight(job).pay;
+      if (view.pay === "meets" && pay.target !== "meets") return false;
+      if (view.pay === "below" && pay.target !== "below") return false;
+      if (view.pay === "unlisted" && pay.listed) return false;
+    }
+    if (view.fresher) {
+      const fresher = jobInsight(job).fresher;
+      if (view.fresher === "fresher" && fresher.badge !== "Fresher-friendly") return false;
+      if (view.fresher === "fresher-only" && fresher.badge !== "Fresher-friendly") return false;
+    }
     if (!query) return true;
     return `${job.title || ""} ${job.company || ""} ${job.location || ""} ${job.description || ""}`
       .toLowerCase()
@@ -286,7 +300,7 @@ function openAddCompanyDialog(company, careersUrl) {
   if (!dialog.open) dialog.showModal();
 }
 
-function rowHtml(job) {
+function rowHtml(job, index = null) {
   const id = jobId(job);
   const reasons = matchReasons(job);
   const reason =
@@ -295,15 +309,25 @@ function rowHtml(job) {
       ? heldReasons(job)[0] || "Held back"
       : "Match score is not ready yet. Run a search to score this job.");
   const checked = view.selected.has(id) ? "checked" : "";
+  const insight = jobInsight(job);
+  const chips = [
+    insight.location?.chips?.[0],
+    insight.pay?.listed ? insight.pay.normalized : "Pay not listed",
+    insight.fresher?.badge,
+    insight.employment,
+    insight.method?.label,
+  ].filter(Boolean);
   return `
     <div class="job-row">
       <label class="check pick">
         <input type="checkbox" data-pick="${escapeHtml(id)}" ${checked} aria-label="Select ${escapeHtml(job.title || "job")}" />
       </label>
+      ${index != null ? `<span class="rank" title="Rank by match score">#${index + 1}</span>` : ""}
       ${scoreRing(matchScore(job))}
       <button type="button" class="job-main" data-open-job="${escapeHtml(id)}">
         <span class="job-title">${escapeHtml(job.title || "Untitled role")}</span>
-        <span class="job-sub"><span>${escapeHtml(job.company || "Company not listed")}</span><span>${escapeHtml(job.location || "")}</span></span>
+        <span class="job-sub"><span>${escapeHtml(job.company || "Company not listed")}</span><span>${escapeHtml(insight.location?.text || job.location || "")}</span></span>
+        <span class="job-chips">${chips.map((chip) => `<span class="badge">${escapeHtml(chip)}</span>`).join("")}</span>
         <span class="job-reason">${escapeHtml(reason)}</span>
       </button>
       <div class="row">${badgeList(job)}</div>
@@ -321,6 +345,7 @@ export function renderJobs(root, ctx) {
   const base = baseFor(view.tab);
   const jobs = filtered(base);
   const page = sortByMatch(jobs).slice(0, view.limit);
+  const rankOffset = 0;
   const sources = sourceNames();
   const selectedCount = view.selected.size;
 
@@ -379,6 +404,17 @@ export function renderJobs(root, ctx) {
             )
             .join("")}
         </select>
+        <select id="jobs-pay" aria-label="Pay">
+          <option value="">Any pay</option>
+          <option value="meets" ${view.pay === "meets" ? "selected" : ""}>Meets my target</option>
+          <option value="below" ${view.pay === "below" ? "selected" : ""}>Below my target</option>
+          <option value="unlisted" ${view.pay === "unlisted" ? "selected" : ""}>Pay not listed</option>
+        </select>
+        <select id="jobs-fresher" aria-label="Experience">
+          <option value="">Any experience</option>
+          <option value="fresher" ${view.fresher === "fresher" ? "selected" : ""}>Fresher-friendly</option>
+          <option value="fresher-only" ${view.fresher === "fresher-only" ? "selected" : ""}>Fresher-friendly only</option>
+        </select>
       </div>
 
       ${
@@ -396,7 +432,7 @@ export function renderJobs(root, ctx) {
 
       ${
         page.length
-          ? `<div class="list" id="jobs-list">${page.map(rowHtml).join("")}</div>
+          ? `<div class="list" id="jobs-list">${page.map((job, index) => rowHtml(job, rankOffset + index)).join("")}</div>
              ${
                jobs.length > page.length
                  ? `<div class="pager"><button type="button" class="btn btn-secondary btn-sm" id="jobs-more">Show more (${jobs.length - page.length} left)</button></div>`
@@ -462,6 +498,14 @@ export function renderJobs(root, ctx) {
   });
   root.querySelector("#jobs-employment").addEventListener("change", (event) => {
     view.employment = event.target.value;
+    applyFilters();
+  });
+  root.querySelector("#jobs-pay").addEventListener("change", (event) => {
+    view.pay = event.target.value;
+    applyFilters();
+  });
+  root.querySelector("#jobs-fresher").addEventListener("change", (event) => {
+    view.fresher = event.target.value;
     applyFilters();
   });
   root.querySelectorAll("[data-pick]").forEach((box) =>

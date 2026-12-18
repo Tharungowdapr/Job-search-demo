@@ -46,7 +46,10 @@ export function checkApplyPolicy({
   if (settings.paused) return block("paused");
   if (settings.autoSubmitApproved !== true)
     return block("auto-submit-disabled");
-  if (!job || job.status !== "approved") return block("not-approved");
+  if (!job) return block("not-approved");
+  if (job.demo || job.fixture || job.sample)
+    return block("demo-job-blocked");
+  if (job.status !== "approved") return block("not-approved");
   if (!adapter || !adapter.supported) return block("unsupported-ats");
   if (adapter.mode !== "auto") return block("fill-review-required");
   if (Number(application.attempts || 0) >= caps.maxAttempts)
