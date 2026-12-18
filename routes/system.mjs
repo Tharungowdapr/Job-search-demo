@@ -111,6 +111,36 @@ export async function handleSystem(ctx, req, res, url) {
       });
     }
   }
+  if (url.pathname === "/api/llm/test-key" && req.method === "POST") {
+    const input = await readJson(req, 10_000);
+    const provider = String(input?.provider || "").toLowerCase();
+    const secret = String(input?.secret || "").trim();
+    if (!provider) return send(res, 400, { error: "Choose a provider." });
+    if (provider !== "ollama" && !secret)
+      return send(res, 400, { error: "Paste an API key to test." });
+    const started = Date.now();
+    try {
+      let baseUrl;
+      if (provider === "ollama") {
+        baseUrl = normalizeOllamaBaseUrl(input?.baseUrl);
+      }
+      const models = await discoverProviderModels(provider, secret, {
+        ollamaBaseUrl: baseUrl,
+      });
+      return send(res, 200, {
+        ok: true,
+        provider,
+        models,
+        latencyMs: Date.now() - started,
+      });
+    } catch (error) {
+      return send(res, 502, {
+        ok: false,
+        error: error.message || "Connection test failed.",
+        latencyMs: Date.now() - started,
+      });
+    }
+  }
   if (url.pathname === "/api/llm/keys" && req.method === "POST") {
     const input = await readJson(req, 10_000);
     try {

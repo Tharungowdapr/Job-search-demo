@@ -76,6 +76,18 @@
         }
       }
     },
+    "publications": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title"],
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string" },
+          "quote": { "type": "string" }
+        }
+      }
+    },
     "workAuthorizationAnswers": {
       "type": "array",
       "items": {
@@ -203,6 +215,7 @@
             "type": "array",
             "items": { "type": "string", "format": "uri" }
           },
+          "dates": { "type": "string" },
           "bullets": {
             "type": "array",
             "items": {

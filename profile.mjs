@@ -24,6 +24,7 @@ export function emptyStructuredProfile() {
     projects: [],
     experience: [],
     achievements: [],
+    publications: [],
     workAuthorizationAnswers: [],
     preferences: {
       roleFamilies: [],
@@ -175,6 +176,7 @@ export function validateStructuredProfile(profile) {
     "projects",
     "experience",
     "achievements",
+    "publications",
   ]) {
     if (!Array.isArray(profile[section]))
       throw new TypeError(`Profile ${section} must be an array.`);
@@ -246,6 +248,11 @@ export function validateStructuredProfile(profile) {
         requireStringArray(item.metrics, `${section}[${index}].metrics`);
       if (item.links !== undefined)
         requireStringArray(item.links, `${section}[${index}].links`);
+      if (item.dates !== undefined)
+        requireString(item.dates, `${section}[${index}].dates`, {
+          optional: true,
+          max: 120,
+        });
       for (const [linkIndex, link] of (item.links || []).entries()) {
         let parsed;
         try {
@@ -271,6 +278,16 @@ export function validateStructuredProfile(profile) {
     requireString(achievement?.id, `achievements[${index}].id`, { max: 100 });
     requireString(achievement?.name, `achievements[${index}].name`);
     requireString(achievement?.evidence, `achievements[${index}].evidence`);
+  }
+  if (profile.publications !== undefined) {
+    if (!Array.isArray(profile.publications))
+      throw new TypeError("publications must be an array.");
+    for (const [index, pub] of profile.publications.entries()) {
+      requireString(pub?.id || "pub", `publications[${index}].id`, {
+        max: 100,
+      });
+      requireString(pub?.title || pub?.name, `publications[${index}].title`);
+    }
   }
   if (
     !profile.factSources ||

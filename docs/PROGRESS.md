@@ -228,3 +228,11 @@ SMOKE OK
 - `POST /api/mcp/connectors/:id/authorize` starts sign-in explicitly. Settings shows "Waiting for sign-in" while a sign-in is pending and follows the returned link. After the callback the app returns to Settings and shows a toast.
 - Verified with a mock OAuth server and mock MCP client: connect returned an auth link, the callback completed sign-in, the vault token was used, the workspace held no raw token, and disconnect removed the vault entry.
 - Live sign-in against Slack, Notion, GitHub or Indeed still needs the owner's accounts; a server that does not advertise OAuth metadata or dynamic client registration returns a clear error.
+
+## Prompt 1 (resume extraction + AI settings) - partial
+
+- Added `resume-sections.mjs` deterministic section parser. Tests: 6 new tests in `tests/resume-sections.test.mjs`, all pass.
+- `npm test`: 210 pass, 0 fail.
+- `npm run lint`: 0 errors, 1 pre-existing warning (reports/weekly.mjs).
+- `npx tsc --noEmit`: clean.
+- NOT TESTED: live LLM providers, PDF annotation extraction, Playwright screenshots.

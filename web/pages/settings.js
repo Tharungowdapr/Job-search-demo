@@ -471,9 +471,13 @@ async function renderAi(body, ctx) {
         </div>
         <div class="row-between">
           <a href="${escapeHtml(keyUrlFor(Object.keys(PROVIDER_LABELS)[0]) || "#")}" id="ai-key-link" target="_blank" rel="noopener noreferrer">Get a ${escapeHtml(labelFor(Object.keys(PROVIDER_LABELS)[0]))} API key →</a>
-          <button type="submit" class="btn btn-secondary btn-sm">Save key</button>
+          <div class="btn-row">
+            <button type="button" class="btn btn-secondary btn-sm" id="ai-key-test">Test connection</button>
+            <button type="submit" class="btn btn-secondary btn-sm">Save key</button>
+          </div>
         </div>
         <div class="small muted" id="ai-key-hint">${escapeHtml(hintFor(Object.keys(PROVIDER_LABELS)[0]))}</div>
+        <div class="small muted" id="ai-key-test-status" role="status"></div>
       </form>
     </div>
 
@@ -590,6 +594,25 @@ async function renderAi(body, ctx) {
       }
     }),
   );
+  detail.querySelector("#ai-key-test")?.addEventListener("click", async () => {
+    const button = detail.querySelector("#ai-key-test");
+    const statusBox = detail.querySelector("#ai-key-test-status");
+    const provider = detail.querySelector("#ai-key-provider").value;
+    const secret = detail.querySelector("#ai-key-value").value.trim();
+    button.disabled = true;
+    statusBox.textContent = "Testing connection...";
+    try {
+      const result = await apiJson("/api/llm/test-key", {
+        method: "POST",
+        body: JSON.stringify({ provider, secret }),
+      });
+      statusBox.textContent = `Connected in ${result.latencyMs} ms. ${result.models?.length || 0} models available.`;
+    } catch (error) {
+      statusBox.textContent = `Test failed: ${error.message}`;
+    } finally {
+      button.disabled = false;
+    }
+  });
   detail
     .querySelector("#ai-key-form")
     .addEventListener("submit", async (event) => {

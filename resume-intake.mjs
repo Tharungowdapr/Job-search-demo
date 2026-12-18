@@ -4,10 +4,8 @@ import {
   mergeExtraction,
   detectMissingFacts,
 } from "./resume-extract.mjs";
-import {
-  extractFactsFromText,
-  extractStructuredFallback,
-} from "./resume-parser.mjs";
+import { extractFactsFromText } from "./resume-parser.mjs";
+import { extractStructuredDraft } from "./resume-sections.mjs";
 import { validateStructuredProfile } from "./profile.mjs";
 import { RESUME_LIMITS } from "./resume-store.mjs";
 
@@ -116,7 +114,7 @@ export function fallbackExtractionFromFacts(_facts = [], text = "") {
       certifications: [],
     };
   }
-  return extractStructuredFallback(text);
+  return extractStructuredDraft(text);
 }
 
 /** Fill sections the AI missed with the local structured parser's results. */
@@ -178,6 +176,16 @@ export function mergeFallbackExtraction(primary, fallback) {
   );
   mergeList("certifications", (item) =>
     String(item?.name || "")
+      .toLowerCase()
+      .trim(),
+  );
+  mergeList("publications", (item) =>
+    String(item?.title || item?.name || "")
+      .toLowerCase()
+      .trim(),
+  );
+  mergeList("links", (item) =>
+    String(item?.url || "")
       .toLowerCase()
       .trim(),
   );
@@ -346,7 +354,9 @@ export function buildReviewGroups({
     Projects: [],
     Experience: [],
     Links: [],
-    Extras: [],
+    Achievements: [],
+    Certifications: [],
+    Publications: [],
   };
   const push = (group, item) => {
     if (item) groups[group].push(item);
@@ -473,9 +483,9 @@ export function buildReviewGroups({
     );
   (extraction?.achievements || []).forEach((item, index) => {
     const supported = quoteSupported(item.quote, sourceText);
-    push("Extras", {
+    push("Achievements", {
       id: `achievement:${index}`,
-      group: "Extras",
+      group: "Achievements",
       label: item.name || "Achievement",
       value: item.evidence,
       quote: item.quote,
@@ -488,11 +498,26 @@ export function buildReviewGroups({
   });
   (extraction?.certifications || []).forEach((item, index) => {
     const supported = quoteSupported(item.quote, sourceText);
-    push("Extras", {
+    push("Certifications", {
       id: `certification:${index}`,
-      group: "Extras",
+      group: "Certifications",
       label: item.name || "Certification",
       value: item.issuer ? `${item.name} · ${item.issuer}` : item.name,
+      quote: item.quote,
+      confidence: supported ? item.confidence : Math.min(item.confidence, 0.3),
+      supported,
+      conflict: null,
+      existing: null,
+      defaultSelected: supported && item.confidence >= SIGNAL.good,
+    });
+  });
+  (extraction?.publications || []).forEach((item, index) => {
+    const supported = quoteSupported(item.quote, sourceText);
+    push("Publications", {
+      id: `publication:${index}`,
+      group: "Publications",
+      label: item.title || "Publication",
+      value: item.title || item.value || "",
       quote: item.quote,
       confidence: supported ? item.confidence : Math.min(item.confidence, 0.3),
       supported,
@@ -531,6 +556,7 @@ export function filterExtractionBySelection(extraction, selectedIds = []) {
     experience: keepList("experience", extraction?.experience),
     achievements: keepList("achievement", extraction?.achievements),
     certifications: keepList("certification", extraction?.certifications),
+    publications: keepList("publication", extraction?.publications),
   };
 }
 
