@@ -216,6 +216,12 @@ export function validateStructuredProfile(profile) {
     "achievements",
     "publications",
   ]) {
+    if (profile[section] === undefined || profile[section] === null) {
+      // Older saved profiles may not have newer optional sections yet.
+      if (section === "publications") profile[section] = [];
+      else throw new TypeError(`Profile ${section} must be an array.`);
+      continue;
+    }
     if (!Array.isArray(profile[section]))
       throw new TypeError(`Profile ${section} must be an array.`);
   }

@@ -260,3 +260,11 @@ SMOKE OK
 - Today page: KPI cards, funnel, range switcher, Find jobs now menu, progress text, Cancel.
 - `node --test`: 244 pass, 0 fail. `tsc` clean. Lint 0 errors, 1 warning.
 - NOT TESTED: real Windows task install/reboot, live UI of new stats/autostart cards, run cancel end-to-end.
+
+## Page console-error sweep
+
+- Checked Today, Jobs (incl. Saved), Applications, Profile, Settings tabs General, Job preferences, AI, Notifications, Connections.
+- Fixed 500 on old saved profiles: missing `publications` now defaults to `[]`.
+- Restarted local server; `/api/stats` and `/api/autostart/status` now return 200.
+- `node --test`: 244 pass, 0 fail. `tsc` clean. Lint 0 errors, 1 warning.
+- NOT TESTED: Data & privacy and Advanced settings tabs after restart.
