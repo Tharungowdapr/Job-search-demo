@@ -1,7 +1,33 @@
 // Prepare hub logic: skill demand from the owner's saved job descriptions,
 // evidence matching against the profile, gap prioritization and a study plan.
-// Baseline skills are a curated, hand-written list of common requirements for
-// each role family (based on general technical hiring practice; no invented URLs).
+// Baseline skills and free study resources live in seed/*.json and fall back to
+// the built-in lists if the seed files are missing.
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const SEED_DIR = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "..",
+  "seed",
+);
+function readSeed(name) {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(SEED_DIR, name), "utf8"));
+  } catch {
+    return null;
+  }
+}
+const SEED_BASELINES = readSeed("role-baselines.json") || {};
+const SEED_RESOURCES = readSeed("resources.json") || {};
+
+/** Free study resource for a skill, from seed/resources.json. */
+export function resourceFor(skill = "") {
+  const entry = SEED_RESOURCES[String(skill).toLowerCase()];
+  if (!entry || !entry.url) return null;
+  return { label: entry.label || String(skill), url: entry.url };
+}
+
 export const SKILL_BANK = Object.freeze([
   { name: "python", category: "Languages" },
   { name: "java", category: "Languages" },
@@ -189,7 +215,12 @@ export function aggregateRoleSkills({
       }
     }
   }
-  const baseline = BASELINE[family] || [];
+  const baseline = [
+    ...new Set([
+      ...(BASELINE[family] || []),
+      ...(Array.isArray(SEED_BASELINES[family]) ? SEED_BASELINES[family] : []),
+    ]),
+  ];
   const rows = [];
   for (const skill of SKILL_BANK) {
     const count = demand.get(skill.name) || 0;
@@ -208,6 +239,7 @@ export function aggregateRoleSkills({
       baseline: inBaseline,
       level: lvl.level,
       evidence: lvl.evidence,
+      resource: resourceFor(skill.name),
       importance: Math.round((share * 100 + (inBaseline ? 20 : 0)) * 10) / 10,
     });
   }
@@ -230,6 +262,7 @@ export function aggregateRoleSkills({
         baseline: false,
         level: lvl.level,
         evidence: lvl.evidence,
+        resource: resourceFor(name),
         importance: Math.round(share * 100 * 10) / 10,
       });
     }
@@ -333,7 +366,9 @@ export function listInterviews(data = {}, now = new Date()) {
   const out = [];
   const seen = new Set();
   for (const event of data.calendarEvents || []) {
+    if (event.kind === "study") continue;
     const title = String(event.title || event.summary || "Event");
+    if (/^Interview practice:/i.test(title)) continue;
     const start = event.start || event.startTime;
     if (!start || new Date(start).getTime() < now.getTime() - 86_400_000) continue;
     if (!/(interview|assessment|test|deadline|oa)/i.test(title)) continue;

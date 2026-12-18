@@ -26,6 +26,7 @@ export async function renderPrepare(root) {
       byCategory[row.category].push(row);
     }
     const interviews = interviewsData.interviews || [];
+    const preparedMap = plan.progress?.prepared || {};
     const doneTopics = new Set(plan.progress?.doneTopics || []);
     root.innerHTML = `
       <div class="stack">
@@ -81,7 +82,7 @@ export async function renderPrepare(root) {
           ${gaps.length ? `<div class="list" id="prepare-gaps">${gaps.slice(0, 12).map((gap) => `
             <div class="row-between" data-gap-row>
               <label class="check"><input type="checkbox" data-gap-tick="${escapeHtml(gap.name)}" ${doneTopics.has(gap.name) ? "checked" : ""} /> <strong>${escapeHtml(gap.name)}</strong></label>
-              <span class="small muted">${escapeHtml(gap.why)} · ${gap.level} · priority ${gap.priority}</span>
+              <span class="small muted">${escapeHtml(gap.why)} · ${gap.level} · priority ${gap.priority}${gap.resource?.url ? ` · <a href="${escapeHtml(gap.resource.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(gap.resource.label || "Study resource")}</a>` : ""}</span>
             </div>`).join("")}</div>` : '<p class="muted small">No gaps found. You have evidence for all skills in this role.</p>'}
         </section>
 
@@ -116,8 +117,13 @@ export async function renderPrepare(root) {
                 <strong>${escapeHtml(item.title || item.role || item.company || "Interview")}</strong>
                 <div class="small muted">${escapeHtml(item.company || "")} · ${escapeHtml(item.round || "")} · ${escapeHtml(formatDate(item.at, { time: true }))}</div>
               </div>
-              <span class="badge">${escapeHtml(item.source || "manual")}</span>
+              <div class="row">
+                ${preparedMap[item.id] ? '<span class="badge badge-green">Prepared</span>' : ""}
+                <span class="badge">${escapeHtml(item.source || "manual")}</span>
+                <button type="button" class="btn btn-secondary btn-sm" data-prep-interview="${escapeHtml(String(item.id))}">Prep pack</button>
+              </div>
             </div>`).join("")}</div>` : `<p class="muted small">No upcoming interviews. Connect Calendar in Settings, or add one below.</p>`}
+          <div id="prepare-interview-panel" style="margin-top:10px"></div>
           <details class="collapsible" style="margin-top:10px">
             <summary>Add interview or test</summary>
             <div class="collapsible-body">
@@ -181,7 +187,76 @@ export async function renderPrepare(root) {
         toast(error.message, { error: true });
       }
     });
+    root.querySelectorAll("[data-prep-interview]").forEach((btn) =>
+      btn.addEventListener("click", async () => {
+        const panel = root.querySelector("#prepare-interview-panel");
+        if (!panel) return;
+        btn.disabled = true;
+        panel.innerHTML = `<div class="card card-tight"><p class="small muted">Building the prep pack...</p></div>`;
+        try {
+          const data = await apiJson(`/api/prepare/interview/${encodeURIComponent(btn.dataset.prepInterview)}/prep`);
+          renderPrepPanel(panel, data, root);
+        } catch (error) {
+          panel.innerHTML = `<div class="card card-tight"><p class="small muted">${escapeHtml(error.message)}</p></div>`;
+        } finally {
+          btn.disabled = false;
+        }
+      }),
+    );
   } catch (error) {
     root.innerHTML = `<div class="card"><p>Could not load the Prepare page: ${escapeHtml(error.message)}</p></div>`;
   }
+}
+
+function renderPrepPanel(panel, data, root) {
+  const { interview, pack, plan, coverage } = data;
+  const rounds = pack.rounds || {};
+  const roundLabels = { recruiter: "Recruiter", coding: "Coding", system_ml: "System / ML design", hr: "HR" };
+  panel.innerHTML = `<div class="card card-tight stack-sm">
+    <div class="card-head">
+      <div>
+        <h3 style="margin:0">Prep pack: ${escapeHtml(pack.company)} — ${escapeHtml(pack.role)}</h3>
+        <p class="small muted" style="margin:0">${escapeHtml(interview.round || "Interview")} · ${escapeHtml(formatDate(interview.at, { time: true }))}${data.preparedAt ? " · marked prepared" : ""}</p>
+      </div>
+    </div>
+    <div><strong class="small">Topics</strong><div class="row">${(pack.topics || []).map((topic) => `<span class="badge">${escapeHtml(topic)}</span>`).join("")}</div></div>
+    ${Object.keys(roundLabels).map((round) => (rounds[round] || []).length ? `<details class="collapsible"><summary>${roundLabels[round]} questions</summary><div class="collapsible-body"><ul class="checklist-bullets">${rounds[round].map((q) => `<li>${escapeHtml(q)}</li>`).join("")}</ul></div></details>` : "").join("")}
+    <div><strong class="small">STAR stories from your projects</strong>${(pack.starStories || []).length ? `<ul class="checklist-bullets">${pack.starStories.slice(0, 5).map((story) => `<li><strong>${escapeHtml(story.title)}</strong><div class="small muted">S: ${escapeHtml(story.situation)} T: ${escapeHtml(story.task)} A: ${escapeHtml(story.action)} R: ${escapeHtml(story.result)}</div></li>`).join("")}</ul>` : `<p class="small muted">Add projects to your profile to build STAR stories.</p>`}</div>
+    <div><strong class="small">Checklist</strong><ul class="checklist-bullets"><li>Review ${escapeHtml((pack.topics || []).join(", "))}</li><li>Practice the round questions aloud.</li>${(pack.questionsToAsk || []).length ? `<li>Ask them: ${escapeHtml(pack.questionsToAsk.slice(0, 2).join(" | "))}</li>` : ""}</ul></div>
+    <div><strong class="small">Study plan</strong><p class="small muted" style="margin:4px 0">${plan.blocks.length} blocks · coverage ${coverage.percent}% · ${coverage.doneMinutes}/${coverage.totalMinutes} min done</p>
+      <ul class="checklist-bullets small">${plan.blocks.slice(0, 7).map((block) => `<li>${escapeHtml(formatDate(block.startAt))} · ${block.durationMinutes} min · ${escapeHtml((block.topics || []).join(", "))}</li>`).join("")}</ul>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="btn btn-primary btn-sm" id="prep-mark-done">Mark prepared</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="prep-add-calendar">Add study blocks to calendar</button>
+      <a class="btn btn-secondary btn-sm" href="/api/prepare/interview/${encodeURIComponent(interview.id)}/prep/download?format=html" download>Download HTML</a>
+      <a class="btn btn-secondary btn-sm" href="/api/prepare/interview/${encodeURIComponent(interview.id)}/prep/download?format=md" download>Markdown</a>
+      <a class="btn btn-secondary btn-sm" href="/api/prepare/interview/${encodeURIComponent(interview.id)}/prep/download?format=docx" download>Word</a>
+    </div>
+    <div class="small muted" id="prep-status" role="status"></div>
+  </div>`;
+  panel.querySelector("#prep-mark-done")?.addEventListener("click", async () => {
+    const status = panel.querySelector("#prep-status");
+    if (status) status.textContent = "Saving...";
+    try {
+      await apiJson("/api/prepare/progress", { method: "POST", body: JSON.stringify({ preparedInterviewId: interview.id }) });
+      toast("Marked prepared");
+      renderPrepare(root);
+    } catch (error) {
+      if (status) status.textContent = error.message;
+      toast(error.message, { error: true });
+    }
+  });
+  panel.querySelector("#prep-add-calendar")?.addEventListener("click", async () => {
+    const status = panel.querySelector("#prep-status");
+    if (status) status.textContent = "Adding...";
+    try {
+      const result = await apiJson(`/api/prepare/interview/${encodeURIComponent(interview.id)}/calendar`, { method: "POST", body: "{}" });
+      toast(result.added ? `${result.added} study block${result.added === 1 ? "" : "s"} added to your calendar` : "Study blocks are already in your calendar");
+      if (status) status.textContent = result.added ? "Added to calendar" : "Already in calendar";
+    } catch (error) {
+      if (status) status.textContent = error.message;
+      toast(error.message, { error: true });
+    }
+  });
 }

@@ -6,6 +6,69 @@ import {
   roleFamiliesFor,
 } from "../core/prepare.mjs";
 import { appendAudit } from "../core/audit.mjs";
+import { buildPrepPack, exportPrepPack } from "../interview/prep.mjs";
+import {
+  createStudyPlan,
+  studyCalendarBlocks,
+  studyCoverage,
+} from "../interview/study-plan.mjs";
+
+function findInterview(data, id) {
+  return (
+    listInterviews(data, new Date()).find((item) => String(item.id) === String(id)) ||
+    null
+  );
+}
+
+function relatedJob(data, interview) {
+  const company = String(interview.company || "").toLowerCase().trim();
+  const role = String(interview.role || interview.title || "")
+    .toLowerCase()
+    .trim();
+  let best = null;
+  let bestScore = 0;
+  for (const job of data.jobs || []) {
+    if (job.demo) continue;
+    const jobCompany = String(job.company || "").toLowerCase().trim();
+    const title = String(job.title || "").toLowerCase().trim();
+    let score = 0;
+    if (company && jobCompany && (jobCompany.includes(company) || company.includes(jobCompany)))
+      score += 2;
+    if (role && title && (role.includes(title) || title.includes(role))) score += 1;
+    if (score > bestScore) {
+      best = job;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
+async function prepFor(data, interview) {
+  const job = relatedJob(data, interview);
+  const profile = data.structuredProfile || data.profile || {};
+  const pack = await buildPrepPack({
+    company: interview.company || job?.company || "Company",
+    role: interview.role || job?.title || "Software Engineer",
+    jobDescription: job?.description || "",
+    profile,
+    projects: data.structuredProfile?.projects || data.projects || [],
+    now: new Date(),
+  });
+  const plan = createStudyPlan({
+    interviewDate: interview.at,
+    topics: pack.topics,
+    now: new Date(),
+  });
+  return {
+    interview,
+    pack,
+    plan,
+    coverage: studyCoverage(plan),
+    calendarBlocks: studyCalendarBlocks(plan),
+    jobId: job?.id || null,
+    preparedAt: data.prepareProgress?.prepared?.[interview.id] || null,
+  };
+}
 
 export async function handlePrepare(ctx, req, res, url) {
   const { send, readJson, readState, writeState } = ctx;
@@ -99,6 +162,83 @@ export async function handlePrepare(ctx, req, res, url) {
     });
     await writeState(data);
     return send(res, 201, { ok: true, interview: entry });
+  }
+  const prepRoute = url.pathname.match(
+    /^\/api\/prepare\/interview\/([^/]+)\/prep$/,
+  );
+  if (prepRoute && req.method === "GET") {
+    const data = (await readState()) || {};
+    const interview = findInterview(data, decodeURIComponent(prepRoute[1]));
+    if (!interview)
+      return send(res, 404, { error: "Interview not found." });
+    return send(res, 200, await prepFor(data, interview));
+  }
+  const downloadRoute = url.pathname.match(
+    /^\/api\/prepare\/interview\/([^/]+)\/prep\/download$/,
+  );
+  if (downloadRoute && req.method === "GET") {
+    const data = (await readState()) || {};
+    const interview = findInterview(data, decodeURIComponent(downloadRoute[1]));
+    if (!interview)
+      return send(res, 404, { error: "Interview not found." });
+    const { pack } = await prepFor(data, interview);
+    const format = String(url.searchParams.get("format") || "html").toLowerCase();
+    const allowed = ["html", "md", "markdown", "doc", "docx"];
+    const file = exportPrepPack(pack, allowed.includes(format) ? format : "html");
+    res.writeHead(200, {
+      "Content-Type": `${file.mime}; charset=utf-8`,
+      "Content-Disposition": `attachment; filename="${file.filename}"`,
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+    });
+    res.end(file.content);
+    return true;
+  }
+  const calendarRoute = url.pathname.match(
+    /^\/api\/prepare\/interview\/([^/]+)\/calendar$/,
+  );
+  if (calendarRoute && req.method === "POST") {
+    const data = (await readState()) || {};
+    const interview = findInterview(
+      data,
+      decodeURIComponent(calendarRoute[1]),
+    );
+    if (!interview)
+      return send(res, 404, { error: "Interview not found." });
+    const { calendarBlocks, plan } = await prepFor(data, interview);
+    data.calendarEvents ||= [];
+    const existing = new Set(data.calendarEvents.map((event) => event.id));
+    let added = 0;
+    for (const block of calendarBlocks) {
+      const id = `study-${interview.id}-${block.blockId}`;
+      if (existing.has(id)) continue;
+      const start = new Date(block.startAt);
+      data.calendarEvents.push({
+        id,
+        title: block.title,
+        start: block.startAt,
+        end: new Date(start.getTime() + block.durationMinutes * 60_000).toISOString(),
+        kind: "study",
+        source: "northstar-prepare",
+        interviewId: interview.id,
+      });
+      existing.add(id);
+      added += 1;
+    }
+    appendAudit(data, {
+      actor: "owner",
+      action: "interview_study_blocks_added",
+      entityType: "interview",
+      entityId: interview.id,
+      details: { added },
+    });
+    await writeState(data);
+    return send(res, 200, {
+      ok: true,
+      added,
+      total: calendarBlocks.length,
+      plan,
+    });
   }
   if (url.pathname === "/api/prepare/progress" && req.method === "POST") {
     const input = (await readJson(req, 20_000).catch(() => ({}))) || {};

@@ -1,0 +1,8 @@
+{
+  "ml-engineer": ["python", "machine learning", "pytorch", "sql", "docker", "git", "nlp", "llm"],
+  "sde-backend": ["python", "sql", "rest", "fastapi", "postgres", "docker", "git", "data structures", "algorithms"],
+  "sde-fullstack": ["javascript", "typescript", "react", "node", "sql", "git", "rest"],
+  "data-analytics": ["python", "sql", "pandas", "machine learning", "communication"],
+  "ai-research": ["python", "pytorch", "machine learning", "deep learning", "nlp"],
+  "intern": ["python", "data structures", "algorithms", "git", "communication"]
+}
