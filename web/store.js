@@ -31,7 +31,7 @@ export const DEFAULT_SETTINGS = {
   relocation: true,
   freeJobSources: ["remotive", "arbeitnow", "weworkremotely", "hackernews"],
   sources: [],
-  applyMode: "live",
+  applyMode: "test",
   autoSubmitApproved: false,
   scanEnabled: false,
   aiChoice: "local",

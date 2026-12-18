@@ -74,6 +74,10 @@ export async function renderAdvanced(body, ctx) {
             <input type="checkbox" id="never-auto-submit" ${settings.neverAutoSubmit ? "checked" : ""} />
             <span>Never auto-submit (all sites pause for manual review)</span>
           </label>
+          <div style="margin-top:12px">
+            <p class="small muted">Apply mode: <strong>${settings.applyMode || "test"}</strong>. New installs start in test mode. Switch to live only after reviewing 3 filled forms.</p>
+            <button type="button" class="btn btn-primary btn-sm" id="go-live-btn" ${settings.applyMode === "live" ? "disabled" : ""}>Go live</button>
+          </div>
         </div>
       </details>
       <details class="collapsible" id="adv-providers">
@@ -311,6 +315,21 @@ export async function renderAdvanced(body, ctx) {
         }
       });
   });
+
+  // Go live button
+  body
+    .querySelector("#go-live-btn")
+    ?.addEventListener("click", async () => {
+      try {
+        await saveData((current) => {
+          current.settings.applyMode = "live";
+        });
+        toast("Switched to live mode. Applications will now submit automatically.");
+        await renderAdvanced(body, ctx);
+      } catch (err) {
+        toast(err.message, { error: true });
+      }
+    });
 
   // Never auto-submit toggle
   body

@@ -417,6 +417,10 @@ export function createApplyHandlers({
     const current = now();
     const settings = data.settings || {};
     const applications = data.applications || [];
+    const applyMode = settings.applyMode || data.applyMode || "test";
+    if (applyMode === "test") {
+      return { summary: { applied: 0, skipped: "test-mode" } };
+    }
     const ready = applications.filter((app) =>
       ["prepared"].includes(app.state),
     );

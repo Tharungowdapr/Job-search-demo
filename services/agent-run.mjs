@@ -45,7 +45,6 @@ export function queueApplicationWork({
         ...payload,
         jobIds: jobIds.map(String).slice(0, 100),
         applicationIds: applicationIds.map(String).slice(0, 100),
-        dryRun: false,
       },
     });
   } finally {

@@ -43,7 +43,7 @@ export function createDiagnosticsBundle({
     paused: Boolean(settings.paused),
     mode: settings.mode || env.NORTHSTAR_MODE || "local",
     autoSubmitApproved: Boolean(settings.autoSubmitApproved),
-    applyMode: settings.applyMode || "live",
+    applyMode: settings.applyMode || "test",
     featureFlags: settings.featureFlags || {},
     notifications: {
       quietStart: settings.notifications?.quietStart || "",
