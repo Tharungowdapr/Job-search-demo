@@ -236,3 +236,11 @@ SMOKE OK
 - `npm run lint`: 0 errors, 1 pre-existing warning (reports/weekly.mjs).
 - `npx tsc --noEmit`: clean.
 - NOT TESTED: live LLM providers, PDF annotation extraction, Playwright screenshots.
+
+## Prompt 2 (partial)
+
+- Added `core/match.mjs` matching engine (location parse, regions, pay, role, seniority) + 26 tests in `tests/core-match.test.mjs`.
+- Added `config/load-env.mjs` shared env loader.
+- Added `GET /api/stats` basic funnel counters.
+- `npm test`: 236 pass, 0 fail.
+- NOT TESTED: autostart Windows task, stats UI, aggregator providers, live probe.

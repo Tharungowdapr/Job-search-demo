@@ -34,6 +34,47 @@ export async function handleSystem(ctx, req, res, url) {
     emptyStructuredProfile,
     validateStructuredProfile,
   } = ctx;
+  if (url.pathname === "/api/stats" && req.method === "GET") {
+    const range = url.searchParams.get("range") || "30";
+    const data = (await readState()) || {};
+    const jobs = data.jobs || [];
+    const apps = data.applications || [];
+    const runs = data.scanRuns || [];
+    const now = Date.now();
+    const days = range === "all" ? Infinity : Number(range) || 30;
+    const cutoff = days === Infinity ? 0 : now - days * 86400000;
+    const inRange = (iso) => {
+      if (!iso) return false;
+      const t = new Date(iso).getTime();
+      return Number.isFinite(t) && t >= cutoff;
+    };
+    const applied = apps.filter((a) => inRange(a.appliedAt || a.createdAt));
+    const replies = apps.filter((a) => a.replyAt && inRange(a.replyAt));
+    const interviews = apps.filter(
+      (a) => a.interviewAt && inRange(a.interviewAt),
+    );
+    const offers = apps.filter((a) => a.offerAt && inRange(a.offerAt));
+    return send(res, 200, {
+      range,
+      found: jobs.filter((j) => inRange(j.firstSeenAt)).length,
+      shortlisted: jobs.filter((j) => j.recommended && inRange(j.firstSeenAt))
+        .length,
+      applied: applied.length,
+      replies: replies.length,
+      interviews: interviews.length,
+      offers: offers.length,
+      responseRate: applied.length ? replies.length / applied.length : 0,
+      interviewRate: applied.length ? interviews.length / applied.length : 0,
+      offerRate: applied.length ? offers.length / applied.length : 0,
+      runs: runs.slice(0, 20).map((r) => ({
+        id: r.id,
+        startedAt: r.startedAt,
+        newJobs: r.newJobs,
+        filteredByProfile: r.filteredByProfile,
+        failed: r.failed,
+      })),
+    });
+  }
   if (url.pathname === "/api/health" && req.method === "GET")
     return send(res, 200, {
       ok: true,
