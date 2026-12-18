@@ -94,6 +94,18 @@ export function createTaskQueue({ databasePath, db } = {}) {
         .run(id, kind, occurrenceKey, "running", at);
       return id;
     },
+    cancelPending() {
+      const stamp = nowIso();
+      const tasks = client
+        .prepare(
+          "UPDATE tasks SET status='cancelled', updated_at=? WHERE status IN ('pending','running')",
+        )
+        .run(stamp).changes;
+      client
+        .prepare("UPDATE runs SET status='cancelled' WHERE status='running'")
+        .run();
+      return tasks;
+    },
     hasRunOccurrence(kind, occurrenceKey) {
       return Boolean(
         client

@@ -251,3 +251,12 @@ SMOKE OK
 - MCP connect route returns redirect status + authUrl alias.
 - `npm test`: 240 pass, 0 fail. `tsc` clean. Lint 0 errors, 2 pre-existing warnings.
 - NOT TESTED: real Google/MCP OAuth, smoke end-to-end, XSS sweep, accessibility.
+
+## Prompt 2 continuation
+
+- Profile schema/defaults: titleKeywords, avoidTitleKeywords, experienceLevel, per-region pay rules, abroadOptions.
+- Settings > Job preferences: region cards with toggles, pay inputs, visa/relocation and unknown-pay options.
+- Autostart service + routes (`/api/autostart/status|enable|disable|repair`) with mocked-runner tests.
+- Today page: KPI cards, funnel, range switcher, Find jobs now menu, progress text, Cancel.
+- `node --test`: 244 pass, 0 fail. `tsc` clean. Lint 0 errors, 1 warning.
+- NOT TESTED: real Windows task install/reboot, live UI of new stats/autostart cards, run cancel end-to-end.

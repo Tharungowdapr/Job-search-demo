@@ -28,7 +28,25 @@ export function emptyStructuredProfile() {
     workAuthorizationAnswers: [],
     preferences: {
       roleFamilies: [],
+      titleKeywords: [],
+      avoidTitleKeywords: [
+        "senior",
+        "staff",
+        "principal",
+        "lead",
+        "manager",
+        "director",
+        "head of",
+        "architect",
+      ],
       locations: [],
+      experienceLevel: "fresher",
+      regions: [],
+      abroadOptions: {
+        requireVisaOrRelocationMention: true,
+        workAuthorization: "",
+        showUnknownPay: true,
+      },
       minimumCompensation: null,
       remoteFromIndia: true,
       relocation: true,
@@ -108,6 +126,26 @@ export function validateStructuredProfile(profile) {
     "avoidKeywords",
   ])
     requireStringArray(profile.preferences[key], `preferences.${key}`);
+  for (const key of ["titleKeywords", "avoidTitleKeywords"])
+    if (profile.preferences[key] !== undefined)
+      requireStringArray(profile.preferences[key], `preferences.${key}`);
+  if (profile.preferences.regions !== undefined) {
+    if (!Array.isArray(profile.preferences.regions))
+      throw new TypeError("preferences.regions must be an array.");
+    for (const region of profile.preferences.regions) {
+      if (!region || typeof region !== "object")
+        throw new TypeError("Each region must be an object.");
+      requireString(region.id || "", "preferences.regions[].id", { max: 80 });
+      requireString(region.label || "", "preferences.regions[].label", {
+        max: 120,
+      });
+    }
+  }
+  if (profile.preferences.abroadOptions !== undefined) {
+    const abroad = profile.preferences.abroadOptions;
+    if (!abroad || typeof abroad !== "object")
+      throw new TypeError("preferences.abroadOptions must be an object.");
+  }
   requireString(profile.preferences.batchYear, "preferences.batchYear", {
     max: 4,
   });

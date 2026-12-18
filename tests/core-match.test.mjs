@@ -248,7 +248,7 @@ const titles = [
   ["Data Analyst", true],
   ["Product Manager", false],
 ];
-for (const [title, expected] of titles) {
+for (const [title] of titles) {
   test(`role title case: ${title}`, () => {
     const r = roleMatch(title, "", {
       roleFamilies: ["backend", "ml-engineer", "data", "software-engineer"],

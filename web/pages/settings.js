@@ -32,14 +32,6 @@ function yearsLabelText(value) {
   return `Up to ${years} year${years === 1 ? "" : "s"}`;
 }
 
-const PAY_OPTIONS = [
-  ["annual", "INR", "Per year (INR)"],
-  ["monthly", "INR", "Per month (INR)"],
-  ["total", "INR", "Total package (INR)"],
-  ["annual", "USD", "Per year (USD)"],
-  ["annual", "EUR", "Per year (EUR)"],
-];
-
 function renderGeneral(body, ctx) {
   const s = store.data.settings;
   const paused = Boolean(store.data.settings.paused || store.status?.paused);
@@ -80,7 +72,85 @@ function renderGeneral(body, ctx) {
       </div>
       <p class="small muted">A paused app does nothing until you press Resume. Pause also stops every background step.</p>
     </form>
+    <section class="card stack" id="autostart-card">
+      <div class="card-head">
+        <div>
+          <h2>Start Northstar when I sign in to Windows</h2>
+          <p class="muted small">Keeps the app running in the background.</p>
+        </div>
+        <span class="badge" id="autostart-badge">Checking...</span>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-secondary btn-sm" id="autostart-enable">Turn on</button>
+        <button type="button" class="btn btn-danger btn-sm" id="autostart-disable">Turn off</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="autostart-repair" hidden>Repair</button>
+      </div>
+      <p class="small muted" id="autostart-note"></p>
+    </section>
   `;
+  const autostartBadge = body.querySelector("#autostart-badge");
+  const autostartNote = body.querySelector("#autostart-note");
+  const autostartRepair = body.querySelector("#autostart-repair");
+  const refreshAutostart = async () => {
+    try {
+      const s = await apiJson("/api/autostart/status");
+      autostartBadge.textContent =
+        s.status === "enabled"
+          ? "On"
+          : s.status === "needs_repair"
+            ? "Needs repair"
+            : s.supported
+              ? "Off"
+              : "Not supported";
+      autostartRepair.hidden = s.status !== "needs_repair";
+      autostartNote.textContent = s.needsRepair
+        ? "The task points to an old folder or Node path. Press Repair."
+        : s.message || "";
+    } catch {
+      autostartBadge.textContent = "Unknown";
+    }
+  };
+  refreshAutostart();
+  body
+    .querySelector("#autostart-enable")
+    ?.addEventListener("click", async () => {
+      const r = await apiJson("/api/autostart/enable", {
+        method: "POST",
+        body: "{}",
+      });
+      toast(
+        r.ok ? "Autostart turned on" : r.error || "Could not turn on autostart",
+        { error: !r.ok },
+      );
+      refreshAutostart();
+    });
+  body
+    .querySelector("#autostart-disable")
+    ?.addEventListener("click", async () => {
+      const r = await apiJson("/api/autostart/disable", {
+        method: "POST",
+        body: "{}",
+      });
+      toast(
+        r.ok
+          ? "Autostart turned off"
+          : r.error || "Could not turn off autostart",
+        { error: !r.ok },
+      );
+      refreshAutostart();
+    });
+  body
+    .querySelector("#autostart-repair")
+    ?.addEventListener("click", async () => {
+      const r = await apiJson("/api/autostart/repair", {
+        method: "POST",
+        body: "{}",
+      });
+      toast(r.ok ? "Autostart repaired" : r.error || "Repair failed", {
+        error: !r.ok,
+      });
+      refreshAutostart();
+    });
   body
     .querySelector("#settings-pause")
     .addEventListener("click", async (event) => {
@@ -125,13 +195,56 @@ function renderGeneral(body, ctx) {
     });
 }
 
+function presetRegions(prefs = {}) {
+  if (Array.isArray(prefs.regions) && prefs.regions.length)
+    return prefs.regions;
+  const min = prefs.minimumCompensation;
+  return [
+    {
+      id: "india",
+      label: "India (Bengaluru + remote)",
+      countries: ["IN"],
+      cities: ["Bengaluru"],
+      remoteScope: "country",
+      minPay:
+        min && min.currency === "INR"
+          ? {
+              amount: min.amount,
+              currency: "INR",
+              period: min.basis === "monthly" ? "month" : "year",
+            }
+          : { amount: 2000000, currency: "INR", period: "year" },
+      enabled: true,
+    },
+    {
+      id: "abroad",
+      label: "Abroad (non-India + worldwide remote)",
+      countries: ["US", "GB", "CA", "DE", "NL", "SG", "AE", "AU"],
+      cities: [],
+      remoteScope: "worldwide",
+      minPay:
+        min && min.currency !== "INR"
+          ? { amount: min.amount, currency: min.currency, period: "year" }
+          : { amount: 90000, currency: "USD", period: "year" },
+      enabled: false,
+    },
+    {
+      id: "remote",
+      label: "Remote (worldwide)",
+      countries: [],
+      cities: [],
+      remoteScope: "worldwide",
+      minPay: null,
+      enabled: true,
+    },
+  ];
+}
+
 function renderPreferences(body, ctx) {
   const profile = store.data.structuredProfile;
   const prefs = profile.preferences || {};
-  const pay = prefs.minimumCompensation;
-  const payValue = pay
-    ? `${pay.currency}|${pay.basis}`
-    : PAY_OPTIONS[0].slice(0, 2).join("|");
+  const regions = presetRegions(prefs);
+  const abroad = prefs.abroadOptions || {};
   body.innerHTML = `
     <form class="card stack" id="settings-preferences-form">
       <div class="card-head">
@@ -141,17 +254,49 @@ function renderPreferences(body, ctx) {
         </div>
       </div>
       <div class="form-grid">
-        <label class="field full"><span>Roles you want</span><input type="text" id="pref-roles" value="${escapeHtml((prefs.roleFamilies || []).join(", "))}" placeholder="Software Engineer, ML Engineer, Data Analyst" /><small>Separate with commas.</small></label>
+        <label class="field full"><span>Roles you want</span><input type="text" id="pref-roles" value="${escapeHtml((prefs.roleFamilies || []).join(", "))}" placeholder="software-engineer, backend, ml-engineer" /><small>Separate with commas. Use families or words.</small></label>
+        <label class="field full"><span>Job title words to watch</span><input type="text" id="pref-title-keywords" value="${escapeHtml((prefs.titleKeywords || []).join(", "))}" placeholder="Software Engineer, Backend, Machine Learning" /></label>
+        <label class="field full"><span>Job title words to avoid</span><input type="text" id="pref-avoid-title" value="${escapeHtml((prefs.avoidTitleKeywords || []).join(", "))}" placeholder="Senior, Staff, Manager" /></label>
         <label class="field full"><span>Places you want</span><input type="text" id="pref-locations" value="${escapeHtml((prefs.locations || []).join(", "))}" placeholder="Bengaluru, Remote from India, Hyderabad" /></label>
-        <label class="field"><span>Lowest pay you will accept</span><input type="number" id="pref-pay-amount" min="0" value="${pay ? pay.amount : ""}" placeholder="Empty means no limit" /></label>
-        <label class="field"><span>Pay is</span>
-          <select id="pref-pay-unit">
-            ${PAY_OPTIONS.map(
-              ([basis, currency, label]) =>
-                `<option value="${currency}|${basis}" ${payValue === `${currency}|${basis}` ? "selected" : ""}>${label}</option>`,
-            ).join("")}
-          </select>
-        </label>
+        <div class="field full">
+          <span>Your regions and pay targets</span>
+          <div class="stack-sm">
+            ${regions
+              .map(
+                (r) => `
+              <div class="card" data-region-id="${escapeHtml(r.id)}" style="padding:10px">
+                <label class="check"><input type="checkbox" data-region-field="enabled" ${r.enabled !== false ? "checked" : ""} /><span><strong>${escapeHtml(r.label)}</strong></span></label>
+                <div class="form-grid" style="margin-top:8px">
+                  <label class="field"><span>Countries (codes, comma separated)</span><input type="text" data-region-field="countries" value="${escapeHtml((r.countries || []).join(", "))}" /></label>
+                  <label class="field"><span>Cities</span><input type="text" data-region-field="cities" value="${escapeHtml((r.cities || []).join(", "))}" /></label>
+                  <label class="field"><span>Lowest pay</span><input type="number" data-region-field="amount" min="0" value="${r.minPay ? r.minPay.amount : ""}" placeholder="No limit" /></label>
+                  <label class="field"><span>Currency / period</span>
+                    <select data-region-field="currencyPeriod">
+                      ${[
+                        ["INR", "year"],
+                        ["INR", "month"],
+                        ["USD", "year"],
+                        ["EUR", "year"],
+                        ["GBP", "year"],
+                      ]
+                        .map(
+                          ([c, p]) =>
+                            `<option value="${c}|${p}" ${r.minPay && r.minPay.currency === c && (r.minPay.period || "year") === p ? "selected" : ""}>${c} per ${p}</option>`,
+                        )
+                        .join("")}
+                    </select>
+                  </label>
+                </div>
+              </div>
+            `,
+              )
+              .join("")}
+          </div>
+          <small>Off by default for Abroad. Turn it on to include jobs outside India.</small>
+        </div>
+        <label class="check"><input type="checkbox" id="pref-visa" ${abroad.requireVisaOrRelocationMention !== false ? "checked" : ""} /><span>Abroad jobs must mention visa or relocation support</span></label>
+        <label class="check"><input type="checkbox" id="pref-unknown-pay" ${abroad.showUnknownPay !== false ? "checked" : ""} /><span>Keep jobs when pay is not listed</span></label>
+        <label class="field full"><span>Work authorization notes</span><input type="text" id="pref-work-auth" value="${escapeHtml(abroad.workAuthorization || "")}" placeholder="e.g. Indian citizen, needs sponsorship" /></label>
       </div>
       <div class="row">
         <label class="check"><input type="checkbox" id="pref-remote" ${prefs.remoteFromIndia !== false ? "checked" : ""} /><span>Open to remote roles</span></label>
@@ -234,14 +379,56 @@ function renderPreferences(body, ctx) {
         10,
         Math.max(0, Number(body.querySelector("#pref-years").value) || 0),
       );
-      const amount = Number(body.querySelector("#pref-pay-amount").value);
-      const [currency, basis] = body
-        .querySelector("#pref-pay-unit")
-        .value.split("|");
-      next.preferences.minimumCompensation =
-        Number.isFinite(amount) && amount > 0
-          ? { amount, currency: currency || "INR", basis: basis || "annual" }
-          : null;
+      next.preferences.titleKeywords = listText(
+        body.querySelector("#pref-title-keywords").value,
+      );
+      next.preferences.avoidTitleKeywords = listText(
+        body.querySelector("#pref-avoid-title").value,
+      );
+      next.preferences.regions = [
+        ...body.querySelectorAll("[data-region-id]"),
+      ].map((card) => {
+        const value = (name) =>
+          card.querySelector(`[data-region-field="${name}"]`);
+        const past = value("currencyPeriod").value.split("|");
+        const amount = Number(value("amount").value);
+        return {
+          id: card.dataset.regionId,
+          label: card.querySelector("strong").textContent.trim(),
+          countries: listText(value("countries").value).map((c) =>
+            c.toUpperCase(),
+          ),
+          cities: listText(value("cities").value),
+          remoteScope:
+            card.dataset.regionId === "india" ? "country" : "worldwide",
+          minPay:
+            Number.isFinite(amount) && amount > 0
+              ? {
+                  amount,
+                  currency: past[0] || "INR",
+                  period: past[1] || "year",
+                }
+              : null,
+          enabled: value("enabled").checked,
+        };
+      });
+      const firstEnabled = next.preferences.regions.find(
+        (r) => r.enabled && r.minPay,
+      );
+      next.preferences.minimumCompensation = firstEnabled
+        ? {
+            amount: firstEnabled.minPay.amount,
+            currency: firstEnabled.minPay.currency,
+            basis:
+              firstEnabled.minPay.period === "month" ? "monthly" : "annual",
+          }
+        : null;
+      next.preferences.abroadOptions = {
+        requireVisaOrRelocationMention:
+          body.querySelector("#pref-visa").checked,
+        showUnknownPay: body.querySelector("#pref-unknown-pay").checked,
+        workAuthorization: body.querySelector("#pref-work-auth").value.trim(),
+      };
       try {
         await saveProfile(next);
         ctx.rerender();

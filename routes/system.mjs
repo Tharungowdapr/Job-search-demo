@@ -14,6 +14,7 @@ import {
   discoverProviderModels,
 } from "../llm/models.mjs";
 import { APPLICATION_STATES } from "../workflow.mjs";
+import { createAutostart } from "../services/autostart.mjs";
 import { hasApplicationSession } from "../browser-agent.mjs";
 import {
   selectDraftableQuestions,
@@ -74,6 +75,40 @@ export async function handleSystem(ctx, req, res, url) {
         failed: r.failed,
       })),
     });
+  }
+  if (
+    url.pathname.startsWith("/api/autostart/") &&
+    ["GET", "POST"].includes(req.method)
+  ) {
+    const root = path.resolve(DATA_DIR, "..");
+    const autostart = createAutostart({
+      platform: ctx.autostartPlatform || process.platform,
+      root,
+      nodePath: ctx.autostartNodePath || process.execPath,
+      runner: ctx.autostartRunner,
+    });
+    const action = url.pathname.split("/").pop();
+    try {
+      if (action === "status" && req.method === "GET")
+        return send(res, 200, await autostart.status());
+      if (action === "enable" && req.method === "POST")
+        return send(res, 200, {
+          ...(await autostart.enable()),
+          status: await autostart.status(),
+        });
+      if (action === "disable" && req.method === "POST")
+        return send(res, 200, {
+          ...(await autostart.disable()),
+          status: await autostart.status(),
+        });
+      if (action === "repair" && req.method === "POST")
+        return send(res, 200, {
+          ...(await autostart.repair()),
+          status: await autostart.status(),
+        });
+    } catch (error) {
+      return send(res, 500, { error: error.message });
+    }
   }
   if (url.pathname === "/api/health" && req.method === "GET")
     return send(res, 200, {

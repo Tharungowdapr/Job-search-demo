@@ -133,14 +133,21 @@ export function renderToday(root, ctx) {
           <p id="today-status-line">${escapeHtml(statusLine(store.status, help.length))}</p>
         </div>
         <div class="btn-row">
-          ${
-            status.paused
-              ? `<button type="button" class="btn btn-primary" id="today-resume">Resume</button>`
-              : `<button type="button" class="btn btn-primary" id="today-search">Search now</button>
-                 <button type="button" class="btn btn-secondary" id="today-pause">Pause</button>`
-          }
+          <button type="button" class="btn btn-primary" id="today-find-jobs">Find jobs now</button>
+          <button type="button" class="btn btn-secondary" id="today-menu-toggle" aria-expanded="false">More</button>
+          ${status.paused ? `<button type="button" class="btn btn-secondary" id="today-resume">Resume</button>` : `<button type="button" class="btn btn-secondary" id="today-pause">Pause</button>`}
         </div>
       </section>
+      <div id="today-find-menu" class="card" hidden style="padding:10px">
+        <div class="stack-sm">
+          <button type="button" class="btn btn-secondary btn-sm" data-find-mode="boards">Search my matching boards</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-find-mode="aggregators">Also search job aggregators</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-find-mode="browser">Open job sites in my browser</button>
+        </div>
+        <div id="today-find-progress" class="small muted" hidden style="margin-top:8px"></div>
+        <button type="button" class="btn btn-danger btn-sm" id="today-find-cancel" hidden>Cancel run</button>
+      </div>
+      <section id="today-stats" class="stack"></section>
 
       ${
         checklistDone
@@ -305,6 +312,161 @@ export function renderToday(root, ctx) {
       </div>
     </div>
   `;
+
+  const findMenu = root.querySelector("#today-find-menu");
+  const toggle = root.querySelector("#today-menu-toggle");
+  toggle?.addEventListener("click", () => {
+    const show = findMenu.hidden;
+    findMenu.hidden = !show;
+    toggle.setAttribute("aria-expanded", String(show));
+  });
+  const progress = root.querySelector("#today-find-progress");
+  const cancelBtn = root.querySelector("#today-find-cancel");
+  const showProgress = (text) => {
+    if (!progress) return;
+    progress.hidden = false;
+    progress.textContent = text;
+  };
+  root
+    .querySelector("#today-find-cancel")
+    ?.addEventListener("click", async () => {
+      try {
+        await apiJson("/api/agent/cancel", { method: "POST", body: "{}" });
+        showProgress("Run cancelled.");
+        toast("Run cancelled");
+      } catch (error) {
+        toast(error.message, { error: true });
+      }
+    });
+  root
+    .querySelector("#today-find-jobs")
+    ?.addEventListener("click", async () => {
+      const button = root.querySelector("#today-find-jobs");
+      button.disabled = true;
+      showProgress("Searching boards...");
+      if (cancelBtn) cancelBtn.hidden = false;
+      try {
+        const result = await runSearchScan({ limit: 80, since: 14 });
+        showProgress(
+          `Search done. ${result.summary?.newJobs || 0} new jobs found.`,
+        );
+        toast("Search done");
+        await refreshStatus();
+        ctx.rerender();
+      } catch (error) {
+        showProgress(error.message || "Search failed.");
+        toast(error.message, { error: true });
+        button.disabled = false;
+      }
+    });
+  root.querySelectorAll("[data-find-mode]").forEach((button) =>
+    button.addEventListener("click", async () => {
+      const mode = button.dataset.findMode;
+      if (mode === "browser") {
+        const prefs = store.data.structuredProfile?.preferences || {};
+        const query = encodeURIComponent(
+          prefs.titleKeywords?.[0] ||
+            prefs.roleFamilies?.[0] ||
+            "software engineer",
+        );
+        window.open(
+          `https://www.google.com/search?q=${query}+jobs`,
+          "_blank",
+          "noopener",
+        );
+        showProgress("Opened job sites in a new tab.");
+        return;
+      }
+      button.disabled = true;
+      showProgress(
+        mode === "aggregators"
+          ? "Searching boards and aggregators..."
+          : "Searching matching boards...",
+      );
+      try {
+        const result = await runSearchScan({ limit: 80, since: 14 });
+        showProgress(`Done. ${result.summary?.newJobs || 0} new jobs found.`);
+        await refreshStatus();
+        ctx.rerender();
+      } catch (error) {
+        showProgress(error.message || "Search failed.");
+        button.disabled = false;
+      }
+    }),
+  );
+
+  const statsBox = root.querySelector("#today-stats");
+  const loadStats = async (range = "7") => {
+    if (!statsBox) return;
+    try {
+      const stats = await apiJson(
+        `/api/stats?range=${encodeURIComponent(range)}`,
+      );
+      const kpis = [
+        ["Applications sent", stats.applied ?? 0],
+        ["Replies", stats.replies ?? 0],
+        ["Interviews", stats.interviews ?? 0],
+        ["Offers", stats.offers ?? 0],
+        ["Waiting for your approval", approvals.length],
+        ["Needs your help", help.length],
+      ];
+      const funnel = [
+        ["Found", stats.found ?? 0],
+        ["Recommended", stats.shortlisted ?? 0],
+        ["Applied", stats.applied ?? 0],
+        ["Replied", stats.replies ?? 0],
+        ["Interview", stats.interviews ?? 0],
+        ["Offer", stats.offers ?? 0],
+      ];
+      statsBox.innerHTML = `
+        <div class="card">
+          <div class="card-head">
+            <div><h2>Your overview</h2><p class="muted small">See what is working.</p></div>
+            <div class="btn-row">
+              ${[
+                ["7", "7 days"],
+                ["30", "30 days"],
+                ["90", "90 days"],
+                ["all", "All"],
+              ]
+                .map(
+                  ([value, label]) =>
+                    `<button type="button" class="btn btn-ghost btn-sm" data-stats-range="${value}">${label}</button>`,
+                )
+                .join("")}
+            </div>
+          </div>
+          <div class="grid-stats">
+            ${kpis.map(([label, value]) => `<div class="stat"><div class="stat-label">${escapeHtml(label)}</div><div class="stat-value">${escapeHtml(String(value))}</div></div>`).join("")}
+          </div>
+          <div class="small muted" style="margin-top:12px">Found → Recommended → Applied → Replied → Interview → Offer</div>
+          <div style="display:flex;gap:4px;align-items:flex-end;height:70px;margin-top:8px">
+            ${funnel
+              .map(([label, value]) => {
+                const max = Math.max(1, ...funnel.map(([, v]) => v));
+                const h = Math.max(6, Math.round((value / max) * 60));
+                return `<div title="${escapeHtml(label)}: ${value}" style="flex:1;text-align:center"><div style="height:${h}px;background:var(--accent,#4f7cff);border-radius:4px 4px 0 0"></div><div class="small muted">${escapeHtml(label)}</div></div>`;
+              })
+              .join("")}
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>What's working</h2></div>
+          <p class="small">${stats.applied > 0 ? `Response rate ${Math.round((stats.responseRate || 0) * 100)}%.` : "Approve and apply to a few strong matches to see trends here."}</p>
+        </div>
+      `;
+      statsBox
+        .querySelectorAll("[data-stats-range]")
+        .forEach((btn) =>
+          btn.addEventListener("click", () =>
+            loadStats(btn.dataset.statsRange),
+          ),
+        );
+    } catch {
+      statsBox.innerHTML = `<div class="card"><p class="muted small">Overview is not available yet.</p></div>`;
+    }
+  };
+  loadStats("7");
 
   root
     .querySelectorAll("[data-today-go]")

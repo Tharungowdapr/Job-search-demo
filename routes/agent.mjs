@@ -175,6 +175,16 @@ export async function handleAgent(ctx, req, res, url) {
       return send(res, 502, { error: error.message });
     }
   }
+  if (url.pathname === "/api/agent/cancel" && req.method === "POST") {
+    const queue = createTaskQueue({ databasePath: queuePath(DATA_DIR) });
+    let cancelled = 0;
+    try {
+      cancelled = queue.cancelPending();
+    } finally {
+      queue.close();
+    }
+    return send(res, 200, { ok: true, cancelled });
+  }
   if (url.pathname === "/api/agent/runs" && req.method === "GET") {
     const queue = createTaskQueue({ databasePath: queuePath(DATA_DIR) });
     try {

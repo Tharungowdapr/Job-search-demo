@@ -115,6 +115,45 @@
       ],
       "properties": {
         "roleFamilies": { "type": "array", "items": { "type": "string" } },
+        "titleKeywords": { "type": "array", "items": { "type": "string" } },
+        "avoidTitleKeywords": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "experienceLevel": { "type": "string" },
+        "regions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "label"],
+            "properties": {
+              "id": { "type": "string" },
+              "label": { "type": "string" },
+              "countries": { "type": "array", "items": { "type": "string" } },
+              "cities": { "type": "array", "items": { "type": "string" } },
+              "remoteScope": { "enum": ["none", "country", "worldwide"] },
+              "minPay": {
+                "type": ["object", "null"],
+                "properties": {
+                  "amount": { "type": "number" },
+                  "currency": { "type": "string" },
+                  "period": { "enum": ["year", "month"] }
+                }
+              },
+              "enabled": { "type": "boolean" }
+            },
+            "additionalProperties": true
+          }
+        },
+        "abroadOptions": {
+          "type": "object",
+          "properties": {
+            "requireVisaOrRelocationMention": { "type": "boolean" },
+            "workAuthorization": { "type": "string" },
+            "showUnknownPay": { "type": "boolean" }
+          },
+          "additionalProperties": true
+        },
         "locations": { "type": "array", "items": { "type": "string" } },
         "minimumCompensation": {
           "type": ["object", "null"],
