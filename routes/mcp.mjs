@@ -83,7 +83,9 @@ export async function handleMcp(ctx, req, res, url) {
         return send(
           res,
           200,
-          result.needsAuthorization ? result : { connector: result },
+          result.needsAuthorization
+            ? { ...result, authUrl: result.authorizationUrl, status: "redirect" }
+            : { connector: result },
         );
       }
       if (action === "authorize") {

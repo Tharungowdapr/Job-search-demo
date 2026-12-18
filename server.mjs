@@ -1,4 +1,6 @@
 import http from "node:http";
+import { loadEnv } from "./config/load-env.mjs";
+loadEnv();
 import fs from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import path from "node:path";

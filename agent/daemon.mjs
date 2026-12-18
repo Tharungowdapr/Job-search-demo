@@ -1,4 +1,6 @@
 import os from "node:os";
+import { loadEnv } from "../config/load-env.mjs";
+loadEnv();
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { openWorkspace } from "../services/state-store.mjs";

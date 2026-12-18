@@ -31,4 +31,4 @@ export function loadEnv(filePath = path.join(process.cwd(), ".env")) {
     return false;
   }
 }
-EOF;
+

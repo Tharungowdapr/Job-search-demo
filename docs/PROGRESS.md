@@ -244,3 +244,10 @@ SMOKE OK
 - Added `GET /api/stats` basic funnel counters.
 - `npm test`: 236 pass, 0 fail.
 - NOT TESTED: autostart Windows task, stats UI, aggregator providers, live probe.
+
+## Prompt 3 (partial)
+
+- Loaded shared env loader in `server.mjs` and `agent/daemon.mjs`.
+- MCP connect route returns redirect status + authUrl alias.
+- `npm test`: 240 pass, 0 fail. `tsc` clean. Lint 0 errors, 2 pre-existing warnings.
+- NOT TESTED: real Google/MCP OAuth, smoke end-to-end, XSS sweep, accessibility.
