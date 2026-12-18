@@ -26,6 +26,15 @@ import { applyDecisions, verifyApprovalToken } from "../core/approvals.mjs";
 import { processMailMessage } from "../mail/classifier.mjs";
 import { buildPrepPackForEvent } from "../services/gmail-sync.mjs";
 import { runAdapterSelfTest } from "../apply/adapter-health.mjs";
+import {
+  GOOGLE_SCOPES,
+  buildGoogleAuthUrl,
+  createOAuthStateStore,
+  exchangeGoogleCode,
+  loopbackRedirectUri,
+  refreshGoogleToken,
+} from "../services/google-oauth.mjs";
+import { createMcpManager } from "../mcp/manager.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "northstar-smoke-"));
@@ -368,6 +377,150 @@ try {
     "prep pack has STAR story",
   );
   console.log("PASS interview: calendar event and prep pack created");
+
+  // 10. Google sign-in flow with a mock token endpoint.
+  const googleStore = createOAuthStateStore();
+  const googleState = googleStore.create({ feature: "smoke" });
+  const googleUrl = new URL(
+    buildGoogleAuthUrl({
+      clientId: "123-smoke.apps.googleusercontent.com",
+      redirectUri: loopbackRedirectUri(8765),
+      scopes: [GOOGLE_SCOPES.gmailRead, GOOGLE_SCOPES.calendar],
+      state: googleState.state,
+      codeChallenge: googleState.challenge,
+    }),
+  );
+  assert.equal(googleUrl.searchParams.get("code_challenge_method"), "S256");
+  assert.equal(googleUrl.searchParams.get("state"), googleState.state);
+  const consumedGoogle = googleStore.consume({
+    state: googleState.state,
+    code: "mock-code",
+  });
+  assert.equal(consumedGoogle.ok, true);
+  const googleFetch = async () =>
+    new Response(
+      JSON.stringify({
+        access_token: "mock-access",
+        refresh_token: "mock-refresh",
+        expires_in: 3600,
+        scope: "gmail.readonly calendar.events",
+      }),
+      { status: 200 },
+    );
+  const googleTokens = await exchangeGoogleCode({
+    clientId: "123-smoke.apps.googleusercontent.com",
+    clientSecret: "mock-secret",
+    code: "mock-code",
+    codeVerifier: consumedGoogle.entry.verifier,
+    redirectUri: consumedGoogle.entry.redirectUri,
+    fetchImpl: googleFetch,
+  });
+  assert.equal(googleTokens.accessToken, "mock-access");
+  const googleRefresh = await refreshGoogleToken({
+    clientId: "123-smoke.apps.googleusercontent.com",
+    refreshToken: googleTokens.refreshToken,
+    fetchImpl: googleFetch,
+  });
+  assert.equal(googleRefresh.accessToken, "mock-access");
+  console.log(
+    "PASS google mock: PKCE start, state check, token exchange and refresh",
+  );
+
+  // 11. MCP sign-in flow with a mock OAuth server.
+  const mcpState = { mcpConnectors: [], auditLog: [] };
+  const mcpWorkspace = {
+    async read() {
+      return structuredClone(mcpState);
+    },
+    async write(next) {
+      Object.assign(mcpState, structuredClone(next));
+    },
+  };
+  const mcpVault = {
+    entries: new Map(),
+    next: 1,
+    async getSecret(id) {
+      return this.entries.get(id) || "";
+    },
+    async putRaw({ secret }) {
+      const id = `mock-${this.next++}`;
+      this.entries.set(id, secret);
+      return { id };
+    },
+    async updateSecret(id, secret) {
+      this.entries.set(id, secret);
+    },
+  };
+  const mcpFetch = async (url) => {
+    const target = String(url);
+    if (target.includes("oauth-protected-resource"))
+      return new Response(
+        JSON.stringify({
+          authorization_servers: ["https://auth.smoke.example"],
+        }),
+        { status: 200 },
+      );
+    if (target.includes("oauth-authorization-server"))
+      return new Response(
+        JSON.stringify({
+          authorization_endpoint: "https://auth.smoke.example/authorize",
+          token_endpoint: "https://auth.smoke.example/token",
+          registration_endpoint: "https://auth.smoke.example/register",
+        }),
+        { status: 200 },
+      );
+    if (target.endsWith("/register"))
+      return new Response(JSON.stringify({ client_id: "smoke-client" }), {
+        status: 201,
+      });
+    if (target.endsWith("/token"))
+      return new Response(
+        JSON.stringify({
+          access_token: "mcp-access",
+          refresh_token: "mcp-refresh",
+          expires_in: 3600,
+        }),
+        { status: 200 },
+      );
+    return new Response("{}", { status: 404 });
+  };
+  const mcpManager = createMcpManager({
+    workspace: mcpWorkspace,
+    fetchImpl: mcpFetch,
+    secretVault: mcpVault,
+    clientFactory: async () => ({
+      async listTools() {
+        return { tools: [{ name: "search_jobs" }] };
+      },
+    }),
+  });
+  const mcpConnector = await mcpManager.addConnector({
+    url: "https://mcp.smoke.example/mcp",
+  });
+  const mcpStart = await mcpManager.connect({
+    connectorId: mcpConnector.id,
+    redirectUri: "http://127.0.0.1:8765/oauth/mcp/callback",
+    client: {
+      async listTools() {
+        throw new Error("401 unauthorized");
+      },
+    },
+  });
+  assert.equal(mcpStart.needsAuthorization, true);
+  const mcpAuth = new URL(mcpStart.authorizationUrl);
+  assert.equal(mcpAuth.searchParams.get("code_challenge_method"), "S256");
+  const mcpDone = await mcpManager.finishOAuth({
+    state: mcpAuth.searchParams.get("state"),
+    code: "smoke-code",
+  });
+  assert.equal(mcpDone.connector.status, "connected");
+  assert.ok(
+    mcpDone.connector.tools.some((tool) => tool.name === "search_jobs"),
+  );
+  console.log(
+    "PASS mcp mock: discovery, registration, PKCE, callback and tools",
+  );
+
   console.log("SMOKE OK");
 } finally {
   queue.close();

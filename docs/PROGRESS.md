@@ -285,3 +285,13 @@ SMOKE OK
 - `node --test`: 247 pass, 0 fail. `tsc` clean. Lint 0 errors, 1 warning.
 - `node scripts/smoke.mjs`: `SMOKE OK`.
 - NOT TESTED: Adzuna/Jooble live API calls (keys missing), real Google/MCP sign-in, full accessibility pass.
+
+## Prompt 3 final polish
+
+- Apply runner now uses the live browser runner by default; unanswered required fields return `needs_help`.
+- Extended `scripts/smoke.mjs` with Google and MCP mock sign-in proofs.
+- Added accessibility regression test `tests/a11y.test.mjs`; labelled dialogs in `index.html`.
+- Backup/restore round-trip covered by `tests/quality.test.mjs`.
+- `node --test`: 250 pass, 0 fail. `tsc` clean. Lint 0 errors, 1 warning.
+- `node scripts/smoke.mjs`: `SMOKE OK` (now includes google mock and mcp mock).
+- NOT TESTED: real live browser submit, real Google/MCP sign-in, visual a11y screenshots.

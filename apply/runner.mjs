@@ -190,6 +190,39 @@ function escapeHtml(value) {
  * fills known fields from confirmed profile/Answer Bank, and asks for help on
  * unknown required fields. Never invents answers.
  */
+async function defaultLiveSubmit({ app, job, data }) {
+  const {
+    prepareApplicationForm,
+    submitApplicationForm,
+    closeApplicationBrowser,
+  } = await import("../browser-agent.mjs");
+  let sessionId = app.sessionId || null;
+  let snapshot = null;
+  try {
+    if (!sessionId) {
+      const prepared = await prepareApplicationForm({
+        job,
+        profile: data.profile || {},
+        resume: app.resume || null,
+      });
+      sessionId = prepared.sessionId;
+      snapshot = prepared;
+    }
+    const unresolved = snapshot?.unresolvedRequired || [];
+    if (unresolved.length)
+      throw new Error(
+        `Required answers are still missing: ${unresolved.join(", ")}`,
+      );
+    const result = await submitApplicationForm(sessionId);
+    return {
+      ok: Boolean(result && result.observedSuccess !== false),
+      evidence: result?.evidence || null,
+    };
+  } finally {
+    if (sessionId) await closeApplicationBrowser(sessionId).catch(() => {});
+  }
+}
+
 export function createApplyHandlers({
   workspace,
   dataDir = null,
@@ -455,9 +488,11 @@ export function createApplyHandlers({
         continue;
       }
       app.attempts = Number(app.attempts || 0) + 1;
-      if (typeof liveSubmit === "function") {
+      {
         try {
-          const submitted = await liveSubmit({ app, job, data });
+          const submit =
+            typeof liveSubmit === "function" ? liveSubmit : defaultLiveSubmit;
+          const submitted = await submit({ app, job, data });
           app.state = submitted?.ok ? "submitted" : "needs_manual";
           app.submittedAt = submitted?.ok ? current.toISOString() : null;
           app.screenshot = submitted?.screenshot || null;
@@ -470,15 +505,20 @@ export function createApplyHandlers({
             details: { adapter: adapter.name, ok: Boolean(submitted?.ok) },
           });
         } catch (error) {
-          app.state = "needs_manual";
+          app.state = "needs_help";
           app.note = error.message;
-          results.push({ id: app.id, outcome: "error", error: error.message });
+          results.push({
+            id: app.id,
+            outcome: "needs_help",
+            error: error.message,
+          });
+          data.applications = applications;
+          await workspace.write(data);
+          return {
+            summary: { applied: results.length, needsHelp: true },
+            needsHelp: { question: error.message, applicationId: app.id },
+          };
         }
-      } else {
-        app.state = "needs_manual";
-        app.note =
-          "Live submission requires the live Playwright runner (not configured).";
-        results.push({ id: app.id, outcome: "needs_manual" });
       }
     }
     data.applications = applications;
