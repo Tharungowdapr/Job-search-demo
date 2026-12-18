@@ -48,6 +48,48 @@ export const PROVIDER_INFO = Object.freeze({
     hint: "Fast free tier for small models.",
     placeholderModel: "llama3.1-8b",
   },
+  nvidia: {
+    label: "NVIDIA NIM",
+    keyUrl: "https://build.nvidia.com/",
+    hint: "Large model catalogue; free tier with phone verification (check the provider's page).",
+    placeholderModel: "meta/llama-3.1-8b-instruct",
+  },
+  github: {
+    label: "GitHub Models",
+    keyUrl: "https://github.com/settings/tokens",
+    hint: "Works with a GitHub personal access token (check the provider's page).",
+    placeholderModel: "gpt-4o-mini",
+  },
+  cloudflare: {
+    label: "Cloudflare Workers AI",
+    keyUrl: "https://dash.cloudflare.com/profile/api-tokens",
+    hint: "Needs account id + token; daily allowance (check the provider's page).",
+    placeholderModel: "@cf/meta/llama-3.1-8b-instruct",
+  },
+  zai: {
+    label: "Z.ai / Zhipu GLM",
+    keyUrl: "https://open.bigmodel.cn/usercenter/apikeys",
+    hint: "Flash models listed as free (check the provider's page).",
+    placeholderModel: "glm-4-flash",
+  },
+  sambanova: {
+    label: "SambaNova",
+    keyUrl: "https://cloud.sambanova.ai/",
+    hint: "Registration required (check the provider's page).",
+    placeholderModel: "Meta-Llama-3.1-8B-Instruct",
+  },
+  huggingface: {
+    label: "Hugging Face Inference",
+    keyUrl: "https://huggingface.co/settings/tokens",
+    hint: "Limited free usage (check the provider's page).",
+    placeholderModel: "meta-llama/Meta-Llama-3-8B-Instruct",
+  },
+  ollama: {
+    label: "Ollama (local)",
+    keyUrl: "",
+    hint: "Local models: private and unlimited.",
+    placeholderModel: "llama3.1",
+  },
 });
 
 const PROVIDER_LABEL_BY_NAME = Object.fromEntries(

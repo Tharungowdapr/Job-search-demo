@@ -1,39 +1,10 @@
 import { normalizeOllamaBaseUrl } from "./models.mjs";
-
-const PROVIDERS = {
-  groq: {
-    url: "https://api.groq.com/openai/v1/chat/completions",
-    style: "openai",
-  },
-  openai: {
-    url: "https://api.openai.com/v1/chat/completions",
-    style: "openai",
-  },
-  openrouter: {
-    url: "https://openrouter.ai/api/v1/chat/completions",
-    style: "openai",
-  },
-  mistral: {
-    url: "https://api.mistral.ai/v1/chat/completions",
-    style: "openai",
-  },
-  cerebras: {
-    url: "https://api.cerebras.ai/v1/chat/completions",
-    style: "openai",
-  },
-  anthropic: {
-    url: "https://api.anthropic.com/v1/messages",
-    style: "anthropic",
-  },
-  gemini: {
-    url: "https://generativelanguage.googleapis.com/v1beta/models",
-    style: "gemini",
-  },
-  ollama: {
-    url: "http://127.0.0.1:11434/v1/chat/completions",
-    style: "openai",
-  },
-};
+import {
+  buildProviderRequest,
+  createRateLimiter,
+  getProvider,
+  isPiiSafe,
+} from "./providers.mjs";
 
 function delay(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -45,70 +16,94 @@ function retryAfterMs(response) {
     : 1000;
 }
 
+// Legacy provider ids kept for compatibility with saved routes.
+const LEGACY_PROVIDERS = new Set([
+  "groq", "openai", "openrouter", "mistral", "cerebras",
+  "anthropic", "gemini", "ollama",
+]);
+
 export function createModelRouter({
   vault,
   fetchImpl = fetch,
   timeoutMs = 30_000,
   onUsage = () => {},
+  now = () => Date.now(),
+  limiter = createRateLimiter({ now }),
 }) {
   const cooldowns = new Map();
-  async function call(
-    route,
-    { prompt, system = "", json = false, temperature = 0.2 },
-  ) {
+
+  function descriptorFor(provider) {
+    const registry = getProvider(provider);
+    if (registry) return registry;
+    if (LEGACY_PROVIDERS.has(provider))
+      return {
+        id: provider,
+        baseUrl:
+          provider === "ollama"
+            ? "http://127.0.0.1:11434/v1"
+            : provider === "openai"
+              ? "https://api.openai.com/v1"
+              : provider === "anthropic"
+                ? "https://api.anthropic.com/v1/messages"
+                : provider === "groq"
+                  ? "https://api.groq.com/openai/v1"
+                  : undefined,
+        adapter: provider === "anthropic" ? "anthropic" : provider === "gemini" ? "gemini" : "openai",
+        rateLimit: { rpm: provider === "groq" ? 10 : 60, daily: 100000 },
+        piiSafe: provider === "ollama",
+        keyUrl: "",
+        freeNotes: "",
+        staticModels: [],
+      };
+    return null;
+  }
+
+  async function call(route, { prompt, system = "", json = false, temperature = 0.2 } = {}) {
     const provider = String(route.provider || "").toLowerCase();
-    const descriptor = PROVIDERS[provider];
+    const descriptor = descriptorFor(provider);
     if (!descriptor) throw new Error("Unsupported model provider.");
     const model = String(
       route.model || (provider === "ollama" ? "llama3.1" : ""),
     ).trim();
     if (!model) throw new Error("Choose a model name for this provider.");
     const keyId = route.keyId || "";
-    const until = cooldowns.get(keyId);
-    if (until && until > Date.now())
-      await delay(Math.min(until - Date.now(), 30_000));
+    const cooldownKey = `${provider}:${keyId || "local"}`;
+    const until = cooldowns.get(cooldownKey);
+    if (until && until > now()) await delay(Math.min(until - now(), 30_000));
     const secret = provider === "ollama" ? "" : await vault.getSecret(keyId);
     if (provider !== "ollama" && !secret)
       throw new Error(`No saved ${provider} key is selected.`);
-    let url =
-      provider === "ollama"
-        ? `${normalizeOllamaBaseUrl(route.baseUrl || undefined)}/v1/chat/completions`
-        : descriptor.url;
-    let headers = { "Content-Type": "application/json" };
-    let body;
-    if (descriptor.style === "openai") {
-      if (secret) headers.Authorization = `Bearer ${secret}`;
-      body = {
-        model,
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: prompt },
-        ],
-        temperature,
-        ...(json ? { response_format: { type: "json_object" } } : {}),
-      };
-    } else if (descriptor.style === "anthropic") {
-      headers["x-api-key"] = secret;
-      headers["anthropic-version"] = "2023-06-01";
-      body = {
-        model,
-        max_tokens: 2048,
-        system,
-        messages: [{ role: "user", content: prompt }],
-        temperature,
-      };
-    } else {
-      url = `${descriptor.url}/${encodeURIComponent(model)}:generateContent`;
-      headers["x-goog-api-key"] = secret;
-      body = {
-        systemInstruction: { parts: [{ text: system }] },
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature,
-          ...(json ? { responseMimeType: "application/json" } : {}),
-        },
-      };
+    // Rate limiter: token bucket per provider+key from the registry hints.
+    if (!route.skipRateLimit) {
+      try {
+        limiter.take(cooldownKey, {
+          rpm: Number(route.rpm || descriptor.rateLimit?.rpm || 10),
+          dailyCap: Number(route.dailyCap || descriptor.rateLimit?.daily || 100000),
+        });
+      } catch (error) {
+        if (error.code === "rate_limit" || error.code === "daily_limit")
+          throw error;
+        throw error;
+      }
     }
+    let baseUrl =
+      provider === "ollama"
+        ? `${normalizeOllamaBaseUrl(route.baseUrl || undefined)}/v1`
+        : String(route.baseUrl || descriptor.baseUrl || "");
+    // Ollama saved baseUrl includes /v1; registry baseUrl already ends with /v1.
+    const built = buildProviderRequest(descriptor, {
+      model,
+      prompt,
+      system,
+      json,
+      temperature,
+      apiKey: secret || "",
+      baseUrl,
+      accountId: route.accountId || "",
+    });
+    let url = built.url;
+    const headers = built.headers;
+    const body = built.body;
     let response;
     for (let attempt = 0; attempt < 2; attempt += 1) {
       const controller = new AbortController();
@@ -121,10 +116,7 @@ export function createModelRouter({
           signal: controller.signal,
         });
       } catch (error) {
-        if (
-          attempt === 0 &&
-          (error.name === "AbortError" || error.name === "TypeError")
-        )
+        if (attempt === 0 && (error.name === "AbortError" || error.name === "TypeError"))
           continue;
         throw new Error(
           error.name === "AbortError"
@@ -135,8 +127,9 @@ export function createModelRouter({
         clearTimeout(timer);
       }
       if (response.status === 429 && attempt === 0) {
-        cooldowns.set(keyId, Date.now() + retryAfterMs(response));
-        await delay(Math.min(retryAfterMs(response), 1000));
+        const wait = retryAfterMs(response);
+        cooldowns.set(cooldownKey, now() + wait);
+        await delay(Math.min(wait, 1000));
         continue;
       }
       break;
@@ -145,39 +138,29 @@ export function createModelRouter({
     if (!response.ok) {
       if ([401, 403].includes(response.status) && keyId)
         await vault.disable?.(keyId);
+      if (response.status === 429) {
+        cooldowns.set(cooldownKey, now() + retryAfterMs(response));
+        const error = new Error(
+          "Provider rate limit (429). Try again later or use another provider.",
+        );
+        error.code = "rate_limit";
+        throw error;
+      }
       throw new Error(
         response.status === 401 || response.status === 403
           ? `Provider rejected credentials (${response.status}); check the saved key.`
           : `Provider request failed (${response.status}): ${String(payload.error?.message || payload.message || "unknown error").slice(0, 240)}`,
       );
     }
-    let text;
-    if (descriptor.style === "anthropic")
-      text = (payload.content || [])
-        .filter((item) => item.type === "text")
-        .map((item) => item.text)
-        .join("\n");
-    else if (descriptor.style === "gemini")
-      text = payload.candidates?.[0]?.content?.parts
-        ?.map((part) => part.text || "")
-        .join("");
-    else text = payload.choices?.[0]?.message?.content;
-    if (typeof text !== "string")
+    let text = built.parse(payload);
+    if (typeof text !== "string" || !text.trim())
       throw new Error("Provider returned no text content.");
     const usage = payload.usage || payload.usageMetadata || {};
     const record = {
       provider,
       model,
-      inputTokens:
-        usage.prompt_tokens ??
-        usage.promptTokenCount ??
-        usage.input_tokens ??
-        null,
-      outputTokens:
-        usage.completion_tokens ??
-        usage.candidatesTokenCount ??
-        usage.output_tokens ??
-        null,
+      inputTokens: usage.prompt_tokens ?? usage.promptTokenCount ?? usage.input_tokens ?? null,
+      outputTokens: usage.completion_tokens ?? usage.candidatesTokenCount ?? usage.output_tokens ?? null,
       costUsd: null,
       estimated: true,
       createdAt: new Date().toISOString(),
@@ -198,9 +181,7 @@ export function createModelRouter({
         return { value, usage: result.usage };
       } catch (error) {
         if (attempt)
-          throw new Error(
-            `Model returned invalid structured data: ${error.message}`,
-          );
+          throw new Error(`Model returned invalid structured data: ${error.message}`);
         result = await call(route, {
           ...options,
           json: true,
@@ -209,7 +190,48 @@ export function createModelRouter({
       }
     }
   }
-  return { call, completeJson };
+
+  /**
+   * Try routes in order. When pii=true, only local Ollama or providers marked
+   * piiSafe are allowed (profile/resume/cover letter tasks).
+   */
+  async function callWithFailover(routes = [], options = {}, { pii = false, mode = "json" } = {}) {
+    const errors = [];
+    const ordered = pii
+      ? routes.filter((route) => isPiiSafe(route.provider) || route.provider === "ollama")
+      : routes;
+    for (const route of ordered) {
+      try {
+        const result =
+          mode === "json"
+            ? await completeJson(route, options)
+            : await call(route, options);
+        return { ...result, route, errors };
+      } catch (error) {
+        errors.push({ provider: route.provider, model: route.model, error: error.message });
+      }
+    }
+    const error = new Error(
+      ordered.length
+        ? `All model routes failed: ${errors.map((e) => `${e.provider}: ${e.error}`).join("; ").slice(0, 400)}`
+        : "No allowed model route is available for this task.",
+    );
+    error.errors = errors;
+    throw error;
+  }
+
+  function budget() {
+    return {
+      limiter: limiter.usage(`groq:`),
+    };
+  }
+
+  return { call, completeJson, callWithFailover, budget };
 }
 
-export const modelProviders = Object.keys(PROVIDERS);
+// Keep the exported list in sync with the registry so settings shows all providers.
+export const modelProviders = [
+  "groq", "cerebras", "gemini", "openrouter", "mistral", "nvidia",
+  "github", "cloudflare", "zai", "sambanova", "huggingface", "ollama",
+  "openai", "anthropic",
+];
