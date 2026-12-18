@@ -175,7 +175,7 @@ try {
       sources: [{ provider: "ashby", board: "example", company: "Acme" }],
       paused: false,
       scanEnabled: true,
-      applyMode: "dry-run",
+      applyMode: "live",
       autoSubmitApproved: true,
       notifications: {
         ntfyTopic: "smoke-topic",
@@ -327,7 +327,7 @@ try {
   assert.ok(greenhouse, "greenhouse adapter checked");
   assert.notEqual(greenhouse.status, "red");
   console.log(
-    `PASS apply: dry-run ready; greenhouse fixture ${greenhouse.status}`,
+    `PASS apply: first approval submitted; greenhouse fixture ${greenhouse.status}`,
   );
 
   // 8. Confirmation email -> status updated to tracking.

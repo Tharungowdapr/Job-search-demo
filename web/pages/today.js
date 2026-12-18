@@ -528,7 +528,6 @@ export function renderToday(root, ctx) {
     );
   root.querySelectorAll("[data-today-open-app]").forEach((button) =>
     button.addEventListener("click", () => {
-      ctx.state = ctx.state || {};
       ctx.state.openApplicationId = button.dataset.todayOpenApp;
       ctx.navigate("applications");
     }),

@@ -100,7 +100,7 @@ test("ranking: score desc, ties broken by freshness, stable rank numbers", () =>
   assert.deepEqual(ranked.map((j) => j.rank), [1, 2, 3, 4]);
 });
 
-test("whyRank returns six scored components that sum to the total", () => {
+test("whyRank returns seven scored components that sum to the total", () => {
   const profile = {
     preferences: {
       roleFamilies: ["ml-engineer"],
@@ -116,13 +116,16 @@ test("whyRank returns six scored components that sum to the total", () => {
     postedAt: new Date().toISOString(),
   };
   const why = whyRank(job, profile);
-  assert.equal(why.components.length, 6);
+  assert.equal(why.components.length, 7);
   assert.equal(
     why.components.reduce((sum, c) => sum + c.points, 0),
     why.total,
   );
   assert.ok(why.total > 0);
   assert.ok(why.skills.includes("python"));
+  const semantic = why.components.find((c) => c.key === "semantic");
+  assert.ok(semantic, "semantic component present");
+  assert.ok(semantic.points > 0, "semantic match adds points");
 });
 
 test("jobInsights returns all card fields", () => {
@@ -132,4 +135,22 @@ test("jobInsights returns all card fields", () => {
   );
   for (const key of ["location", "pay", "fresher", "employment", "posted", "method", "why"])
     assert.ok(insight[key], key);
+});
+
+test("jobInsights uses profile skills and settings passed by the UI", () => {
+  const insight = jobInsights(
+    {
+      title: "ML Engineer",
+      description: "Python and PyTorch required.",
+      ats: "greenhouse",
+    },
+    {
+      preferences: { roleFamilies: ["ml-engineer"] },
+      skills: [{ name: "Python" }, { name: "PyTorch" }],
+      settings: { neverAutoSubmit: true },
+    },
+  );
+  const skills = insight.why.components.find((c) => c.key === "skills");
+  assert.ok(skills.points > 0, "skills overlap is not zero");
+  assert.equal(insight.method.key, "manual");
 });

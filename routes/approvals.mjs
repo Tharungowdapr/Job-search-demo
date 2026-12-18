@@ -22,6 +22,29 @@ function html(res, status, title, message) {
 
 export async function handleApprovals(ctx, req, res, url) {
   const { send, readJson, readState, writeState, DATA_DIR } = ctx;
+  const notifyOwner = async (payload) => {
+    try {
+      const current = await readState();
+      const notifier = createNotifier({
+        settings: await getNotificationsConfig(
+          ctx.secretVault,
+          current || { settings: {} },
+        ),
+        env: process.env,
+      });
+      await notifier.send(payload);
+    } catch {
+      // A notification failure must never fail the request.
+    }
+  };
+  const runPrepare = (jobIds) =>
+    prepareAndApplyNow({
+      DATA_DIR,
+      readState,
+      writeState,
+      jobIds,
+      notify: notifyOwner,
+    });
   if (url.pathname === "/api/jobs/decide" && req.method === "POST") {
     const input = await readJson(req, 50_000);
     const jobIds = Array.isArray(input.jobIds)
@@ -49,13 +72,7 @@ export async function handleApprovals(ctx, req, res, url) {
       });
       await writeState(data);
       try {
-        const work = await prepareAndApplyNow({
-          DATA_DIR,
-          readState,
-          writeState,
-          jobIds: result.updated,
-        });
-        queued = work;
+        queued = await runPrepare(result.updated);
       } catch (error) {
         queued = {
           error: String(error?.message || error).slice(0, 200),
@@ -97,12 +114,7 @@ export async function handleApprovals(ctx, req, res, url) {
     await writeState(data);
     let queued = null;
     try {
-      queued = await prepareAndApplyNow({
-        DATA_DIR,
-        readState,
-        writeState,
-        jobIds: [jobId],
-      });
+      queued = await runPrepare([jobId]);
     } catch (error) {
       queued = { error: String(error?.message || error).slice(0, 200) };
       try {
@@ -166,12 +178,7 @@ export async function handleApprovals(ctx, req, res, url) {
       application.updatedAt = new Date().toISOString();
       await writeState(data);
       try {
-        queued = await prepareAndApplyNow({
-          DATA_DIR,
-          readState,
-          writeState,
-          jobIds: application.jobId ? [application.jobId] : [],
-        });
+        queued = await runPrepare(application.jobId ? [application.jobId] : []);
       } catch (error) {
         queued = { error: String(error?.message || error).slice(0, 200) };
       }
@@ -259,12 +266,7 @@ export async function handleApprovals(ctx, req, res, url) {
     let queued = null;
     if (action === "continue") {
       try {
-        queued = await prepareAndApplyNow({
-          DATA_DIR,
-          readState,
-          writeState,
-          jobIds: application.jobId ? [application.jobId] : [],
-        });
+        queued = await runPrepare(application.jobId ? [application.jobId] : []);
       } catch (error) {
         queued = { error: String(error?.message || error).slice(0, 200) };
       }
@@ -290,12 +292,7 @@ export async function handleApprovals(ctx, req, res, url) {
     await writeState(data);
     if (result.decision === "approve" && result.updated.length) {
       try {
-        await prepareAndApplyNow({
-          DATA_DIR,
-          readState,
-          writeState,
-          jobIds: result.updated,
-        });
+        await runPrepare(result.updated);
       } catch {
         try {
           queueApplicationWork({ DATA_DIR, jobIds: result.updated });

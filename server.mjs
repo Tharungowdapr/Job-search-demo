@@ -412,8 +412,9 @@ function handleHealth(req, res) {
   });
 }
 async function serveStatic(req, res, url) {
+  const requested = url.pathname === "/" ? "/index.html" : url.pathname;
   const pathname = decodeURIComponent(
-    url.pathname === "/" ? "/index.html" : url.pathname,
+    requested === "/login" ? "/login.html" : requested,
   );
   const file = path.resolve(ROOT, `.${pathname}`);
   if (

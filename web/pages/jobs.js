@@ -11,8 +11,10 @@ import {
   isRecommended,
   isSaved,
   jobId,
+  jobInsight,
   matchReasons,
   matchScore,
+  queuedOutcome,
   realJobs,
   savedJobs,
   saveData,
@@ -20,7 +22,6 @@ import {
   store,
 } from "../store.js";
 import { locationGroup, roleType, scoreRing } from "../components/format.js";
-import { jobInsight } from "../store.js";
 import { openJobDrawer } from "../components/job-drawer.js";
 import { emptyState } from "../components/table.js";
 import { toast } from "../toast.js";
@@ -527,11 +528,11 @@ export function renderJobs(root, ctx) {
       if (!ids.length) return;
       button.disabled = true;
       try {
-        await decideJobs(ids, action);
+        const result = await decideJobs(ids, action);
         view.selected.clear();
         toast(
           action === "approve"
-            ? `${ids.length} approved`
+            ? queuedOutcome(result) || `${ids.length} approved`
             : `${ids.length} skipped`,
         );
         ctx.rerender();

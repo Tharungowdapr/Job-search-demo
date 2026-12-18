@@ -85,6 +85,23 @@ test("resume family classification and job scoring pick the best resume", async 
     job,
   });
   assert.ok(backendScore.score > mlScore.score);
+  assert.ok(backendScore.score > 0, "a matching resume gets a non-zero score");
+
+  // A long posting must not be reduced to its first 60 words.
+  const longJob = {
+    id: "job-long",
+    title: "Machine Learning Engineer",
+    description:
+      "About the company. We are a growing team that builds products for customers around the world. " +
+      "Our mission is to help people every day and we value ownership and craft. ".repeat(12) +
+      "You will train deep learning models with PyTorch, build inference pipelines and deploy them with Docker on AWS.",
+  };
+  const longScore = scoreResumeForJob({
+    resumeText: `${JSON.stringify(mlProfile)} ${mlProfile.skills.join(" ")}`,
+    job: longJob,
+  });
+  assert.ok(longScore.matched.includes("pytorch"), "skills late in the text are counted");
+  assert.ok(longScore.score > 0);
 
   const selection = await selectResumeForJob({
     job,

@@ -75,8 +75,11 @@ export async function renderAdvanced(body, ctx) {
             <span>Never auto-submit (all sites pause for manual review)</span>
           </label>
           <div style="margin-top:12px">
-            <p class="small muted">Apply mode: <strong>${settings.applyMode || "test"}</strong>. New installs start in test mode. Switch to live only after reviewing 3 filled forms.</p>
-            <button type="button" class="btn btn-primary btn-sm" id="go-live-btn" ${settings.applyMode === "live" ? "disabled" : ""}>Go live</button>
+            <p class="small muted">Apply mode: <strong>${settings.applyMode || "test"}</strong>. Test mode prepares applications but never submits them. Live mode submits approved jobs on supported public ATS pages. Review 3 filled forms before you go live.</p>
+            <div class="row">
+              <button type="button" class="btn btn-primary btn-sm" id="go-live-btn" ${settings.applyMode === "live" ? "disabled" : ""}>Go live</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="test-mode-btn" ${settings.applyMode === "live" ? "" : "disabled"}>Back to test mode</button>
+            </div>
           </div>
         </div>
       </details>
@@ -316,15 +319,32 @@ export async function renderAdvanced(body, ctx) {
       });
   });
 
-  // Go live button
+  // Go live button: live mode needs both the mode flag and auto-submit approval.
   body
     .querySelector("#go-live-btn")
     ?.addEventListener("click", async () => {
       try {
         await saveData((current) => {
           current.settings.applyMode = "live";
+          current.settings.autoSubmitApproved = true;
         });
-        toast("Switched to live mode. Applications will now submit automatically.");
+        toast("Live mode is on. Approved jobs on supported ATS pages will be submitted.");
+        await renderAdvanced(body, ctx);
+      } catch (err) {
+        toast(err.message, { error: true });
+      }
+    });
+
+  // Back to test mode: nothing is submitted.
+  body
+    .querySelector("#test-mode-btn")
+    ?.addEventListener("click", async () => {
+      try {
+        await saveData((current) => {
+          current.settings.applyMode = "test";
+          current.settings.autoSubmitApproved = false;
+        });
+        toast("Test mode is on. Nothing will be submitted.");
         await renderAdvanced(body, ctx);
       } catch (err) {
         toast(err.message, { error: true });

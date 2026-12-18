@@ -137,12 +137,18 @@ export function profileText(profile = {}) {
 }
 
 export function jobText(job = {}) {
-  return `${job.title || ""}\n${job.description || ""}\n${job.company || ""}`;
+  return `${job.title || ""}\n${job.description || ""}\n${job.company || ""}`.slice(
+    0,
+    6000,
+  );
 }
+
+// Shared cache so repeated list renders do not re-vectorize the same text.
+const sharedIndex = createSemanticIndex({ maxCache: 2000 });
 
 /** 0-100 semantic match score between a job and the profile text. */
 export function semanticScore(job, profile, index = null) {
-  const engine = index || createSemanticIndex();
+  const engine = index || sharedIndex;
   const score = engine.cosine(jobText(job), profileText(profile));
   return Math.round(Math.max(0, Math.min(1, score)) * 100);
 }

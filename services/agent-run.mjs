@@ -63,6 +63,7 @@ export async function prepareAndApplyNow({
   readState,
   writeState,
   jobIds = [],
+  notify = null,
 } = {}) {
   const workspace = {
     read: async () => readState(),
@@ -72,9 +73,11 @@ export async function prepareAndApplyNow({
     workspace,
     dataDir: DATA_DIR,
     now: () => new Date(),
+    notify,
   });
   const prepared = await handlers.prepare({ payload: { jobIds } });
-  const applied = await handlers.apply({});
+  // Only touch applications for the jobs approved in this action.
+  const applied = await handlers.apply({ payload: { jobIds } });
   return {
     prepared: prepared?.summary || {},
     applied: applied?.summary || {},

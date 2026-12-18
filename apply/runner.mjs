@@ -17,6 +17,7 @@ import {
   verifyCvFacts,
 } from "../core/application-quality.mjs";
 import { RESUME_TEMPLATES, generateCoverLetter } from "../profile.mjs";
+import { readResume } from "../resume-store.mjs";
 
 function variantForProfile(_profile = {}, job = {}) {
   const text = `${job.title || ""} ${job.description || ""}`.toLowerCase();
@@ -171,7 +172,7 @@ async function savePreviewArtifact(dataDir, application) {
     .join("");
   await fs.writeFile(
     file,
-    `<!doctype html><meta charset="utf-8"><title>Dry-run form preview</title><h1>${escapeHtml(application.jobTitle || "")} — ${escapeHtml(application.company || "")}</h1><table border="1" cellpadding="6">${rows}</table><p>Dry-run preview. No form was submitted.</p>`,
+    `<!doctype html><meta charset="utf-8"><title>Form preview</title><h1>${escapeHtml(application.jobTitle || "")} — ${escapeHtml(application.company || "")}</h1><table border="1" cellpadding="6">${rows}</table><p>Preview only. This step does not submit.</p>`,
     { mode: 0o600 },
   );
   return file;
@@ -190,7 +191,7 @@ function escapeHtml(value) {
  * fills known fields from confirmed profile/Answer Bank, and asks for help on
  * unknown required fields. Never invents answers.
  */
-async function defaultLiveSubmit({ app, job, data }) {
+async function defaultLiveSubmit({ app, job, data, dataDir = null }) {
   const {
     prepareApplicationForm,
     submitApplicationForm,
@@ -198,12 +199,18 @@ async function defaultLiveSubmit({ app, job, data }) {
   } = await import("../browser-agent.mjs");
   let sessionId = app.sessionId || null;
   let snapshot = null;
+  let resume = app.resume || null;
+  if (!resume && app.resumeId && dataDir) {
+    resume = await readResume({ id: app.resumeId, dataDirectory: dataDir }).catch(
+      () => null,
+    );
+  }
   try {
     if (!sessionId) {
       const prepared = await prepareApplicationForm({
         job,
         profile: data.profile || {},
-        resume: app.resume || null,
+        resume,
       });
       sessionId = prepared.sessionId;
       snapshot = prepared;
@@ -293,18 +300,18 @@ export function createApplyHandlers({
     );
     if (!candidates.length)
       return { summary: { prepared: 0, skipped: "no-approved-jobs" } };
-    const fields = data.applicationFields?.[candidates[0].id] ||
-      data.settings?.defaultApplicationFields || [
-        { label: "Full name", name: "name", required: true },
-        { label: "Email", name: "email", required: true },
-        { label: "Phone", name: "phone", required: true },
-        { label: "LinkedIn profile", name: "linkedin", required: false },
-        { label: "Why do you want this role?", name: "why", required: true },
-      ];
+    const defaultFields = data.settings?.defaultApplicationFields || [
+      { label: "Full name", name: "name", required: true },
+      { label: "Email", name: "email", required: true },
+      { label: "Phone", name: "phone", required: true },
+      { label: "LinkedIn profile", name: "linkedin", required: false },
+      { label: "Why do you want this role?", name: "why", required: true },
+    ];
     const created = [];
     let help = null;
     for (const job of candidates) {
       const adapter = selectAdapter(job.url || "", settings);
+      const fields = data.applicationFields?.[job.id] || defaultFields;
       const plan = buildFieldPlan(data, job, fields);
       const pkg = await buildApplicationPackage({
         profile: data.structuredProfile || {},
@@ -412,7 +419,7 @@ export function createApplyHandlers({
     return { summary: { prepared: created.length, ids: created } };
   }
 
-  async function apply() {
+  async function apply({ payload = {} } = {}) {
     const data = await workspace.read();
     if (!data) return { summary: { skipped: "no-workspace" } };
     const current = now();
@@ -422,8 +429,19 @@ export function createApplyHandlers({
     if (applyMode === "test") {
       return { summary: { applied: 0, skipped: "test-mode" } };
     }
-    const ready = applications.filter((app) =>
-      ["prepared"].includes(app.state),
+    const wantedJobIds =
+      Array.isArray(payload.jobIds) && payload.jobIds.length
+        ? new Set(payload.jobIds.map(String))
+        : null;
+    const wantedAppIds =
+      Array.isArray(payload.applicationIds) && payload.applicationIds.length
+        ? new Set(payload.applicationIds.map(String))
+        : null;
+    const ready = applications.filter(
+      (app) =>
+        app.state === "prepared" &&
+        (!wantedJobIds || wantedJobIds.has(String(app.jobId))) &&
+        (!wantedAppIds || wantedAppIds.has(String(app.id))),
     );
     if (!ready.length)
       return { summary: { applied: 0, skipped: "nothing-ready" } };
@@ -481,12 +499,20 @@ export function createApplyHandlers({
         try {
           const submit =
             typeof liveSubmit === "function" ? liveSubmit : defaultLiveSubmit;
-          const submitted = await submit({ app, job, data });
+          const submitted = await submit({ app, job, data, dataDir });
           app.state = submitted?.ok ? "submitted" : "needs_manual";
           app.submittedAt = submitted?.ok ? current.toISOString() : null;
           app.screenshot = submitted?.screenshot || null;
+          if (!submitted?.ok)
+            app.note =
+              "The employer page showed no clear confirmation. Check the application before any retry.";
           if (submitted?.ok) {
             app.evidence = submitted?.evidence || app.evidence || null;
+            if (job) {
+              job.status = "applied";
+              job.appliedAt = current.toISOString();
+              if (!job.applicationId) job.applicationId = app.id;
+            }
             app.history = [
               ...(Array.isArray(app.history) ? app.history : []),
               {

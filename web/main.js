@@ -18,7 +18,6 @@ import { errorState } from "./components/table.js";
 import { renderToday } from "./pages/today.js";
 import { renderJobs, resetJobsView } from "./pages/jobs.js";
 import { renderApplications } from "./pages/applications.js";
-import { renderApplyQueue } from "./pages/apply-queue.js";
 import { renderPrepare } from "./pages/prepare.js";
 import { renderProfile, invalidateProfileDraft } from "./pages/profile.js";
 import { renderSettings } from "./pages/settings.js";
@@ -37,7 +36,6 @@ const RENDERERS = {
   jobs: renderJobs,
   applications: renderApplications,
   prepare: renderPrepare,
-  "apply-queue": renderApplyQueue,
   profile: renderProfile,
   settings: renderSettings,
 };

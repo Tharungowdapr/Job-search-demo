@@ -9,6 +9,7 @@ import {
   jobInsight,
   matchReasons,
   matchScore,
+  queuedOutcome,
   refreshFromServer,
   saveData,
   store,
@@ -218,12 +219,13 @@ export function openJobDrawer(job, { onAction } = {}) {
                 { message: "Saved for later" },
               );
             } else {
-              await decideJobs([id], action);
-              toast(
-                action === "approve"
-                  ? "Approved - preparing the application now"
-                  : "Skipped",
-              );
+              const result = await decideJobs([id], action);
+              if (action !== "approve") toast("Skipped");
+              else
+                toast(
+                  queuedOutcome(result) ||
+                    "Approved. Nothing new was prepared.",
+                );
             }
             if (typeof onAction === "function") onAction();
           } catch (error) {

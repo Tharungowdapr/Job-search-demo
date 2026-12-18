@@ -137,71 +137,116 @@ export function classifyRoleFamily({ text = "", title = "" } = {}) {
   return bestScore > 0 ? best : "custom";
 }
 
+function pushText(parts, value) {
+  if (typeof value === "string") {
+    if (value.trim()) parts.push(value);
+    return;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) pushText(parts, item);
+    return;
+  }
+  if (value && typeof value === "object") {
+    for (const key of [
+      "name",
+      "title",
+      "organization",
+      "company",
+      "oneLiner",
+      "summary",
+      "description",
+      "text",
+      "content",
+      "stack",
+      "tags",
+      "bullets",
+      "metrics",
+      "skills",
+      "technologies",
+    ])
+      if (value[key] !== undefined) pushText(parts, value[key]);
+  }
+}
+
 export function resumeTextFromProfile(profile = {}) {
   const parts = [];
-  const push = (value) => {
-    if (typeof value === "string" && value.trim()) parts.push(value);
-  };
   for (const field of [
     "skills",
     "roles",
     "experience",
     "projects",
     "achievements",
+    "publications",
   ])
-    push(profile[field]);
-  for (const skill of profile.skills || []) {
-    if (typeof skill === "string") push(skill);
-    else if (skill?.name) push(skill.name);
-  }
-  for (const project of profile.projects || []) {
-    push(project?.name);
-    push(project?.description);
-    push(project?.stack);
-  }
-  for (const role of profile.experience || []) {
-    push(role?.title);
-    push(role?.company);
-    push(role?.description);
-    if (Array.isArray(role?.bullets)) role.bullets.forEach(push);
-  }
+    pushText(parts, profile[field]);
   const structured = profile.structuredProfile || profile;
-  const identity = structured.identity || {};
-  push(identity.fullName);
-  push(identity.summary);
+  pushText(parts, structured.identity?.fullName);
+  pushText(parts, structured.identity?.summary);
+  pushText(parts, structured.summary);
   return parts.join("\n");
 }
 
+const KEYWORD_STOP = new Set([
+  "and", "the", "for", "with", "you", "our", "are", "will", "role", "team",
+  "work", "working", "experience", "using", "from", "this", "that", "have",
+  "your", "job", "about", "more", "than", "also", "such", "well", "new",
+  "help", "make", "need", "needs", "like", "must", "should", "would", "could",
+  "company", "candidates", "candidate", "requirements", "required", "preferred",
+  "benefits", "apply", "position", "opportunity", "join", "youll", "etc", "plus",
+  "within", "while", "other", "others", "may", "per", "via", "one", "two",
+  "three", "who", "what", "when", "where", "how", "their", "they", "them",
+  "into", "all", "not", "but", "can", "has", "was", "were", "strong", "skills",
+  "ability", "including", "across", "years", "year", "including", "teams",
+]);
+
+const TECH_TERMS = [
+  "python", "java", "javascript", "typescript", "react", "angular", "vue",
+  "node", "nodejs", "express", "fastapi", "django", "flask", "spring", "sql",
+  "mysql", "postgres", "postgresql", "mongodb", "redis", "kafka", "rabbitmq",
+  "docker", "kubernetes", "aws", "azure", "gcp", "linux", "git", "github",
+  "gitlab", "terraform", "ansible", "jenkins", "pytorch", "tensorflow", "keras",
+  "scikit", "scikit-learn", "pandas", "numpy", "matplotlib", "tableau", "excel",
+  "spark", "hadoop", "airflow", "etl", "warehouse", "machine", "learning", "deep",
+  "neural", "nlp", "llm", "rag", "langchain", "langgraph", "transformers",
+  "huggingface", "faiss", "chromadb", "opencv", "mlflow", "mlops", "analytics",
+  "backend", "frontend", "fullstack", "full-stack", "api", "apis", "rest",
+  "graphql", "grpc", "microservices", "distributed", "software", "engineer",
+  "developer", "security", "cloud", "devops", "testing", "playwright", "selenium",
+  "agile", "scrum", "statistics", "dashboard", "inference", "training", "pipeline",
+];
+
 function jobKeywords(job = {}) {
-  const text =
-    `${job.title || ""} ${job.skills || ""} ${job.description || ""}`.toLowerCase();
-  const base = new Set(
-    tokens(text).filter(
-      (token) =>
-        token.length > 2 &&
-        ![
-          "and",
-          "the",
-          "for",
-          "with",
-          "you",
-          "our",
-          "are",
-          "will",
-          "role",
-          "team",
-          "work",
-          "experience",
-          "using",
-          "from",
-          "this",
-          "that",
-          "have",
-          "your",
-        ].includes(token),
-    ),
-  );
-  return [...base].slice(0, 60);
+  const title = String(job.title || "").toLowerCase();
+  const skillsText = Array.isArray(job.skills)
+    ? job.skills.join(" ").toLowerCase()
+    : String(job.skills || "").toLowerCase();
+  const description = String(job.description || "").toLowerCase().slice(0, 8000);
+  const picked = new Set();
+  for (const token of tokens(title))
+    if (token.length > 2 && !KEYWORD_STOP.has(token)) picked.add(token);
+  for (const token of tokens(skillsText))
+    if (token.length > 2 && !KEYWORD_STOP.has(token)) picked.add(token);
+  for (const term of TECH_TERMS) {
+    if (picked.size >= 45) break;
+    if (
+      (skillsText && skillsText.includes(term)) ||
+      description.includes(term)
+    )
+      picked.add(term);
+  }
+  // Fill with the most frequent meaningful words in the description.
+  const freq = new Map();
+  for (const token of tokens(description)) {
+    if (token.length <= 2 || KEYWORD_STOP.has(token) || /^\d+$/.test(token)) continue;
+    freq.set(token, (freq.get(token) || 0) + 1);
+  }
+  for (const [token, count] of [...freq.entries()].sort(
+    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
+  )) {
+    if (picked.size >= 60) break;
+    if (count >= 2) picked.add(token);
+  }
+  return [...picked].slice(0, 60);
 }
 
 /** Keyword/skill overlap score (0-100) of a resume text against a job. */

@@ -59,6 +59,25 @@ export const ROLE_FAMILIES = Object.freeze([
   "intern",
 ]);
 
+const ROLE_ALIASES = [
+  [/machine learning|\bml\b|\bai\b|aiml|artificial intelligence|applied scientist/, "ml-engineer"],
+  [/full[- ]?stack|front[- ]?end|web developer/, "sde-fullstack"],
+  [/data (?:analyst|analytics|engineer|science|scientist)|\banalytics\b|business intelligence/, "data-analytics"],
+  [/research/, "ai-research"],
+  [/\bintern(?:ship)?\b|trainee/, "intern"],
+  [/back[- ]?end|software engineer|\bsde\b|\bswe\b|developer|programmer/, "sde-backend"],
+];
+
+/** Map saved role labels (for example "software engineer") to a family id. */
+export function canonicalRoleFamily(role = "") {
+  const value = String(role || "").trim().toLowerCase();
+  if (!value) return "";
+  if (ROLE_FAMILIES.includes(value)) return value;
+  for (const [pattern, id] of ROLE_ALIASES)
+    if (pattern.test(value)) return id;
+  return "";
+}
+
 const BASELINE = Object.freeze({
   "ml-engineer": ["python", "machine learning", "pytorch", "sql", "docker", "git", "nlp", "llm"],
   "sde-backend": ["python", "sql", "rest", "fastapi", "postgres", "docker", "git", "data structures", "algorithms"],
@@ -150,13 +169,14 @@ export function aggregateRoleSkills({
   profile = {},
   threshold = 0.25,
 } = {}) {
+  const family = canonicalRoleFamily(role) || role;
   const cutoff = now.getTime() - Number(days) * 86_400_000;
   const relevant = jobs.filter((job) => {
     if (job.demo || job.prefFiltered) return false;
     if (job.status === "skipped" || job.status === "rejected") return false;
     const stamp = new Date(job.firstSeenAt || job.postedAt || 0).getTime();
     if (Number.isFinite(stamp) && stamp && stamp < cutoff) return false;
-    return jobMatchesRole(job, role);
+    return jobMatchesRole(job, family);
   });
   const total = relevant.length;
   const demand = new Map();
@@ -169,7 +189,7 @@ export function aggregateRoleSkills({
       }
     }
   }
-  const baseline = BASELINE[role] || [];
+  const baseline = BASELINE[family] || [];
   const rows = [];
   for (const skill of SKILL_BANK) {
     const count = demand.get(skill.name) || 0;
@@ -190,6 +210,29 @@ export function aggregateRoleSkills({
       evidence: lvl.evidence,
       importance: Math.round((share * 100 + (inBaseline ? 20 : 0)) * 10) / 10,
     });
+  }
+  if (!rows.length && total) {
+    // Unknown role name: keep the most requested skills so the page is not empty.
+    for (const [name, count] of [...demand.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 15)) {
+      const skill = SKILL_BANK.find((item) => item.name === name);
+      if (!skill) continue;
+      const share = count / total;
+      const lvl = skillLevel(profile, name);
+      rows.push({
+        name,
+        category: skill.category,
+        count,
+        total,
+        share: Math.round(share * 100),
+        source: "your jobs",
+        baseline: false,
+        level: lvl.level,
+        evidence: lvl.evidence,
+        importance: Math.round(share * 100 * 10) / 10,
+      });
+    }
   }
   rows.sort((a, b) => b.importance - a.importance || a.name.localeCompare(b.name));
   const levels = rows.reduce(
@@ -258,9 +301,11 @@ export function buildStudyPlan({
 
 export function roleFamiliesFor(data = {}) {
   const prefs = data?.structuredProfile?.preferences || {};
-  const families = new Set(
-    Array.isArray(prefs.roleFamilies) ? prefs.roleFamilies : [],
-  );
+  const families = new Set();
+  for (const value of Array.isArray(prefs.roleFamilies) ? prefs.roleFamilies : []) {
+    const id = canonicalRoleFamily(value);
+    if (id) families.add(id);
+  }
   jobsList(data)
     .filter((job) =>
       ["approved", "applied"].includes(String(job.status || "")) ||

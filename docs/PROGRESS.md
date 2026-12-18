@@ -315,3 +315,28 @@ Phase 6 (part): core/semantic.mjs (TF-IDF fallback + cache), core/signals.mjs + 
 
 NOT TESTED: real Google sign-in, real hosted MCP servers, a live submission on a real Greenhouse/Lever/Ashby job, real free-provider keys, browser screenshots at 360/768/1280, fresh clone check, axe/Lighthouse.
 Not built: outreach v2, profile optimizer, practice/Q library, full prompt-5 rule limits per site type/adaptive pacing, Playwright submit route gate (unit gate still prepared+policy).
+
+## Audit pass (2026-12-19)
+
+Bugs found and fixed:
+- `web/pages/today.js`: "Open application" from Today's help card assigned to the read-only `ctx.state` getter and threw. Now it sets `ctx.state.openApplicationId` on the shared state object.
+- Settings > Advanced: "Go live" set `applyMode = "live"` but left `autoSubmitApproved` false, so the policy blocked every live submit with `auto-submit-disabled`. "Go live" now sets both; added "Back to test mode".
+- Approving a job from the UI called `apply()` without `notify`, so a live submit sent no notification. `prepareAndApplyNow` now takes a `notify` callback and routes/approvals.mjs passes the real notifier.
+- `prepareAndApplyNow` called `apply({})` for ALL prepared applications, so approving one job could submit older prepared apps. `apply()` now accepts `payload.jobIds` / `payload.applicationIds` and the UI path scopes to the approved jobs.
+- `apply/runner.mjs`: a successful live submit now sets the job to `applied` with `appliedAt`; live submit loads the selected resume bytes from the resume store (`readResume`); each job uses its own `applicationFields` entry (was always candidates[0]).
+- `jobInsights` callers passed only `{preferences, settings}` so "Skills overlap" was always 0 in the UI; `web/store.js` now passes the full structured profile. Scanner no longer stores stale insights; the UI computes them fresh.
+- `core/semantic.mjs` is now used by `whyRank` ("Text similarity" component, 0-10) with a shared cache; weights sum to 100.
+- `core/resume-library.mjs`: `resumeTextFromProfile` dropped structured project/experience summaries and bullets; `jobKeywords` only took the first 60 words, so 90% of jobs scored 0% resume fit. Fixed both (profile text 377 -> 5910 chars; 107 sampled jobs: 1 zero, avg 16, max 46).
+- `core/prepare.mjs`: role names saved in the profile ("software engineer", "aiml engineer") did not map to role families, so Prepare showed 0 skills. Added `canonicalRoleFamily` + fallback for unknown roles.
+- `server.mjs`: `/login` (linked from docs/DEPLOY.md) returned 404; it now serves `login.html`.
+- UI after approve now reports the real outcome (prepared / test mode / submitted / blocked) through `queuedOutcome`.
+
+Removed dead files (not imported by app or tests):
+- `job-alerts.mjs` + `tests/job-alerts.test.mjs` (duplicate of intake/parsers.mjs alert parsing)
+- `web/pages/apply-queue.js` (unreachable route; no nav link, no API)
+- `profile-evidence.css` (no reference)
+- `scripts/audit-dead.mjs` (temporary audit helper)
+
+Checks after the audit: `npm test` 278 pass 0 fail; `npm run lint` 0 errors 3 pre-existing warnings; `npm run typecheck` exit 0; `npm run smoke` SMOKE OK.
+Live checks (headless Chrome + API against 127.0.0.1:8765): Today, Jobs, Applications, Prepare, Profile, Settings load with 0 console/page errors; job drawer shows 7-component Why this rank, Text similarity, Resume for this job; Prepare lists roles and 10 skill rows after role click; Today help card opens the drawer; approve -> prepare in test mode, help note, resume-fit/select, manual_applied -> job status applied (workspace DB restored afterwards).
+NOT TESTED: live submission to a real employer page (Playwright form fill + submit), real Google sign-in, real MCP servers, real free-provider keys, Windows autostart.

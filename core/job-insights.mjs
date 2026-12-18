@@ -7,6 +7,7 @@ import {
   normalizeLocationDetailed,
   seniorityCheck,
 } from "./match.mjs";
+import { semanticScore } from "./semantic.mjs";
 
 // FX table date. Update this date when the rates below change.
 export const FX_DATE = "2026-12-18";
@@ -240,17 +241,26 @@ export function whyRank(job = {}, profile = {}, preferences = profile.preference
   const roleHit = families.some((f) =>
     title.includes(String(f).toLowerCase().split(/[-_ ]/)[0]),
   );
-  const rolePoints = families.length ? (roleHit ? 30 : 6) : 20;
-  components.push({ key: "role", label: "Role fit", points: rolePoints, max: 30 });
+  const rolePoints = families.length ? (roleHit ? 25 : 5) : 18;
+  components.push({ key: "role", label: "Role fit", points: rolePoints, max: 25 });
   // Skills overlap
   const skills = skillOverlap(job, profile);
-  const skillPoints = Math.round(skills.ratio * 30);
+  const skillPoints = Math.round(skills.ratio * 25);
   components.push({
     key: "skills",
     label: "Skills overlap",
     points: skillPoints,
-    max: 30,
+    max: 25,
     detail: skills.matched.slice(0, 5).join(", "),
+  });
+  // Text similarity between the job and the full profile (local TF-IDF).
+  const semantic = semanticScore(job, profile);
+  components.push({
+    key: "semantic",
+    label: "Text similarity",
+    points: Math.round(semantic / 10),
+    max: 10,
+    detail: `${semantic}% word match`,
   });
   // Location
   const loc = locationChips(job);

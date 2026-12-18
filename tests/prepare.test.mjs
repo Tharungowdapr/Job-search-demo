@@ -5,6 +5,8 @@ import {
   computeGaps,
   buildStudyPlan,
   listInterviews,
+  canonicalRoleFamily,
+  roleFamiliesFor,
 } from "../core/prepare.mjs";
 
 const jobs = Array.from({ length: 4 }, (_, i) => ({
@@ -31,6 +33,30 @@ test("aggregation counts skill demand from job descriptions and labels sources",
   assert.equal(pytorch.level, "Missing");
   assert.equal(pytorch.source, "your jobs");
   assert.ok(out.rows.some((r) => r.baseline));
+});
+
+test("saved role labels map to families and return skills", () => {
+  assert.equal(canonicalRoleFamily("software engineer"), "sde-backend");
+  assert.equal(canonicalRoleFamily("aiml engineer"), "ml-engineer");
+  assert.equal(canonicalRoleFamily("ml-engineer"), "ml-engineer");
+  const out = aggregateRoleSkills({
+    jobs: [
+      { id: "b1", title: "Backend Engineer", description: "Python and SQL. REST APIs with Docker.", firstSeenAt: new Date().toISOString() },
+      { id: "b2", title: "Software Engineer", description: "Python, SQL and Git.", firstSeenAt: new Date().toISOString() },
+    ],
+    role: "software engineer",
+    days: 90,
+    profile: { skills: ["python"] },
+  });
+  assert.equal(out.total, 2);
+  assert.ok(out.rows.length > 0, "rows are not empty for a saved role label");
+  assert.ok(out.rows.some((r) => r.name === "python" && r.count === 2));
+  const families = roleFamiliesFor({
+    structuredProfile: { preferences: { roleFamilies: ["aiml engineer", "software engineer"] } },
+    jobs: [],
+  });
+  assert.ok(families.includes("ml-engineer"));
+  assert.ok(families.includes("sde-backend"));
 });
 
 test("evidence matching marks Proven from project text with a quote", () => {

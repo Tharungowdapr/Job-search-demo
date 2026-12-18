@@ -279,13 +279,42 @@ export async function saveProfile(profile) {
 }
 
 export async function decideJobs(jobIds, decision) {
-  if (!jobIds.length) return;
-  await apiJson("/api/jobs/decide", {
+  if (!jobIds.length) return null;
+  const result = await apiJson("/api/jobs/decide", {
     method: "POST",
     body: JSON.stringify({ jobIds, decision, source: "ui" }),
   });
   await refreshFromServer();
   await refreshStatus();
+  return result;
+}
+
+/** Plain-text summary of what happened after approving jobs. */
+export function queuedOutcome(result) {
+  const queued = result?.queued;
+  if (!queued) return "";
+  if (queued.error) return `Approved, but preparation failed: ${queued.error}`;
+  const applied = queued.applied || {};
+  const prepared = queued.prepared || {};
+  if (applied.skipped === "test-mode")
+    return prepared.needsHelp
+      ? "Prepared, but it needs your help. Test mode: nothing was submitted."
+      : "Prepared. Test mode: nothing was submitted.";
+  if (Array.isArray(applied.results)) {
+    if (applied.results.some((item) => item.outcome === "submitted"))
+      return "Application submitted. The confirmation is saved on the Applications page.";
+    const blocked = applied.results.find(
+      (item) => item.outcome === "blocked" || item.outcome === "needs_help",
+    );
+    if (blocked)
+      return `Not submitted: ${(blocked.reasons || [blocked.outcome]).join(", ")}`;
+  }
+  if (applied.needsHelp || queued.needsHelp)
+    return "Needs your help on the Applications page.";
+  if (prepared.needsHelp)
+    return "Prepared, but it needs your help on the Applications page.";
+  if (prepared.prepared) return "Prepared. Open Applications to review it.";
+  return "";
 }
 
 export async function setPaused(paused) {
@@ -452,10 +481,13 @@ export function heldReasons(job) {
 
 /** Insights stored at scan time, or computed on the fly for older jobs. */
 export function jobInsight(job) {
-  if (job.insights) return job.insights;
   const profile = store.data?.structuredProfile || store.data?.profile || {};
   const preferences = profile.preferences || profile || {};
-  return jobInsights(job, { preferences, settings: store.data?.settings || {} });
+  return jobInsights(job, {
+    ...profile,
+    preferences,
+    settings: store.data?.settings || {},
+  });
 }
 
 export function badgeList(job) {
