@@ -4,6 +4,7 @@ import { addAnswer, suggestAnswer } from "../core/answer-bank.mjs";
 import { createNotifier } from "../notify/index.mjs";
 import { createTaskQueue } from "../agent/queue.mjs";
 import { getNotificationsConfig } from "../services/app-secrets.mjs";
+import { listResumes } from "../resume-store.mjs";
 import {
   prepareAndApplyNow,
   queueApplicationWork,
@@ -161,15 +162,22 @@ export async function handleApprovals(ctx, req, res, url) {
     application.unknownFields = (application.unknownFields || []).filter(
       (item) => item !== target.label,
     );
-    try {
-      addAnswer(data, {
-        question: target.label,
-        answer,
-        scope: "global",
-        source: "application-answer",
-      });
-    } catch {
-      // Existing answer is fine.
+    if (input.remember !== false) {
+      const scope = ["global", "company", "ats"].includes(input.scope)
+        ? input.scope
+        : "global";
+      try {
+        addAnswer(data, {
+          question: target.label,
+          answer,
+          scope,
+          company: scope === "company" ? application.company || null : null,
+          ats: scope === "ats" ? application.adapter || null : null,
+          source: "application-answer",
+        });
+      } catch {
+        // Existing answer is fine.
+      }
     }
     const remaining = fields.filter((field) => field.required && !field.value);
     let queued = null;
@@ -200,6 +208,67 @@ export async function handleApprovals(ctx, req, res, url) {
   const appHelpRoute = url.pathname.match(
     /^\/api\/applications\/([0-9a-zA-Z-]+)\/help$/,
   );
+  if (appHelpRoute && req.method === "GET") {
+    const data = await readState();
+    if (!data) return send(res, 404, { error: "Workspace not found." });
+    const application = (data.applications || []).find(
+      (item) => item.id === appHelpRoute[1],
+    );
+    if (!application)
+      return send(res, 404, { error: "Application not found." });
+    const job = (data.jobs || []).find((item) => item.id === application.jobId);
+    const resumes = await listResumes({ dataDirectory: DATA_DIR });
+    const adapter = application.adapter && application.adapter !== "unsupported"
+      ? application.adapter
+      : null;
+    const fields = application.fields || [];
+    const missing = [
+      ...new Set([
+        ...(application.unknownFields || []),
+        ...fields
+          .filter(
+            (field) =>
+              field.required &&
+              !field.value &&
+              !["file", "checkbox", "hidden"].includes(field.type),
+          )
+          .map((field) => field.label),
+      ]),
+    ];
+    const suggestions = missing.map((label) => {
+      const suggested = suggestAnswer(label, data, {
+        company: application.company || job?.company || null,
+        ats: adapter,
+      });
+      const source = suggested.source || "none";
+      return {
+        label,
+        answer: suggested.answer || "",
+        source,
+        confidence: suggested.answer
+          ? String(source).startsWith("answer-bank")
+            ? "high"
+            : "medium"
+          : "none",
+        needsConfirm: Boolean(suggested.needsConfirm),
+      };
+    });
+    return send(res, 200, {
+      application,
+      resumes: resumes.map((item) => ({
+        id: item.id,
+        originalName: item.originalName,
+      })),
+      suggestions,
+      job: job
+        ? {
+            id: job.id,
+            url: job.url || "",
+            applyUrl: job.applyUrl || job.url || "",
+          }
+        : null,
+    });
+  }
   if (appHelpRoute && req.method === "POST") {
     const input = (await readJson(req, 20_000).catch(() => ({}))) || {};
     const data = await readState();
@@ -242,6 +311,75 @@ export async function handleApprovals(ctx, req, res, url) {
       application.notes = `${application.notes ? `${application.notes}\n` : ""}${String(input.text || "").slice(0, 4000)}`;
       history.push({ state: application.state, at: now, note: "Owner added information" });
       application.updatedAt = now;
+    } else if (action === "override") {
+      const resumeId = String(input.resumeId || "").trim();
+      if (resumeId) {
+        const resumes = await listResumes({ dataDirectory: DATA_DIR });
+        if (!resumes.some((item) => item.id === resumeId))
+          return send(res, 404, { error: "Resume not found." });
+        application.resumeId = resumeId;
+      }
+      const text =
+        typeof input.coverLetterText === "string"
+          ? input.coverLetterText.trim().slice(0, 6000)
+          : "";
+      if (text) {
+        application.overrideCoverLetter = text;
+        application.coverLetter = {
+          ...(application.coverLetter || {}),
+          text,
+          source: "owner-override",
+          wordCount: text.split(/\s+/).filter(Boolean).length,
+        };
+        for (const field of application.fields || []) {
+          if (
+            field.value &&
+            /why|motivat|cover letter|about you|interest/i.test(field.label || "")
+          ) {
+            field.value = text;
+            field.source = "owner-override";
+            field.needsConfirm = false;
+          }
+        }
+      }
+      if (input.alternativeApplyUrl !== undefined) {
+        const link = String(input.alternativeApplyUrl || "").trim().slice(0, 500);
+        if (link && !/^https?:\/\//i.test(link))
+          return send(res, 400, {
+            error: "The apply link must start with http:// or https://.",
+          });
+        application.alternativeApplyUrl = link || null;
+      }
+      application.updatedAt = now;
+      history.push({
+        state: application.state,
+        at: now,
+        note: "Owner updated the resume, cover letter or apply link",
+      });
+    } else if (action === "attachment") {
+      const name = String(input.name || "").trim().slice(0, 120);
+      const link = String(input.url || "").trim().slice(0, 500);
+      if (!name) return send(res, 400, { error: "Give the file or link a name." });
+      if (!/^https?:\/\//i.test(link))
+        return send(res, 400, {
+          error: "The attachment link must start with http:// or https://.",
+        });
+      const attachment = {
+        id: `att-${Date.now().toString(36)}`,
+        name,
+        url: link,
+        addedAt: now,
+      };
+      application.attachments = [
+        ...(application.attachments || []),
+        attachment,
+      ].slice(0, 20);
+      application.updatedAt = now;
+      history.push({
+        state: application.state,
+        at: now,
+        note: `Attachment added: ${name}`,
+      });
     } else if (action === "continue") {
       const remaining = (application.fields || []).filter(
         (field) => field.required && !field.value,

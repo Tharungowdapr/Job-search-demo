@@ -266,7 +266,9 @@ function openApplicationDrawer(id, ctx) {
   if (!app) return;
   const info = appInfo(app);
   const job = (data.jobs || []).find((item) => item.id === app.jobId);
-  const resume = (store.resumes || []).find((item) => item.id === app.resumeId);
+  const resumes = store.resumes || [];
+  const resume = resumes.find((item) => item.id === app.resumeId);
+  const applyLink = app.alternativeApplyUrl || job?.applyUrl || job?.url || "";
   const timeline = [];
   if (Array.isArray(app.history))
     for (const entry of app.history)
@@ -410,9 +412,23 @@ function openApplicationDrawer(id, ctx) {
           <button type="button" class="btn btn-secondary btn-sm" id="help-manual-applied">I applied manually</button>
           <button type="button" class="btn btn-danger btn-sm" id="help-skip">Close as not applying</button>
           <button type="button" class="btn btn-primary btn-sm" id="help-continue">Save &amp; continue</button>
-          ${job?.url ? `<a class="btn btn-secondary btn-sm" href="${escapeHtml(job.url)}" target="_blank" rel="noopener noreferrer">Open form in my browser</a>` : ""}
+          ${applyLink ? `<a class="btn btn-secondary btn-sm" href="${escapeHtml(applyLink)}" target="_blank" rel="noopener noreferrer">Open apply page</a>` : ""}
         </div>
         <div class="small muted" id="help-action-status" role="status"></div>
+        <div id="help-suggestions"></div>
+        <details class="collapsible">
+          <summary>Resume, cover letter and extra files</summary>
+          <div class="collapsible-body stack-sm">
+            ${resumes.length ? `<label class="field"><span>Resume for this application</span><select id="help-resume"><option value="">Keep current resume</option>${resumes.map((item) => `<option value="${escapeHtml(item.id)}" ${item.id === app.resumeId ? "selected" : ""}>${escapeHtml(item.originalName || item.name || "Resume")}</option>`).join("")}</select></label>` : ""}
+            <label class="field"><span>Cover letter for this application</span><textarea id="help-cover-letter" rows="4" maxlength="6000" placeholder="Optional: paste a cover letter for this application">${escapeHtml(app.coverLetter?.text || "")}</textarea></label>
+            <label class="field"><span>Apply page link</span><input type="url" id="help-apply-url" maxlength="500" value="${escapeHtml(applyLink)}" /></label>
+            <div><button type="button" class="btn btn-secondary btn-sm" id="help-save-override">Save resume, cover letter and link</button></div>
+            <label class="field"><span>Attachment name</span><input type="text" id="help-attach-name" maxlength="120" placeholder="Portfolio or certificate" /></label>
+            <label class="field"><span>Attachment link (https://...)</span><input type="url" id="help-attach-url" maxlength="500" placeholder="https://..." /></label>
+            <div><button type="button" class="btn btn-secondary btn-sm" id="help-add-attachment">Add attachment</button></div>
+            <div id="help-attachments">${(app.attachments || []).length ? `<ul class="checklist-bullets">${app.attachments.map((item) => `<li><a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.name)}</a></li>`).join("")}</ul>` : `<p class="small muted" style="margin:0">No extra files added.</p>`}</div>
+          </div>
+        </details>
       </section>
 
       <section>
@@ -510,10 +526,17 @@ function openApplicationDrawer(id, ctx) {
         return;
       }
       button.disabled = true;
+      const rememberBox = dialog.querySelector(
+        `[data-remember-suggestion="${CSS.escape(label)}"]`,
+      );
       try {
         await apiJson(`/api/applications/${encodeURIComponent(id)}/answer`, {
           method: "POST",
-          body: JSON.stringify({ label, answer }),
+          body: JSON.stringify({
+            label,
+            answer,
+            ...(rememberBox ? { remember: rememberBox.checked } : {}),
+          }),
         });
         toast("Answer saved - continuing");
         await refreshFromServer();
@@ -585,6 +608,60 @@ function openApplicationDrawer(id, ctx) {
   dialog
     .querySelector("#help-continue")
     ?.addEventListener("click", () => helpCall("continue"));
+  dialog
+    .querySelector("#help-save-override")
+    ?.addEventListener("click", () => {
+      const resumeId = dialog.querySelector("#help-resume")?.value || "";
+      const coverLetterText =
+        dialog.querySelector("#help-cover-letter")?.value.trim() || "";
+      const alternativeApplyUrl =
+        dialog.querySelector("#help-apply-url")?.value.trim() || "";
+      helpCall("override", {
+        resumeId,
+        coverLetterText,
+        alternativeApplyUrl,
+      });
+    });
+  dialog
+    .querySelector("#help-add-attachment")
+    ?.addEventListener("click", () => {
+      const name = dialog.querySelector("#help-attach-name")?.value.trim() || "";
+      const url = dialog.querySelector("#help-attach-url")?.value.trim() || "";
+      if (!name || !url) {
+        toast("Add a name and a link first.", { error: true });
+        return;
+      }
+      helpCall("attachment", { name, url });
+    });
+  // Suggested answers with confidence for missing fields.
+  apiJson(`/api/applications/${encodeURIComponent(id)}/help`)
+    .then((info) => {
+      const box = dialog.querySelector("#help-suggestions");
+      if (!box || !info?.suggestions?.length) return;
+      box.innerHTML = `<div class="stack-sm">${info.suggestions
+        .map(
+          (item) => `<div class="card card-tight">
+            <div class="small"><strong>${escapeHtml(item.label)}</strong> <span class="badge">${item.confidence === "high" ? "High confidence" : item.confidence === "medium" ? "Medium confidence" : "No suggestion yet"}</span></div>
+            ${item.answer ? `<p class="small" style="margin:4px 0">${escapeHtml(item.answer.slice(0, 220))}</p>
+              <div class="row">
+                <label class="check"><input type="checkbox" data-use-suggestion="${escapeHtml(item.label)}" /><span>Use this suggestion</span></label>
+                <label class="check"><input type="checkbox" data-remember-suggestion="${escapeHtml(item.label)}" checked /><span>Remember for future</span></label>
+              </div>` : `<p class="small muted" style="margin:4px 0">Add this in Profile or Answer Bank to reuse it.</p>`}
+          </div>`,
+        )
+        .join("")}</div>`;
+      box.querySelectorAll("[data-use-suggestion]").forEach((check) =>
+        check.addEventListener("change", () => {
+          const label = check.dataset.useSuggestion;
+          const entry = info.suggestions.find((s) => s.label === label);
+          const input = dialog.querySelector(
+            `[data-answer-input="${CSS.escape(label)}"]`,
+          );
+          if (input && check.checked && entry?.answer) input.value = entry.answer;
+        }),
+      );
+    })
+    .catch(() => {});
   dialog
     .querySelector("#drawer-save-notes")
     .addEventListener("click", async () => {

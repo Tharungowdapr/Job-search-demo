@@ -543,6 +543,9 @@ export function createApplyHandlers({
                   : "The form was filled but the site did not confirm the submission. Check the application.",
                 priority: submitted?.ok ? 3 : 4,
                 force: true,
+                url: `${String(
+                  process.env.NORTHSTAR_PUBLIC_URL || "http://127.0.0.1:8765",
+                ).replace(/\/$/, "")}/#applications`,
               });
             } catch {
               // A notification failure must never fail the submission.

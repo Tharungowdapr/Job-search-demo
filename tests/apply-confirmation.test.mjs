@@ -86,6 +86,7 @@ test("successful live submit notifies the owner and records confirmation history
   );
   assert.equal(notifications.length, 1);
   assert.match(notifications[0].title, /Applied: ML Engineer/);
+  assert.match(notifications[0].url, /#applications$/);
 });
 
 test("apply only touches the jobs in the request and marks them applied", async () => {
