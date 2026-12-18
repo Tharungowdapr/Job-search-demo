@@ -277,3 +277,11 @@ SMOKE OK
 - `node --test`: 246 pass, 0 fail. `tsc` clean. Lint 0 errors, 1 warning.
 - `node scripts/smoke.mjs`: `SMOKE OK`.
 - NOT TESTED: real Google sign-in, real hosted MCP sign-in, full apply runner, XSS sweep.
+
+## Prompt 3 continuation 2
+
+- Added Adzuna and Jooble providers (disabled by default; keys from env or entry). Host allowlist updated.
+- Added XSS HTML-line regression test `tests/xss.test.mjs`.
+- `node --test`: 247 pass, 0 fail. `tsc` clean. Lint 0 errors, 1 warning.
+- `node scripts/smoke.mjs`: `SMOKE OK`.
+- NOT TESTED: Adzuna/Jooble live API calls (keys missing), real Google/MCP sign-in, full accessibility pass.

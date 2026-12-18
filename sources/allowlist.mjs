@@ -28,6 +28,8 @@ export const PROVIDER_HOST_ALLOWLIST = Object.freeze({
   wellfound: ["wellfound.com"],
   instahyre: ["instahyre.com"],
   internshala: ["internshala.com"],
+  adzuna: ["adzuna.com"],
+  jooble: ["jooble.org"],
 });
 
 export function allowedHostsFor(providerId) {
