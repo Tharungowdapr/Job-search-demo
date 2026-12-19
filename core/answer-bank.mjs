@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { createSemanticIndex } from "./semantic.mjs";
 
 const STOPWORDS = new Set([
   "the",
@@ -38,6 +39,8 @@ const STOPWORDS = new Set([
   "i",
   "it",
 ]);
+
+const semanticIndex = createSemanticIndex();
 
 export function normalizeText(value = "") {
   return String(value)
@@ -130,7 +133,7 @@ export function addAnswer(
 export function findAnswer(
   answers = [],
   question,
-  { company = null, ats = null, threshold = 0.62 } = {},
+  { company = null, ats = null, threshold = 0.35 } = {},
 ) {
   const normalized = normalizeText(question);
   const fingerprint = questionFingerprint(question);
@@ -159,7 +162,7 @@ export function findAnswer(
   let best = null;
   let bestScore = 0;
   for (const entry of scoped) {
-    const score = similarity(question, entry.label);
+    const score = semanticIndex.cosine(question, entry.label);
     if (score > bestScore) {
       best = entry;
       bestScore = score;
