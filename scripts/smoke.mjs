@@ -35,6 +35,8 @@ import {
   refreshGoogleToken,
 } from "../services/google-oauth.mjs";
 import { createMcpManager } from "../mcp/manager.mjs";
+import { handlePrepare } from "../routes/prepare.mjs";
+import { handleIntake } from "../routes/intake.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "northstar-smoke-"));
@@ -523,6 +525,147 @@ try {
   );
   console.log(
     "PASS mcp mock: discovery, registration, PKCE, callback and tools",
+  );
+
+  // New phase-5 surfaces: optimizer, practice, offers, outreach, prep pack.
+  let smokeState = {
+    structuredProfile: {
+      identity: {
+        fullName: "Jane Example",
+        email: "jane@example.com",
+        phone: "+91 90000 00000",
+      },
+      summary: "Backend engineer building Python services and job tools.",
+      links: { github: "https://github.com/jane", linkedin: "https://linkedin.com/in/jane" },
+      skills: [{ name: "Python" }],
+      projects: [
+        {
+          name: "Job Tracker",
+          stack: ["Python"],
+          links: ["https://github.com/jane/tracker"],
+          bullets: [{ text: "Built a Python tracker that cut search time by 50%" }],
+        },
+      ],
+      preferences: {},
+    },
+    jobs: [
+      {
+        id: "job-smoke-1",
+        company: "Acme",
+        title: "Backend Engineer",
+        description: "Python and SQL backend services",
+        score: 82,
+        url: "https://acme.example/jobs/1",
+      },
+    ],
+    auditLog: [],
+    contacts: [],
+    outreachEvents: [],
+    offers: [],
+    mockInterviews: [],
+  };
+  const smokeOut = {};
+  const smokeCtx = {
+    DATA_DIR: tempDir,
+    input: {},
+    send: (_res, status, payload) => {
+      smokeOut.status = status;
+      smokeOut.body = payload;
+      return true;
+    },
+    readJson: async () => smokeCtx.input || {},
+    readState: async () => smokeState,
+    writeState: async (next) => {
+      smokeState = next;
+    },
+  };
+  const callRoute = async (handler, urlPath, method, input) => {
+    smokeCtx.input = input || {};
+    smokeOut.status = undefined;
+    smokeOut.body = undefined;
+    await handler(
+      smokeCtx,
+      { method },
+      { writeHead() {}, end() {} },
+      new URL(`http://127.0.0.1:8765${urlPath}`),
+    );
+    return { status: smokeOut.status, body: smokeOut.body };
+  };
+  const optimizeRes = await callRoute(handlePrepare, "/api/profile/optimize", "GET");
+  assert.equal(optimizeRes.status, 200);
+  assert.equal(typeof optimizeRes.body.score, "number");
+  assert.ok(optimizeRes.body.keywordCoverage);
+
+  const practiceStart = await callRoute(handlePrepare, "/api/practice/start", "POST", {
+    role: "Backend Engineer",
+    round: "coding",
+    difficulty: "medium",
+  });
+  assert.equal(practiceStart.status, 200);
+  const practiceAnswer = await callRoute(handlePrepare, "/api/practice/answer", "POST", {
+    sessionId: practiceStart.body.sessionId,
+    answer:
+      "I would use a hash map for O(n) time, for example I built a tracker and tested edge cases like empty input.",
+  });
+  assert.equal(practiceAnswer.status, 200);
+  assert.ok(practiceAnswer.body.record.total > 0);
+
+  const offerRes = await callRoute(handlePrepare, "/api/offers/parse", "POST", {
+    company: "Acme",
+    body: "Offer for the Backend Engineer role at Acme. CTC 12 LPA. Joining date: 2027-01-10. Deadline: 2026-12-25.",
+  });
+  assert.equal(offerRes.status, 200);
+  assert.equal(offerRes.body.offer.ctcAnnualInr > 0, true);
+  const compareRes = await callRoute(handlePrepare, "/api/offers/compare", "POST", {});
+  assert.equal(compareRes.status, 200);
+  assert.equal(compareRes.body.winner.company, "Acme");
+
+  const outreachPlan = await callRoute(handleIntake, "/api/outreach/plan", "GET");
+  assert.equal(outreachPlan.status, 200);
+  assert.ok(outreachPlan.body.plan.targets.some((target) => target.company === "Acme"));
+  const outreachDraft = await callRoute(handleIntake, "/api/outreach/drafts", "POST", {
+    kind: "recruiter",
+    jobId: "job-smoke-1",
+    contact: { name: "Ravi" },
+  });
+  assert.equal(outreachDraft.status, 200);
+  assert.equal(outreachDraft.body.autoSend, false);
+  assert.match(outreachDraft.body.subject, /Acme/);
+  const outreachLogged = await callRoute(handleIntake, "/api/outreach/events", "POST", {
+    kind: "recruiter",
+    template: "recruiter",
+    channel: "linkedin",
+    type: "sent",
+    jobId: "job-smoke-1",
+  });
+  assert.equal(outreachLogged.status, 200);
+  assert.equal(outreachLogged.body.analytics.totals.sent, 1);
+
+  const addedInterview = await callRoute(handlePrepare, "/api/prepare/interviews", "POST", {
+    company: "Acme",
+    role: "Backend Engineer",
+    round: "Technical",
+    at: new Date(Date.now() + 4 * 86_400_000).toISOString(),
+  });
+  assert.equal(addedInterview.status, 201);
+  const interviewId = addedInterview.body.interview?.id || addedInterview.body.id;
+  const prepRes = await callRoute(
+    handlePrepare,
+    `/api/prepare/interview/${encodeURIComponent(interviewId)}/prep`,
+    "GET",
+  );
+  assert.equal(prepRes.status, 200);
+  assert.ok(prepRes.body.pack.topics.length > 0);
+  const calendarRes = await callRoute(
+    handlePrepare,
+    `/api/prepare/interview/${encodeURIComponent(interviewId)}/calendar`,
+    "POST",
+    {},
+  );
+  assert.equal(calendarRes.status, 200);
+  assert.ok(calendarRes.body.added > 0);
+  console.log(
+    "PASS new tools: optimizer, practice, offers, outreach, prep pack + study blocks",
   );
 
   console.log("SMOKE OK");

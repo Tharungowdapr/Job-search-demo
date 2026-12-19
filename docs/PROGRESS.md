@@ -340,3 +340,34 @@ Removed dead files (not imported by app or tests):
 Checks after the audit: `npm test` 278 pass 0 fail; `npm run lint` 0 errors 3 pre-existing warnings; `npm run typecheck` exit 0; `npm run smoke` SMOKE OK.
 Live checks (headless Chrome + API against 127.0.0.1:8765): Today, Jobs, Applications, Prepare, Profile, Settings load with 0 console/page errors; job drawer shows 7-component Why this rank, Text similarity, Resume for this job; Prepare lists roles and 10 skill rows after role click; Today help card opens the drawer; approve -> prepare in test mode, help note, resume-fit/select, manual_applied -> job status applied (workspace DB restored afterwards).
 NOT TESTED: live submission to a real employer page (Playwright form fill + submit), real Google sign-in, real MCP servers, real free-provider keys, Windows autostart.
+
+## Remaining Prompt 5 phases (2026-12-19)
+
+Phase A - stuck-application help:
+- `GET /api/applications/:id/help` lists missing-field suggestions with confidence (answer bank = high, profile = medium), saved resumes and apply links.
+- `POST /api/applications/:id/help` adds `override` (resume id, cover letter text, alternative apply link) and `attachment` (http/https link only) actions, recorded in history and audit log. Answer save now supports `remember=false` and global/company/ats scope.
+- Application drawer: suggestions with "Use this suggestion" and "Remember for future"; collapsible resume / cover letter / apply link form; attachment list. Apply notifications include a deep link to `#applications`.
+
+Phase B - interview prep view:
+- `seed/role-baselines.json` and `seed/resources.json` load in `core/prepare.mjs` (built-in fallback). Skill rows and gaps carry free resource links.
+- `GET /api/prepare/interview/:id/prep` (prep pack from matched job + profile projects, study plan, coverage), `/prep/download?format=html|md|docx`, `POST /prep/calendar` (study blocks in `calendarEvents` with `kind: "study"`, deduped, audit logged; `listInterviews` skips them).
+- Prepare UI: "Prep pack" button per interview opens topics, round questions, STAR stories, checklist, study blocks, downloads, "Mark prepared" and "Add study blocks to calendar".
+
+Phase C - AI settings:
+- `/api/llm` `providerInfo` covers all 14 providers with label, key URL, hint, static models, free notes, rate limits, `piiSafe` and tier (free/paid/local).
+- Settings > AI: provider picker shows every provider with tier; "Free pool" card builds routes in free-pool order from saved keys; usage and budget card shows calls, tokens, recent rows and saves warn/stop USD; privacy mode toggle sets `settings.privacyMode = local_only`.
+- Privacy wiring: `llm/task-call.mjs` `json`/`text` accept `pii` and allow only Ollama or pii-safe routes when privacy mode is on; resume reading, application answer drafts, job scoring and email classification pass `pii: true`.
+
+Phase D - outreach page, profile optimizer, practice copilot, offers:
+- New Outreach page (side nav + mobile tab bar + Today card): weekly referral goal, Monday targets with people-search links, manual target search, draft builder with fact check, copy and log-as-sent, warm follow-ups, contacts with status updates, results by template, startup lane, recent activity. `/api/outreach/plan` now returns contacts and events.
+- `core/profile-optimizer.mjs` + `GET /api/profile/optimize` + Profile optimizer card: missing basics/summary/links, skills without proof, projects without bullets/numbers/links/stack, experience checks, missing job keywords and coverage.
+- `interview/questions.mjs` question bank and `/api/practice/questions|start|answer|summary` using `interview/mock.mjs` scoring; Prepare page Practice copilot card.
+- Offer routes `/api/offers|parse|compare|negotiation|remove` using `interview/offer.mjs`; Prepare page Offer compare card with deadline reminders and negotiation note draft.
+- Wired formerly test-only modules: `interview/mock.mjs`, `interview/offer.mjs`. Still test-only (not wired to UI): `job-export.mjs`, `llm/model-routing.mjs`, `services/logger.mjs`.
+
+Phase E - verification:
+- New tests: application-help (4), interview-prep-view (5), task-privacy (4), llm-key-leak (3), outreach-view (3), profile-optimizer (4), practice-offer (6). Total 307 pass, 0 fail.
+- `npm run lint`: 0 errors (3 pre-existing warnings); `npm run typecheck`: exit 0; `npm run smoke`: SMOKE OK (now also covers optimizer, practice, offers, outreach, prep pack and study blocks); `npm audit --omit=dev`: 0 vulnerabilities.
+- Headless Chrome (system Chrome) at 360x740, 768x1024 and 1280x900: all 7 routes load with 0 console/page errors and no horizontal overflow (Settings AI, Data, Advanced tabs also checked). Screenshots in temp folder (not committed). Workspace DB row was snapshotted and restored after UI flows.
+- UI flows seen working: Settings AI shows usage, privacy toggle, free-pool card and all 14 provider options; Practice start -> score 60/100 with rubric feedback; Prep pack panel opens, study blocks add to calendar ("Added to calendar"); offer email parsed (Acme, 12 LPA, dates), compare + negotiation note render; Outreach draft created, logged as sent (weekly goal 1 of 10, activity row), contact added; Profile optimizer shows score 62/100 with fixes; application help drawer shows override fields and saves a cover letter.
+- NOT TESTED: live submit to a real employer page, real Google sign-in, real MCP servers, real provider keys (free or paid) including privacy mode against a real hosted provider, Windows autostart, fresh-clone test (see below if completed).
