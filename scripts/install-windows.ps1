@@ -13,8 +13,11 @@ try {
     }
     Copy-Item -LiteralPath $source -Destination $target -Recurse
     Set-Location -LiteralPath $target
-    & npm.cmd ci --omit=dev
-    if ($LASTEXITCODE) { throw 'Dependency setup failed. Run npm ci --omit=dev in the Northstar folder to retry.' }
+    # SQLite ships a Windows binary. Skip npm's implicit binding.gyp build.
+    & npm.cmd ci --omit=dev --ignore-scripts
+    if ($LASTEXITCODE) { throw 'Dependency setup failed. Run npm ci --omit=dev --ignore-scripts in the Northstar folder to retry.' }
+    & $node -e "const Database = require('better-sqlite3'); const db = new Database(':memory:'); db.prepare('SELECT 1').get(); db.close();"
+    if ($LASTEXITCODE) { throw 'The bundled SQLite binary could not load for this Node.js installation.' }
     & npm.cmd exec -- playwright install chromium
     if ($LASTEXITCODE) { throw 'Chromium setup failed.' }
     & .\scripts\open-desktop.ps1 -InstallShortcut
