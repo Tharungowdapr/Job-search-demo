@@ -126,9 +126,26 @@ async function readControls(page, fingerprintKey) {
               style.visibility !== "hidden" &&
               style.display !== "none"
             );
+            const combobox =
+              el.getAttribute("role") === "combobox" ||
+              /select__input/.test(el.className || "");
+            const container = combobox
+              ? el.closest(
+                  ".select-shell, .select__container, .select-container, [class*='select__container']",
+                )
+              : null;
+            const selectedValue = combobox
+              ? (
+                  container?.querySelector(
+                    ".select__single-value, .select__multi-value__label",
+                  )?.textContent || ""
+                ).trim()
+              : "";
             return {
               index,
               tag: el.tagName.toLowerCase(),
+              combobox,
+              selectedValue,
               type: (
                 el.type ||
                 (el.isContentEditable ? "contenteditable" : el.tagName)
@@ -145,16 +162,18 @@ async function readControls(page, fingerprintKey) {
                 /password|social security|\bssn\b|national id|tax id|passport|bank account|account number|date of birth|\bdob\b/i.test(
                   `${labels} ${group} ${el.name || ""} ${el.id || ""} ${el.autocomplete || ""}`,
                 ),
-              value:
-                el.type === "file"
-                  ? el.files?.[0]?.name || ""
-                  : el.type === "checkbox" || el.type === "radio"
-                    ? el.checked
-                      ? "checked"
-                      : ""
-                    : el.isContentEditable
-                      ? el.innerText
-                      : el.value || "",
+                              value:
+                combobox
+                  ? selectedValue || el.value || ""
+                  : el.type === "file"
+                    ? el.files?.[0]?.name || ""
+                    : el.type === "checkbox" || el.type === "radio"
+                      ? el.checked
+                        ? "checked"
+                        : ""
+                      : el.isContentEditable
+                        ? el.innerText
+                        : el.value || "",
               optionValue: el.type === "radio" ? el.value : "",
               options:
                 el.tagName === "SELECT"
@@ -310,11 +329,21 @@ async function fillRecognizedFields(sessionId, profile, allowFill = true) {
   const { page, resume, fingerprintKey } = session;
   const { controls, frames } = await readControls(page, fingerprintKey);
   const barriers = detectHumanBarriers(page, controls);
+  const isRiskyField = (item) =>
+    item.combobox ||
+    /location|city/i.test(`${item.label || ""} ${item.name || ""} ${item.id || ""}`);
+  const orderedControls = [...controls].sort(
+    (a, b) => Number(isRiskyField(a)) - Number(isRiskyField(b)),
+  );
   const fields = [];
   let filledCount = 0;
-  for (const field of controls) {
+  for (const field of orderedControls) {
     const frame = frames[field.frameIndex];
-    const locator = frame.locator(`[data-northstar-field="${field.index}"]`);
+    const locator = field.id
+      ? frame.locator(`#${field.id}`)
+      : field.name
+        ? frame.locator(`[name="${field.name}"]`)
+        : frame.locator(`[data-northstar-field="${field.index}"]`);
     let source = "";
     let value = "";
     if (
@@ -344,13 +373,115 @@ async function fillRecognizedFields(sessionId, profile, allowFill = true) {
       filledCount += 1;
     } else if (
       allowFill &&
+      !field.disabled &&
+      !field.readOnly &&
+      field.type === "checkbox" &&
+      !field.value
+    ) {
+      const label = `${field.label} ${field.name} ${field.group}`.toLowerCase();
+      if (/agree|consent|terms|privacy|authorize|confirm|acknowledge/.test(label)) {
+        await locator.check().catch(() => {});
+        source = "standard-consent";
+        value = "checked";
+        filledCount += 1;
+      }
+    } else if (
+      allowFill &&
+      field.combobox &&
+      !field.disabled &&
+      !field.readOnly &&
+      !field.value
+    ) {
+      const mapped = profileValue(field, profile);
+      if (mapped?.value) {
+        const fact = profile.factProvenance?.[mapped.key];
+        if (!(fact && !fact.confirmedAt)) {
+          await locator.click().catch(() => {});
+          await locator.fill(String(mapped.value)).catch(() => {});
+          await page.waitForTimeout(800);
+          const option = frame
+            .locator(".select__option")
+            .filter({ hasText: String(mapped.value) })
+            .first();
+          if (await option.count().catch(() => 0)) {
+            await option.click({ force: true }).catch(() => {});
+            await page.waitForTimeout(400);
+            source = fact
+              ? `Confirmed resume fact: ${mapped.key}`
+              : `User-confirmed profile: ${mapped.key}`;
+            value = String(mapped.value);
+            filledCount += 1;
+          }
+          await locator.evaluate((el, val) => {
+            let node = el;
+            for (let i = 0; i < 10 && node; i += 1) {
+              node = node.parentElement;
+              const hidden = node?.querySelector(
+                "input.remix-css-1a0ro4n-requiredInput",
+              );
+              if (hidden) {
+                hidden.value = val;
+                hidden.dispatchEvent(new Event("input", { bubbles: true }));
+                hidden.dispatchEvent(new Event("change", { bubbles: true }));
+                return;
+              }
+            }
+          }, value || String(mapped.value));
+        }
+      }
+    } else if (
+      allowFill &&
+      !field.sensitive &&
+      !field.disabled &&
+      !field.readOnly &&
+      /location|city/i.test(`${field.label} ${field.name} ${field.id}`) &&
+      !field.value
+    ) {
+      const mapped = profileValue(field, profile);
+      if (mapped?.value) {
+        const fact = profile.factProvenance?.[mapped.key];
+        if (!(fact && !fact.confirmedAt)) {
+          await locator.click().catch(() => {});
+          await locator.fill(String(mapped.value)).catch(() => {});
+          await page.waitForTimeout(1200);
+          const option = frame.locator("[role='option']").first();
+          if (await option.count().catch(() => 0)) {
+            await option.click({ force: true }).catch(() => {});
+            await page.waitForTimeout(400);
+            source = fact
+              ? `Confirmed resume fact: ${mapped.key}`
+              : `User-confirmed profile: ${mapped.key}`;
+            value = String(mapped.value);
+            filledCount += 1;
+          }
+          await locator.evaluate((el, val) => {
+            let node = el;
+            for (let i = 0; i < 10 && node; i += 1) {
+              node = node.parentElement;
+              const hidden = node?.querySelector(
+                "input.remix-css-1a0ro4n-requiredInput",
+              );
+              if (hidden) {
+                hidden.value = val;
+                hidden.dispatchEvent(new Event("input", { bubbles: true }));
+                hidden.dispatchEvent(new Event("change", { bubbles: true }));
+                return;
+              }
+            }
+          }, value || String(mapped.value));
+        }
+      }
+    } else if (
+      allowFill &&
       !field.sensitive &&
       !field.disabled &&
       !field.readOnly &&
       field.type !== "file" &&
       field.type !== "checkbox" &&
       field.type !== "radio" &&
-      !field.value
+      !field.value &&
+      !field.combobox &&
+      !/location|city/i.test(`${field.label} ${field.name} ${field.id}`)
     ) {
       const mapped = profileValue(field, profile);
       if (mapped?.value) {
@@ -493,6 +624,61 @@ export async function updateApplicationForm(
     if (live.type === "checkbox") {
       if (value === "checked") await locator.check();
       else await locator.uncheck();
+    } else     if (live.combobox) {
+      if (!value) return;
+      await locator.click();
+      await locator.fill(value);
+      await session.page.waitForTimeout(700);
+      const frame = frames[live.frameIndex];
+      const option = frame
+        .locator(".select__option")
+        .filter({ hasText: value })
+        .first();
+      if (await option.count()) await option.click({ force: true });
+      else await session.page.keyboard.press("Enter");
+      await session.page.waitForTimeout(400);
+      await locator.evaluate((el, val) => {
+        let node = el;
+        for (let i = 0; i < 10 && node; i += 1) {
+          node = node.parentElement;
+          const hidden = node?.querySelector(
+            "input.remix-css-1a0ro4n-requiredInput",
+          );
+          if (hidden) {
+            hidden.value = val;
+            hidden.dispatchEvent(new Event("input", { bubbles: true }));
+            hidden.dispatchEvent(new Event("change", { bubbles: true }));
+            return;
+          }
+        }
+      }, value);
+    } else if (
+      /location|city/i.test(
+        `${live.label || ""} ${live.name || ""} ${live.id || ""}`,
+      )
+    ) {
+      await locator.click();
+      await locator.fill(value);
+      await session.page.waitForTimeout(1200);
+      const frame = frames[live.frameIndex];
+      const option = frame.locator("[role='option']").first();
+      if (await option.count()) await option.click({ force: true });
+      await session.page.waitForTimeout(400);
+      await locator.evaluate((el, val) => {
+        let node = el;
+        for (let i = 0; i < 10 && node; i += 1) {
+          node = node.parentElement;
+          const hidden = node?.querySelector(
+            "input.remix-css-1a0ro4n-requiredInput",
+          );
+          if (hidden) {
+            hidden.value = val;
+            hidden.dispatchEvent(new Event("input", { bubbles: true }));
+            hidden.dispatchEvent(new Event("change", { bubbles: true }));
+            return;
+          }
+        }
+      }, value);
     } else if (live.tag === "select") {
       const option = live.options.find((item) => item.value === value);
       if (value && !option)
@@ -537,6 +723,39 @@ export async function submitApplicationForm(sessionId) {
     throw new Error(
       `Required answers are still missing: ${snapshot.unresolvedRequired.join(", ")}`,
     );
+  // Sync hidden validation inputs for custom selects that were chosen manually.
+  await page
+    .evaluate(() => {
+      const hiddens = [
+        ...document.querySelectorAll("input.remix-css-1a0ro4n-requiredInput"),
+      ];
+      for (const hidden of hiddens) {
+        if (hidden.value) continue;
+        let node = hidden.parentElement;
+        for (let i = 0; i < 12 && node; i += 1) {
+          const single = node.querySelector(
+            ".select__single-value, .select__multi-value__label",
+          );
+          if (single && single.textContent.trim()) {
+            hidden.value = single.textContent.trim();
+            hidden.dispatchEvent(new Event("input", { bubbles: true }));
+            hidden.dispatchEvent(new Event("change", { bubbles: true }));
+            break;
+          }
+          const combo = node.querySelector(
+            'input[role="combobox"], input[id*="location"]',
+          );
+          if (combo && String(combo.value || "").trim()) {
+            hidden.value = String(combo.value).trim();
+            hidden.dispatchEvent(new Event("input", { bubbles: true }));
+            hidden.dispatchEvent(new Event("change", { bubbles: true }));
+            break;
+          }
+          node = node.parentElement;
+        }
+      }
+    })
+    .catch(() => {});
   const invalidNativeFields = (
     await Promise.all(
       page

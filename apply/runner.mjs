@@ -554,6 +554,40 @@ export function createApplyHandlers({
         } catch (error) {
           app.state = "needs_help";
           app.note = error.message;
+          const invalidMatch = String(error.message || "").match(
+            /invalid or missing fields: (.*)$/i,
+          );
+          if (invalidMatch) {
+            const labels = invalidMatch[1]
+              .split(",")
+              .map((item) => item.trim())
+              .filter(Boolean);
+            if (labels.length) {
+              app.unknownFields = [
+                ...new Set([...(app.unknownFields || []), ...labels]),
+              ];
+              for (const field of app.fields || []) {
+                if (labels.includes(field.label)) {
+                  field.required = true;
+                  field.value = field.value || "";
+                  field.status = "needs answer";
+                }
+              }
+            }
+          }
+          const missingMatch = String(error.message || "").match(
+            /Required answers are still missing: (.*)$/i,
+          );
+          if (missingMatch) {
+            const labels = missingMatch[1]
+              .split(",")
+              .map((item) => item.trim())
+              .filter(Boolean);
+            if (labels.length)
+              app.unknownFields = [
+                ...new Set([...(app.unknownFields || []), ...labels]),
+              ];
+          }
           results.push({
             id: app.id,
             outcome: "needs_help",

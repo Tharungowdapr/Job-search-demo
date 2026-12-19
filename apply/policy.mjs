@@ -80,7 +80,18 @@ export function checkApplyPolicy({
     );
   });
   if (duplicate) return block("duplicate-company-role");
-  if (application.captchaDetected || application.mfaRequired)
+  const barriers = Array.isArray(application.humanBarriers)
+    ? application.humanBarriers
+    : [];
+  if (
+    application.captchaDetected ||
+    application.mfaRequired ||
+    barriers.some((item) =>
+      /captcha|mfa|verification|account/i.test(
+        `${item?.type || ""} ${item?.label || ""}`,
+      ),
+    )
+  )
     return {
       allowed: false,
       decision: "needs_help",
