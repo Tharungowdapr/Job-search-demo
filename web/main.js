@@ -19,6 +19,7 @@ import { renderToday } from "./pages/today.js";
 import { renderJobs, resetJobsView } from "./pages/jobs.js";
 import { renderApplications } from "./pages/applications.js";
 import { renderPrepare } from "./pages/prepare.js";
+import { renderOutreach } from "./pages/outreach.js";
 import { renderProfile, invalidateProfileDraft } from "./pages/profile.js";
 import { renderSettings } from "./pages/settings.js";
 import { openWizard, shouldShowWizard } from "./wizard.js";
@@ -28,6 +29,7 @@ const PAGE_TITLES = {
   jobs: "Jobs",
   applications: "Applications",
   prepare: "Prepare",
+  outreach: "Outreach",
   profile: "Profile",
   settings: "Settings",
 };
@@ -36,6 +38,7 @@ const RENDERERS = {
   jobs: renderJobs,
   applications: renderApplications,
   prepare: renderPrepare,
+  outreach: renderOutreach,
   profile: renderProfile,
   settings: renderSettings,
 };

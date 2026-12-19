@@ -190,6 +190,8 @@ export async function handleIntake(ctx, req, res, url) {
       nudges: warmNudges({ data, now }),
       analytics: outreachAnalytics(data),
       startup: startupLane({ data, jobs: data.jobs || [] }),
+      contacts: data.contacts || [],
+      events: (data.outreachEvents || []).slice(-25).reverse(),
     });
   }
 

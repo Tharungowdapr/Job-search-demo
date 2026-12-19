@@ -259,6 +259,16 @@ export function renderToday(root, ctx) {
           : "";
       })()}
 
+      <section class="card" id="outreach-card">
+        <div class="card-head">
+          <div>
+            <h2>Networking and referrals</h2>
+            <p class="muted small">Draft a short referral or recruiter note from your profile. Northstar never sends it for you.</p>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" data-today-go="outreach">Open outreach</button>
+        </div>
+      </section>
+
       ${(() => {
         const hot = companySignals((data.jobs || []).filter((j) => !j.demo), { days: 30, limit: 5 });
         return hot.length

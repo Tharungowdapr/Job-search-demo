@@ -1,5 +1,5 @@
 // Minimal offline shell service worker. API calls always go to the network.
-const CACHE = "northstar-shell-v3";
+const CACHE = "northstar-shell-v4";
 const SHELL = [
   "/",
   "/web/design.css",
@@ -15,6 +15,7 @@ const SHELL = [
   "/web/components/resume-review.js",
   "/web/components/profile-rules.js",
   "/web/pages/prepare.js",
+  "/web/pages/outreach.js",
   "/web/pages/today.js",
   "/web/pages/jobs.js",
   "/web/pages/applications.js",
