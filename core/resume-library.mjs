@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { createSemanticIndex } from "./semantic.mjs";
 
 export const ROLE_FAMILIES = Object.freeze([
   "sde-backend",
@@ -366,14 +367,21 @@ function profileClaims(profile = {}) {
  */
 export function validateVariantClaims(variant = {}, profile = {}) {
   const claims = profileClaims(profile);
+  const semanticIndex = createSemanticIndex();
   const known = [...claims].join("\n").toLowerCase();
   const used = [...(variant.selectedBullets || []), ...(variant.skills || [])];
+  const knownClaims = [...claims];
   const unsupported = used.filter((item) => {
     const clean = String(item || "")
       .replace(/\s+/g, " ")
       .trim()
       .toLowerCase();
-    return clean && !known.includes(clean);
+    if (!clean) return false;
+    if (known.includes(clean)) return false;
+    // Allow claims that are semantically close to a known profile fact.
+    return !knownClaims.some(
+      (claim) => semanticIndex.cosine(clean, String(claim).toLowerCase()) >= 0.72,
+    );
   });
   return { ok: unsupported.length === 0, unsupported };
 }
