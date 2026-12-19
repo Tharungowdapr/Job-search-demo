@@ -357,7 +357,7 @@ export function createMcpManager({
               authorizationUrl: started.authorizationUrl,
               connector: publicConnector(connector),
             };
-          } catch (oauthError) {
+          } catch {
             // OAuth not supported by this server; re-throw the original error.
           }
         }

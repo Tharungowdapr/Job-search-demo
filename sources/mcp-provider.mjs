@@ -112,7 +112,6 @@ function chooseLimit(spec, desired = 25) {
 }
 
 export function buildToolArgs(tool, data) {
-  const schema = toolSchema(tool);
   const properties = schemaProperties(tool);
   const required = schemaRequired(tool);
   const query = defaultQuery(data);

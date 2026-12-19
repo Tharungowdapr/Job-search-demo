@@ -5,7 +5,6 @@ import { pathToFileURL } from "node:url";
 import {
   prepareApplicationForm,
   updateApplicationForm,
-  refreshApplicationForm,
   closeApplicationBrowser,
 } from "../browser-agent.mjs";
 

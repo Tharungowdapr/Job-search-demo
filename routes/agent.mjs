@@ -90,7 +90,7 @@ export async function handleAgent(ctx, req, res, url) {
     return send(res, 200, { ok: true, mode: input.mode });
   }
   if (url.pathname === "/api/agent/run" && req.method === "POST") {
-    const input = await readJson(req, 5_000).catch(() => ({}));
+    await readJson(req, 5_000).catch(() => ({}));
     const queue = createTaskQueue({ databasePath: queuePath(DATA_DIR) });
     let runId;
     try {

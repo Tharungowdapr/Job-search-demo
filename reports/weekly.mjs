@@ -191,12 +191,10 @@ export function weeklyReport({ data = {}, now = new Date() } = {}) {
       });
   }
 
-  const resolved = apps.filter((app) => RESOLVED_STATES.includes(app.state));
   const tuner = thresholdTuner({ data, now });
   const suggestions = buildSuggestions({
     data,
     applied,
-    resolved,
     responseRateBySource,
     responseRateByResume,
     responseRateByScoreBand,
@@ -338,7 +336,6 @@ export function winRateTiebreaker(data = {}) {
 function buildSuggestions({
   data,
   applied,
-  resolved,
   responseRateBySource,
   responseRateByResume,
   responseRateByScoreBand,
