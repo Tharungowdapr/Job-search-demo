@@ -117,22 +117,28 @@ export function createSemanticIndex({
 export function profileText(profile = {}) {
   const structured = profile.structuredProfile || profile || {};
   const parts = [];
-  const addList = (value) => {
-    if (Array.isArray(value))
-      for (const item of value) {
-        if (typeof item === "string") parts.push(item);
-        else if (item && typeof item === "object")
-          parts.push(
-            [item.name, item.title, item.description, item.oneLiner, ...(item.bullets || []), ...(item.tags || [])]
-              .filter(Boolean)
-              .join(" "),
-          );
+  const pushText = (value) => {
+    if (typeof value === "string") {
+      if (value.trim()) parts.push(value);
+      return;
+    }
+    if (Array.isArray(value)) {
+      for (const item of value) pushText(item);
+      return;
+    }
+    if (value && typeof value === "object") {
+      for (const key of [
+        "name", "title", "description", "oneLiner", "summary",
+        "bullets", "tags", "skills", "technologies",
+      ]) {
+        if (value[key] !== undefined) pushText(value[key]);
       }
+    }
   };
-  addList(structured.skills || profile.skills);
-  addList(structured.projects || profile.projects);
-  addList(structured.experience || profile.experience);
-  addList(structured.achievements || profile.achievements);
+  pushText(structured.skills || profile.skills);
+  pushText(structured.projects || profile.projects);
+  pushText(structured.experience || profile.experience);
+  pushText(structured.achievements || profile.achievements);
   return parts.join("\n");
 }
 
