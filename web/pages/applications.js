@@ -2,6 +2,7 @@
 import { apiJson, downloadFrom, downloadText, escapeHtml } from "../api.js";
 import {
   refreshFromServer,
+  refreshResumes,
   saveData,
   stageOfJobState,
   store,
@@ -375,11 +376,6 @@ function openApplicationDrawer(id, ctx) {
                    ? `<div><button type="button" class="btn btn-secondary btn-sm" id="drawer-download-tailored">Download tailored PDF</button></div>`
                    : `<p class="small muted" style="margin: 0">Open the job and press Tailor resume to save a downloadable PDF.</p>`
                }
-               <div class="btn-row" style="margin-top: 6px">
-                 <button type="button" class="btn btn-secondary btn-sm" id="drawer-upload-manual-resume">Upload manual resume</button>
-                 <select id="drawer-manual-resume-select" aria-label="Existing resume"><option value="">Choose an existing resume</option>${resumes.map((item) => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.originalName || item.name || "Resume")}</option>`).join("")}</select>
-                 <button type="button" class="btn btn-secondary btn-sm" id="drawer-use-manual-resume">Use selected</button>
-               </div>
              </section>`
           : ""
       }
@@ -429,6 +425,11 @@ function openApplicationDrawer(id, ctx) {
           <summary>Resume, cover letter and extra files</summary>
           <div class="collapsible-body stack-sm">
             ${resumes.length ? `<label class="field"><span>Resume for this application</span><select id="help-resume"><option value="">Keep current resume</option>${resumes.map((item) => `<option value="${escapeHtml(item.id)}" ${item.id === app.resumeId ? "selected" : ""}>${escapeHtml(item.originalName || item.name || "Resume")}</option>`).join("")}</select></label>` : ""}
+            <div class="btn-row" style="margin-top: 6px">
+              <button type="button" class="btn btn-secondary btn-sm" id="drawer-upload-manual-resume">Upload manual resume</button>
+              <select id="drawer-manual-resume-select" aria-label="Existing resume"><option value="">Choose an existing resume</option>${resumes.map((item) => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.originalName || item.name || "Resume")}</option>`).join("")}</select>
+              <button type="button" class="btn btn-secondary btn-sm" id="drawer-use-manual-resume">Use selected</button>
+            </div>
             <label class="field"><span>Cover letter for this application</span><textarea id="help-cover-letter" rows="4" maxlength="6000" placeholder="Optional: paste a cover letter for this application">${escapeHtml(app.coverLetter?.text || "")}</textarea></label>
             <label class="field"><span>Apply page link</span><input type="url" id="help-apply-url" maxlength="500" value="${escapeHtml(applyLink)}" /></label>
             <div><button type="button" class="btn btn-secondary btn-sm" id="help-save-override">Save resume, cover letter and link</button></div>
@@ -618,6 +619,7 @@ function openApplicationDrawer(id, ctx) {
                 current.jobResumeSelections[jobId] = resume.id;
               }
             });
+            await refreshResumes();
             await refreshFromServer();
             toast("Manual resume uploaded and selected");
             close();
@@ -658,6 +660,7 @@ function openApplicationDrawer(id, ctx) {
           );
           if (target) target.resumeId = resumeId;
         });
+        await refreshResumes();
         await refreshFromServer();
         toast("Resume selected for this application");
         close();
