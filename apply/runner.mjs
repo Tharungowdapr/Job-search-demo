@@ -392,9 +392,21 @@ export function createApplyHandlers({
       { label: "Why do you want this role?", name: "why", required: true },
     ];
     const created = [];
+    const skippedUnsupported = [];
     let help = null;
     for (const job of candidates) {
       const adapter = selectAdapter(job.url || "", settings);
+      if (!adapter.supported) {
+        skippedUnsupported.push(job.id);
+        appendAudit(data, {
+          actor: "agent",
+          action: "application_skipped",
+          entityType: "job",
+          entityId: job.id,
+          details: { reason: "unsupported-ats", adapter: adapter.name },
+        });
+        continue;
+      }
       const fields = data.applicationFields?.[job.id] || defaultFields;
       const plan = buildFieldPlan(data, job, fields);
       const pkg = await buildApplicationPackage({
@@ -497,10 +509,20 @@ export function createApplyHandlers({
     await workspace.write(data);
     if (help)
       return {
-        summary: { prepared: created.length, needsHelp: true },
+        summary: {
+          prepared: created.length,
+          skippedUnsupported: skippedUnsupported.length,
+          needsHelp: true,
+        },
         needsHelp: help,
       };
-    return { summary: { prepared: created.length, ids: created } };
+    return {
+      summary: {
+        prepared: created.length,
+        skippedUnsupported: skippedUnsupported.length,
+        ids: created,
+      },
+    };
   }
 
   async function apply({ payload = {} } = {}) {

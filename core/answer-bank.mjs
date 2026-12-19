@@ -196,6 +196,17 @@ export function suggestAnswer(question, data = {}, context = {}) {
   const text = normalizeText(question);
   const profile = data.profile || {};
   const structured = data.structuredProfile || {};
+  const country = String(
+    profile.country || structured.identity?.country || "",
+  ).trim();
+  const euCountry = /\b(austria|belgium|bulgaria|croatia|cyprus|czech|denmark|estonia|finland|france|germany|greece|hungary|ireland|italy|latvia|lithuania|luxembourg|malta|netherlands|poland|portugal|romania|slovakia|slovenia|spain|sweden)\b/i.test(
+    country,
+  );
+  const gradYear =
+    profile.grad || structured.education?.[0]?.graduationYear || "";
+  const relocation =
+    profile.relocation === true ||
+    structured.preferences?.relocation === true;
   const rules = [
     [
       /\bnotice period\b|how soon|start date/,
@@ -238,6 +249,52 @@ export function suggestAnswer(question, data = {}, context = {}) {
       /\bgithub\b/,
       profile.github || structured.links?.github,
       "profile.github",
+    ],
+    [
+      /permission to work in (portugal|the european union|the eu)|european union citizen/,
+      euCountry ? "Yes" : "No",
+      "profile.country",
+    ],
+    [
+      /currently located in the european union|located in the eu\b/,
+      euCountry ? "Yes" : "No",
+      "profile.country",
+    ],
+    [/require (immigration )?sponsorship|sponsorship to work/, "Yes", "profile.workAuthorization"],
+    [
+      /currently enrolled in a university|return to the program upon completion/,
+      gradYear ? "Yes" : null,
+      "profile.grad",
+    ],
+    [
+      /expect to graduate|complete your program/,
+      gradYear,
+      "profile.grad",
+    ],
+    [
+      /degree are you currently pursuing|degree.*pursuing/,
+      profile.degree || structured.education?.[0]?.degree,
+      "profile.degree",
+    ],
+    [
+      /available to start|full-time offer/,
+      profile.availableFrom ||
+        (gradYear ? `After completing my degree in ${gradYear}` : "Immediately"),
+      "profile.grad",
+    ],
+    [/work in our .* office .* days a week|lisbon office/, relocation ? "Yes" : "No", "profile.relocation"],
+    [/available for a .* internship during your select term/, "Yes", "profile.relocation"],
+    [/area of interest in software engineering/, profile.roles || (structured.preferences?.roleFamilies || []).join(", "), "profile.roles"],
+    [/how did you hear about this job/, "Internet", "profile.source"],
+    [
+      /why are you interested in .*internship|interested in this (role|internship)/,
+      "I am interested because it combines large-scale internet infrastructure with AI/ML and backend engineering, and lets me build reliable, high-performance systems.",
+      "profile.interest",
+    ],
+    [
+      /products or features are you interested in building/,
+      "AI/ML, backend services, DevOps, and CI/CD pipelines",
+      "profile.interest",
     ],
   ];
   for (const [pattern, value, source] of rules) {

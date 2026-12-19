@@ -17,6 +17,7 @@ import {
   assessReadiness,
 } from "../workflow.mjs";
 import { selectedResumeIdForJob } from "../application-resume.mjs";
+import { selectAdapter } from "../apply/adapters.mjs";
 export async function handleApplications(ctx, req, res, url) {
   const {
     send,
@@ -102,6 +103,12 @@ export async function handleApplications(ctx, req, res, url) {
       return send(res, 409, {
         error:
           "The resume selected for this job is no longer available. Choose another version and prepare again.",
+      });
+    const adapter = selectAdapter(job.url || "", data.settings || {});
+    if (!adapter.supported)
+      return send(res, 409, {
+        error:
+          "This posting is not on a supported Greenhouse, Lever, or Ashby public job page. Open it manually and apply there.",
       });
     const result = await prepareApplicationForm({
       job,
