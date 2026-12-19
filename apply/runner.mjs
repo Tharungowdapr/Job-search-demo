@@ -656,9 +656,9 @@ export function createApplyHandlers({
         });
         continue;
       }
-      if (settings.neverAutoSubmit) {
+      if (settings.autoSubmitApproved !== true) {
         app.state = "needs_manual";
-        app.note = "Auto-submit disabled by owner setting.";
+        app.note = "Auto-submit not approved by owner.";
         results.push({ id: app.id, outcome: "needs_manual" });
         continue;
       }

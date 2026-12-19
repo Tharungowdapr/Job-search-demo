@@ -70,10 +70,6 @@ export async function renderAdvanced(body, ctx) {
               <tr><td>SmartRecruiters</td><td>Discovery only</td><td>N/A</td></tr>
             </tbody>
           </table>
-          <label class="check" style="margin-top:8px">
-            <input type="checkbox" id="never-auto-submit" ${settings.neverAutoSubmit ? "checked" : ""} />
-            <span>Never auto-submit (all sites pause for manual review)</span>
-          </label>
           <div style="margin-top:12px">
             <p class="small muted">Apply mode: <strong>${settings.applyMode || "test"}</strong>. Test mode prepares applications but never submits them. Live mode submits approved jobs on supported public ATS pages. Review 3 filled forms before you go live.</p>
             <div class="row">
@@ -346,20 +342,6 @@ export async function renderAdvanced(body, ctx) {
         });
         toast("Test mode is on. Nothing will be submitted.");
         await renderAdvanced(body, ctx);
-      } catch (err) {
-        toast(err.message, { error: true });
-      }
-    });
-
-  // Never auto-submit toggle
-  body
-    .querySelector("#never-auto-submit")
-    ?.addEventListener("change", async (e) => {
-      try {
-        await saveData((current) => {
-          current.settings.neverAutoSubmit = e.target.checked;
-        });
-        toast("Setting saved");
       } catch (err) {
         toast(err.message, { error: true });
       }

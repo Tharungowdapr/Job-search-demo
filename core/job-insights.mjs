@@ -204,9 +204,10 @@ export function postedAge(job = {}, now = new Date()) {
 
 export function applyMethodOf(job = {}, settings = {}) {
   const ats = String(job.ats || job.source || "").toLowerCase();
-  if (settings.neverAutoSubmit) return { key: "manual", label: "Apply manually" };
-  if (["greenhouse", "lever", "ashby"].includes(ats))
-    return { key: "auto", label: "Auto-apply" };
+  const isAutoAts = ["greenhouse", "lever", "ashby"].includes(ats);
+  if (isAutoAts && settings.autoSubmitApproved !== true)
+    return { key: "manual", label: "Apply manually" };
+  if (isAutoAts) return { key: "auto", label: "Auto-apply" };
   if (["workable", "generic", "smartrecruiters", "recruitee", "breezy"].includes(ats))
     return { key: "assisted", label: "Assisted" };
   return { key: "manual", label: "Apply manually" };

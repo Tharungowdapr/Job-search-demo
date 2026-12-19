@@ -18,8 +18,7 @@ import { errorState } from "./components/table.js";
 import { renderToday } from "./pages/today.js";
 import { renderJobs, resetJobsView } from "./pages/jobs.js";
 import { renderApplications } from "./pages/applications.js";
-import { renderPrepare } from "./pages/prepare.js";
-import { renderOutreach } from "./pages/outreach.js";
+import { renderCareerTools } from "./pages/career-tools.js";
 import { renderProfile, invalidateProfileDraft } from "./pages/profile.js";
 import { renderSettings } from "./pages/settings.js";
 import { openWizard, shouldShowWizard } from "./wizard.js";
@@ -28,6 +27,7 @@ const PAGE_TITLES = {
   today: "Today",
   jobs: "Jobs",
   applications: "Applications",
+  "career-tools": "Career tools",
   prepare: "Prepare",
   outreach: "Outreach",
   profile: "Profile",
@@ -37,8 +37,11 @@ const RENDERERS = {
   today: renderToday,
   jobs: renderJobs,
   applications: renderApplications,
-  prepare: renderPrepare,
-  outreach: renderOutreach,
+  "career-tools": renderCareerTools,
+  prepare: (root, ctx, opts) =>
+    renderCareerTools(root, ctx, { ...opts, tab: "prepare" }),
+  outreach: (root, ctx, opts) =>
+    renderCareerTools(root, ctx, { ...opts, tab: "outreach" }),
   profile: renderProfile,
   settings: renderSettings,
 };

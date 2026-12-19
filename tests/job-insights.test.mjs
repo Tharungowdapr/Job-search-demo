@@ -79,8 +79,8 @@ test("fresher fit: explicit hints, years required, not stated, batch mismatch", 
 test("employment type, apply method, posted age", () => {
   assert.equal(employmentTypeOf({ title: "ML Intern" }), "Internship");
   assert.equal(employmentTypeOf({ title: "Data Engineer", employmentType: "Full-time" }), "Full-time");
-  assert.equal(applyMethodOf({ ats: "greenhouse" }).key, "auto");
-  assert.equal(applyMethodOf({ ats: "greenhouse" }, { neverAutoSubmit: true }).key, "manual");
+  assert.equal(applyMethodOf({ ats: "greenhouse" }, { autoSubmitApproved: true }).key, "auto");
+  assert.equal(applyMethodOf({ ats: "greenhouse" }).key, "manual");
   assert.equal(applyMethodOf({ ats: "workable" }).key, "assisted");
   assert.equal(applyMethodOf({ ats: "linkedin" }).key, "manual");
   const now = new Date("2026-12-18T12:00:00Z");
@@ -147,7 +147,7 @@ test("jobInsights uses profile skills and settings passed by the UI", () => {
     {
       preferences: { roleFamilies: ["ml-engineer"] },
       skills: [{ name: "Python" }, { name: "PyTorch" }],
-      settings: { neverAutoSubmit: true },
+      settings: { autoSubmitApproved: false },
     },
   );
   const skills = insight.why.components.find((c) => c.key === "skills");
