@@ -328,17 +328,34 @@ function profileClaims(profile = {}) {
   for (const project of structured.projects || profile.projects || []) {
     add(project?.name);
     add(project?.description);
-    if (Array.isArray(project?.bullets)) project.bullets.forEach(add);
+    add(project?.oneLiner);
+    add(project?.summary);
+    if (Array.isArray(project?.stack)) project.stack.forEach(add);
+    if (Array.isArray(project?.bullets))
+      project.bullets.forEach((bullet) =>
+        add(typeof bullet === "string" ? bullet : bullet?.text),
+      );
   }
   for (const role of structured.experience || profile.experience || []) {
     add(role?.title);
+    add(role?.organization);
     add(role?.company);
-    add(role?.description);
-    if (Array.isArray(role?.bullets)) role.bullets.forEach(add);
+    add(role?.oneLiner);
+    add(role?.summary);
+    if (Array.isArray(role?.stack)) role.stack.forEach(add);
+    if (Array.isArray(role?.bullets))
+      role.bullets.forEach((bullet) =>
+        add(typeof bullet === "string" ? bullet : bullet?.text),
+      );
   }
   for (const item of structured.achievements || profile.achievements || []) {
     if (typeof item === "string") add(item);
-    else add(item?.oneLiner || item?.evidence || item?.description);
+    else {
+      add(item?.name);
+      add(item?.oneLiner);
+      add(item?.evidence);
+      add(item?.description);
+    }
   }
   return claims;
 }
@@ -392,17 +409,23 @@ export function createTailoredVariant({
   const bullets = [];
   const experience = (structured.experience || profile.experience || []).map(
     (role) => {
-      const items = (
-        Array.isArray(role.bullets)
-          ? role.bullets
-          : [role.description].filter(Boolean)
-      )
-        .map((text) => ({ text, score: scoreItem(text) }))
+      const rawBullets = Array.isArray(role.bullets)
+        ? role.bullets
+        : [role.description || role.summary || role.oneLiner].filter(Boolean);
+      const items = rawBullets
+        .map((bullet) => {
+          const text =
+            typeof bullet === "string"
+              ? bullet
+              : bullet?.text || bullet?.summary || "";
+          return { text, score: scoreItem(text) };
+        })
+        .filter((item) => item.text)
         .sort((a, b) => b.score - a.score);
       bullets.push(...items.map((item) => item.text));
       return {
         title: role.title || "",
-        company: role.company || "",
+        company: role.organization || role.company || "",
         bullets: items.map((item) => item.text),
       };
     },
