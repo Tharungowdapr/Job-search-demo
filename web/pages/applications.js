@@ -52,8 +52,9 @@ const STATE_LABELS = {
   replied: "Replied",
   interview: "Interview",
   offer: "Offer",
-  rejected: "Closed",
+  rejected: "Rejected",
   skipped: "Closed",
+  withdrawn: "Cancelled",
 };
 
 function stateLabel(app) {
@@ -356,9 +357,10 @@ function openApplicationDrawer(id, ctx) {
                ${unknownFields
                  .map(
                    (label) =>
-                     `<label class="field"><span>${escapeHtml(label)}</span><input type="text" data-answer-input="${escapeHtml(label)}" placeholder="Type your answer" /><button type="button" class="btn btn-secondary btn-sm" data-save-answer="${escapeHtml(label)}">Save answer</button></label>`,
+                     `<label class="field"><span>${escapeHtml(label)}</span><input type="text" data-answer-input="${escapeHtml(label)}" placeholder="Type your answer" /></label>`,
                  )
                  .join("")}
+               <div class="btn-row" style="margin-top: 8px"><button type="button" class="btn btn-primary btn-sm" id="drawer-save-answers">Save answers</button></div>
                <div class="small muted" id="drawer-answer-status" role="status"></div>
              </section>`
           : ""
@@ -373,6 +375,11 @@ function openApplicationDrawer(id, ctx) {
                    ? `<div><button type="button" class="btn btn-secondary btn-sm" id="drawer-download-tailored">Download tailored PDF</button></div>`
                    : `<p class="small muted" style="margin: 0">Open the job and press Tailor resume to save a downloadable PDF.</p>`
                }
+               <div class="btn-row" style="margin-top: 6px">
+                 <button type="button" class="btn btn-secondary btn-sm" id="drawer-upload-manual-resume">Upload manual resume</button>
+                 <select id="drawer-manual-resume-select" aria-label="Existing resume"><option value="">Choose an existing resume</option>${resumes.map((item) => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.originalName || item.name || "Resume")}</option>`).join("")}</select>
+                 <button type="button" class="btn btn-secondary btn-sm" id="drawer-use-manual-resume">Use selected</button>
+               </div>
              </section>`
           : ""
       }
@@ -408,10 +415,12 @@ function openApplicationDrawer(id, ctx) {
         ${app.skipReason ? `<p class="small muted" style="margin: 0">Closed as not applying: ${escapeHtml(app.skipReason)}</p>` : ""}
         <label class="field"><span>Add information for Northstar</span><textarea id="help-info-text" rows="3" maxlength="4000" placeholder="Anything the form needs: notice period, work authorization, portfolio link..."></textarea></label>
         <div class="btn-row">
-          <button type="button" class="btn btn-secondary btn-sm" id="help-save-info">Save information</button>
+          <button type="button" class="btn btn-primary btn-sm" id="help-save-all">Save changes</button>
           <button type="button" class="btn btn-secondary btn-sm" id="help-manual-applied">I applied manually</button>
-          <button type="button" class="btn btn-danger btn-sm" id="help-skip">Close as not applying</button>
-          <button type="button" class="btn btn-primary btn-sm" id="help-continue">Save &amp; continue</button>
+          <button type="button" class="btn btn-danger btn-sm" id="help-reject">Reject</button>
+          <button type="button" class="btn btn-danger btn-sm" id="help-cancel">Cancel application</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="help-skip">Close as not applying</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="help-continue">Save &amp; continue</button>
           ${applyLink ? `<a class="btn btn-secondary btn-sm" href="${escapeHtml(applyLink)}" target="_blank" rel="noopener noreferrer">Open apply page</a>` : ""}
         </div>
         <div class="small muted" id="help-action-status" role="status"></div>
@@ -513,32 +522,29 @@ function openApplicationDrawer(id, ctx) {
     .querySelectorAll("[data-drawer-close]")
     .forEach((node) => node.addEventListener("click", close));
   backdrop.onclick = close;
-  dialog.querySelectorAll("[data-save-answer]").forEach((button) =>
-    button.addEventListener("click", async () => {
-      const label = button.dataset.saveAnswer;
-      const input = dialog.querySelector(
-        `[data-answer-input="${CSS.escape(label)}"]`,
-      );
-      const answer = input ? input.value.trim() : "";
+    dialog
+    .querySelector("#drawer-save-answers")
+    ?.addEventListener("click", async () => {
+      const answers = [];
+      dialog.querySelectorAll("[data-answer-input]").forEach((input) => {
+        const label = input.dataset.answerInput;
+        const value = input.value.trim();
+        if (value)
+          answers.push({ fieldId: label, value, remember: true });
+      });
       const status = dialog.querySelector("#drawer-answer-status");
-      if (!answer) {
-        toast("Type an answer first.", { error: true });
+      if (!answers.length) {
+        toast("Type at least one answer first.", { error: true });
         return;
       }
+      const button = dialog.querySelector("#drawer-save-answers");
       button.disabled = true;
-      const rememberBox = dialog.querySelector(
-        `[data-remember-suggestion="${CSS.escape(label)}"]`,
-      );
       try {
-        await apiJson(`/api/applications/${encodeURIComponent(id)}/answer`, {
+        await apiJson(`/api/applications/${encodeURIComponent(id)}/answers`, {
           method: "POST",
-          body: JSON.stringify({
-            label,
-            answer,
-            ...(rememberBox ? { remember: rememberBox.checked } : {}),
-          }),
+          body: JSON.stringify({ answers }),
         });
-        toast("Answer saved - continuing");
+        toast("Answers saved");
         await refreshFromServer();
         close();
         ctx.rerender();
@@ -547,8 +553,7 @@ function openApplicationDrawer(id, ctx) {
         toast(error.message, { error: true });
         button.disabled = false;
       }
-    }),
-  );
+    });
   dialog
     .querySelector("#drawer-download-tailored")
     ?.addEventListener("click", async (event) => {
@@ -573,6 +578,94 @@ function openApplicationDrawer(id, ctx) {
         button.disabled = false;
       }
     });
+  dialog
+    .querySelector("#drawer-upload-manual-resume")
+    ?.addEventListener("click", async () => {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.accept =
+        ".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+      input.addEventListener("change", async () => {
+        const file = input.files && input.files[0];
+        if (!file) return;
+        if (!/\.(pdf|docx)$/i.test(file.name)) {
+          toast("Choose a PDF or Word (.docx) resume.", { error: true });
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = async () => {
+          try {
+            const dataBase64 = String(reader.result).split(",")[1] || "";
+            const { resume } = await apiJson("/api/resumes", {
+              method: "POST",
+              body: JSON.stringify({
+                name: file.name,
+                type: file.type,
+                dataBase64,
+              }),
+            });
+            const appTarget = (store.data?.applications || []).find(
+              (item) => item.id === id,
+            );
+            const jobId = appTarget?.jobId;
+            await saveData((current) => {
+              const target = (current.applications || []).find(
+                (item) => item.id === id,
+              );
+              if (target) target.resumeId = resume.id;
+              if (jobId) {
+                current.jobResumeSelections ||= {};
+                current.jobResumeSelections[jobId] = resume.id;
+              }
+            });
+            await refreshFromServer();
+            toast("Manual resume uploaded and selected");
+            close();
+            ctx.rerender();
+          } catch (error) {
+            toast(error.message, { error: true });
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+      input.click();
+    });
+  dialog
+    .querySelector("#drawer-use-manual-resume")
+    ?.addEventListener("click", async () => {
+      const resumeId =
+        dialog.querySelector("#drawer-manual-resume-select")?.value || "";
+      if (!resumeId) {
+        toast("Choose a resume first.", { error: true });
+        return;
+      }
+      try {
+        await apiJson(`/api/applications/${encodeURIComponent(id)}/help`, {
+          method: "POST",
+          body: JSON.stringify({ action: "override", resumeId }),
+        });
+        const appTarget = (store.data?.applications || []).find(
+          (item) => item.id === id,
+        );
+        const jobId = appTarget?.jobId;
+        await saveData((current) => {
+          if (jobId) {
+            current.jobResumeSelections ||= {};
+            current.jobResumeSelections[jobId] = resumeId;
+          }
+          const target = (current.applications || []).find(
+            (item) => item.id === id,
+          );
+          if (target) target.resumeId = resumeId;
+        });
+        await refreshFromServer();
+        toast("Resume selected for this application");
+        close();
+        ctx.rerender();
+      } catch (error) {
+        toast(error.message, { error: true });
+      }
+    });
   const helpCall = async (action, extra = {}) => {
     const status = dialog.querySelector("#help-action-status");
     if (status) status.textContent = "Saving...";
@@ -591,11 +684,67 @@ function openApplicationDrawer(id, ctx) {
     }
   };
   dialog
-    .querySelector("#help-save-info")
+    .querySelector("#help-save-all")
+    ?.addEventListener("click", async () => {
+      const status = dialog.querySelector("#help-action-status");
+      if (status) status.textContent = "Saving...";
+      try {
+        const text = dialog.querySelector("#help-info-text")?.value.trim() || "";
+        if (text)
+          await apiJson(`/api/applications/${encodeURIComponent(id)}/help`, {
+            method: "POST",
+            body: JSON.stringify({ action: "note", text }),
+          });
+        const resumeId = dialog.querySelector("#help-resume")?.value || "";
+        const coverLetterText =
+          dialog.querySelector("#help-cover-letter")?.value.trim() || "";
+        const alternativeApplyUrl =
+          dialog.querySelector("#help-apply-url")?.value.trim() || "";
+        if (resumeId || coverLetterText || alternativeApplyUrl)
+          await apiJson(`/api/applications/${encodeURIComponent(id)}/help`, {
+            method: "POST",
+            body: JSON.stringify({
+              action: "override",
+              resumeId,
+              coverLetterText,
+              alternativeApplyUrl,
+            }),
+          });
+        const attachName =
+          dialog.querySelector("#help-attach-name")?.value.trim() || "";
+        const attachUrl =
+          dialog.querySelector("#help-attach-url")?.value.trim() || "";
+        if (attachName && attachUrl)
+          await apiJson(`/api/applications/${encodeURIComponent(id)}/help`, {
+            method: "POST",
+            body: JSON.stringify({
+              action: "attachment",
+              name: attachName,
+              url: attachUrl,
+            }),
+          });
+        toast("Saved");
+        await refreshFromServer();
+        close();
+        ctx.rerender();
+      } catch (error) {
+        if (status) status.textContent = error.message;
+        toast(error.message, { error: true });
+      }
+    });
+  dialog
+    .querySelector("#help-reject")
     ?.addEventListener("click", () => {
-      const text = dialog.querySelector("#help-info-text")?.value.trim() || "";
-      if (!text) return toast("Type the information first.", { error: true });
-      helpCall("note", { text });
+      const reason = window.prompt("Why are you rejecting this application? (optional)");
+      if (reason === null) return;
+      helpCall("reject", { reason });
+    });
+  dialog
+    .querySelector("#help-cancel")
+    ?.addEventListener("click", () => {
+      const reason = window.prompt("Why are you cancelling this application? (optional)");
+      if (reason === null) return;
+      helpCall("cancel", { reason });
     });
   dialog
     .querySelector("#help-manual-applied")

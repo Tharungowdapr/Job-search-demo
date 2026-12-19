@@ -364,6 +364,16 @@ export async function handleApprovals(ctx, req, res, url) {
       application.skipReason = String(input.reason || "").slice(0, 1000);
       history.push({ state: "skipped", at: now, note: application.skipReason || "Closed as not applying" });
       application.updatedAt = now;
+    } else if (action === "reject") {
+      application.state = "rejected";
+      application.skipReason = String(input.reason || "Rejected by owner").slice(0, 1000);
+      history.push({ state: "rejected", at: now, note: application.skipReason });
+      application.updatedAt = now;
+    } else if (action === "cancel") {
+      application.state = "withdrawn";
+      application.skipReason = String(input.reason || "Cancelled by owner").slice(0, 1000);
+      history.push({ state: "withdrawn", at: now, note: application.skipReason });
+      application.updatedAt = now;
     } else if (action === "note") {
       application.notes = `${application.notes ? `${application.notes}\n` : ""}${String(input.text || "").slice(0, 4000)}`;
       history.push({ state: application.state, at: now, note: "Owner added information" });
