@@ -12,5 +12,6 @@
 - Outreach drafts, negotiation notes and practice scoring are local helpers. Northstar never sends messages; outreach messages are copied and logged by you. Practice scores are heuristic rubric hints, not hiring predictions.
 - Offer email parsing is best-effort pattern matching on pasted text; always check pay, dates and clauses against the real offer letter.
 - Study blocks from a prep pack are saved in Northstar's local calendar list, not pushed to Google Calendar.
-- `job-export.mjs`, `llm/model-routing.mjs` and `services/logger.mjs` are covered by tests but not wired into the running app yet.
+- `job-export.mjs` and `services/logger.mjs` are covered by tests but not wired into the running app yet.
+- `llm/model-routing.mjs` is now used by the scoring step (budget check + usage recording) and the weekly report push.
 - Fresh install on Windows: plain `npm ci` may try to compile better-sqlite3 with node-gyp and fail when Visual Studio build tools are missing. Use `npm ci --ignore-scripts` (better-sqlite3 13.2.0 ships bundled prebuilds for win32-x64; verified in a fresh clone with Node 24.14.1).
