@@ -397,13 +397,46 @@ export function createApplyHandlers({
     for (const job of candidates) {
       const adapter = selectAdapter(job.url || "", settings);
       if (!adapter.supported) {
-        skippedUnsupported.push(job.id);
+        const resumeId = selectedResumeIdForJob(job.id, data.structuredProfile || {}, {
+          ...(data.resumeSelections || {}),
+          ...(data.jobResumeSelections || {}),
+        });
+        const manualApp = {
+          id: randomUUID(),
+          jobId: job.id,
+          jobTitle: job.title,
+          company: job.company,
+          adapter: adapter.name || "unsupported",
+          resumeId: resumeId || null,
+          fields: [],
+          unknownFields: [],
+          state: "needs_manual",
+          note: "This posting is not on a supported job board. Apply manually on the employer site; this record tracks it.",
+          createdAt: current.toISOString(),
+          updatedAt: current.toISOString(),
+          history: [
+            {
+              state: "needs_manual",
+              at: current.toISOString(),
+              note: "Manual application record created for an unsupported job board.",
+            },
+          ],
+        };
+        existing.push(manualApp);
+        job.applicationId = manualApp.id;
+        job.status = "review";
+        job.updatedAt = current.toISOString();
+        created.push(manualApp.id);
         appendAudit(data, {
           actor: "agent",
-          action: "application_skipped",
-          entityType: "job",
-          entityId: job.id,
-          details: { reason: "unsupported-ats", adapter: adapter.name },
+          action: "application_prepared",
+          entityType: "application",
+          entityId: manualApp.id,
+          details: {
+            jobId: job.id,
+            adapter: adapter.name,
+            manual: true,
+          },
         });
         continue;
       }
