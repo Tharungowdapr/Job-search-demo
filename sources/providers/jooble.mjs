@@ -1,3 +1,4 @@
+// Northstar original.
 // Jooble aggregator provider. Disabled by default until an API key is set.
 import { htmlToText, normalizeLocation } from "./_shared.mjs";
 

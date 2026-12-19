@@ -1,3 +1,4 @@
+// Northstar original.
 // Adzuna aggregator provider. Disabled by default until API keys are set.
 import { htmlToText, normalizeLocation } from "./_shared.mjs";
 
