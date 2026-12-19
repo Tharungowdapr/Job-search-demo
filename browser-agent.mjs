@@ -309,15 +309,12 @@ async function openApplyForm(page) {
 
 /** Opens a supported employer page in a visible local browser and fills recognized fields only. */
 export async function prepareApplicationForm({ job, profile, resume, pageUrl, ats }) {
-  const derivedAts =
-    ats ||
-    (typeof pageUrl === "object" && pageUrl?.ats) ||
-    supportedPosting(job?.url)?.ats ||
-    "greenhouse";
-  const pageUrlValue =
-    typeof pageUrl === "object" && pageUrl?.url ? pageUrl.url : pageUrl;
-  const supported = pageUrlValue
-    ? { ats: derivedAts, url: pageUrlValue }
+  const supported = pageUrl
+    ? {
+        ats:
+          ats || supportedPosting(job?.url)?.ats || "greenhouse",
+        url: pageUrl,
+      }
     : supportedPosting(job?.url);
   if (!supported)
     throw new Error(
@@ -625,7 +622,7 @@ export async function updateApplicationForm(
     if (live.type === "checkbox") {
       if (value === "checked") await locator.check();
       else await locator.uncheck();
-    } else     if (live.combobox) {
+    } else if (live.combobox) {
       if (!value) continue;
       await locator.click();
       await locator.fill(value);
@@ -837,12 +834,6 @@ export function hasApplicationSession(sessionId) {
   return sessions.has(sessionId);
 }
 
-export async function captureApplicationScreenshot(sessionId, filePath) {
-  const session = sessions.get(sessionId);
-  if (!session) return false;
-  await session.page.screenshot({ path: filePath, fullPage: true }).catch(() => {});
-  return true;
-}
 
 export async function closeApplicationBrowser(sessionId) {
   const session = sessions.get(sessionId);
