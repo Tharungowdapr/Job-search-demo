@@ -10,6 +10,7 @@ const ATS_HOSTS = Object.freeze({
   ]),
   lever: new Set(["jobs.lever.co", "jobs.eu.lever.co"]),
   ashby: new Set(["jobs.ashbyhq.com"]),
+  smartrecruiters: new Set(["jobs.smartrecruiters.com"]),
 });
 
 export function supportedPosting(urlValue) {

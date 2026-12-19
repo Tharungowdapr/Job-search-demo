@@ -43,7 +43,7 @@ test("visible apply adapter rejects unapproved hosts, malformed Ashby IDs, and H
     null,
   );
   assert.equal(
-    supportedPosting("https://jobs.smartrecruiters.com/example/role"),
-    null,
+    supportedPosting("https://jobs.smartrecruiters.com/example/role")?.ats,
+    "smartrecruiters",
   );
 });

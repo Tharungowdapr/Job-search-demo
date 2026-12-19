@@ -127,7 +127,7 @@ test("adapters gate Workable/generic behind flags and block unsupported sites", 
   );
   assert.equal(
     selectAdapter("https://jobs.smartrecruiters.com/Acme/123").supported,
-    false,
+    true,
   );
   assert.equal(
     selectAdapter("http://boards.greenhouse.io/acme/jobs/123").supported,

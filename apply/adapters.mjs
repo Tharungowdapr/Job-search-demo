@@ -22,6 +22,12 @@ export const ATS_ADAPTERS = Object.freeze([
     flag: null,
   },
   {
+    name: "smartrecruiters",
+    hosts: ["jobs.smartrecruiters.com"],
+    mode: "fill-review",
+    flag: null,
+  },
+  {
     name: "workable",
     hosts: ["apply.workable.com", "jobs.workable.com"],
     mode: "fill-review",
