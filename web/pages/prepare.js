@@ -9,9 +9,11 @@ let currentDays = 90;
 export async function renderPrepare(root) {
   root.innerHTML = `<div class="stack"><div class="skeleton" style="height:120px"></div></div>`;
   try {
-    const [rolesData, interviewsData] = await Promise.all([
+    const [rolesData, interviewsData, practiceData, offersData] = await Promise.all([
       apiJson("/api/prepare/roles"),
       apiJson("/api/prepare/interviews"),
+      apiJson("/api/practice/questions").catch(() => ({})),
+      apiJson("/api/offers").catch(() => ({ offers: [], reminders: [] })),
     ]);
     const roles = rolesData.roles || [];
     if (!currentRole || !roles.includes(currentRole)) currentRole = roles[0] || "ml-engineer";
@@ -28,6 +30,14 @@ export async function renderPrepare(root) {
     const interviews = interviewsData.interviews || [];
     const preparedMap = plan.progress?.prepared || {};
     const doneTopics = new Set(plan.progress?.doneTopics || []);
+    const practice = practiceData || {};
+    const practiceSummary = practice.summary || {};
+    const practiceRounds = practice.rounds || ["recruiter", "coding", "system_ml", "hr"];
+    const practiceDifficulties = practice.difficulties || ["easy", "medium", "hard"];
+    const rubric = practice.rubric || [];
+    const roundNames = { recruiter: "Recruiter", coding: "Coding", system_ml: "System / ML design", hr: "HR" };
+    const offerList = offersData.offers || [];
+    const offerReminders = offersData.reminders || [];
     root.innerHTML = `
       <div class="stack">
         <section class="card">
@@ -137,6 +147,50 @@ export async function renderPrepare(root) {
             </div>
           </details>
         </section>
+
+        <section class="card" id="prepare-practice">
+          <div class="card-head">
+            <div>
+              <h2>Practice copilot</h2>
+              <p class="muted small">Say your answer out loud, type what you said, and get rubric feedback. Practice hints only.</p>
+            </div>
+            <span class="badge">${Number(practiceSummary.answers) || 0} answers · avg ${Number(practiceSummary.averageScore) || 0}</span>
+          </div>
+          ${(practiceSummary.weakTopics || []).length ? `<p class="small muted">Topics to practise more: ${escapeHtml(practiceSummary.weakTopics.join(", "))}</p>` : ""}
+          <div class="form-grid">
+            <label class="field"><span>Role</span><input type="text" id="practice-role" maxlength="120" value="${escapeHtml(currentRole)}" placeholder="Backend Engineer" /></label>
+            <label class="field"><span>Round</span><select id="practice-round">${practiceRounds.map((round) => `<option value="${escapeHtml(round)}">${escapeHtml(roundNames[round] || round)}</option>`).join("")}</select></label>
+            <label class="field"><span>Difficulty</span><select id="practice-difficulty">${practiceDifficulties.map((level) => `<option value="${escapeHtml(level)}" ${level === "medium" ? "selected" : ""}>${escapeHtml(level)}</option>`).join("")}</select></label>
+          </div>
+          <div class="btn-row"><button type="button" class="btn btn-primary btn-sm" id="practice-start">Start practice</button></div>
+          <div id="practice-session" style="margin-top:10px"></div>
+          <div class="small muted" id="practice-status" role="status"></div>
+        </section>
+
+        <section class="card" id="prepare-offers">
+          <div class="card-head">
+            <div>
+              <h2>Offer compare</h2>
+              <p class="muted small">Paste an offer email to read pay, dates and benefits. Compare offers and draft a negotiation note. Check every number against your offer letter. This is not legal advice.</p>
+            </div>
+          </div>
+          <div id="offer-reminders"></div>
+          <div id="offer-list" style="margin-bottom:10px"></div>
+          <div class="btn-row" style="margin-bottom:10px">
+            <button type="button" class="btn btn-secondary btn-sm" id="offer-compare">Compare offers</button>
+          </div>
+          <div id="offer-compare-result"></div>
+          <div id="offer-negotiation"></div>
+          <details class="collapsible" style="margin-top:10px">
+            <summary>Add an offer email</summary>
+            <div class="collapsible-body stack-sm">
+              <label class="field"><span>Company (optional)</span><input type="text" id="offer-company" maxlength="120" placeholder="Acme" /></label>
+              <label class="field"><span>Offer email text</span><textarea id="offer-text" rows="5" maxlength="20000" placeholder="Paste the offer email here"></textarea></label>
+              <div><button type="button" class="btn btn-primary btn-sm" id="offer-parse">Read offer</button></div>
+              <div class="small muted" id="offer-status" role="status"></div>
+            </div>
+          </details>
+        </section>
       </div>
     `;
     root.querySelectorAll("[data-prepare-role]").forEach((btn) =>
@@ -203,9 +257,195 @@ export async function renderPrepare(root) {
         }
       }),
     );
+    // Practice copilot
+    const startPractice = async (questionOverride = null) => {
+      const button = root.querySelector("#practice-start");
+      const status = root.querySelector("#practice-status");
+      if (button) button.disabled = true;
+      if (status) status.textContent = "Starting...";
+      try {
+        const body = {
+          role: root.querySelector("#practice-role")?.value.trim() || "Software Engineer",
+          round: root.querySelector("#practice-round")?.value || "coding",
+          difficulty: root.querySelector("#practice-difficulty")?.value || "medium",
+        };
+        if (questionOverride) body.question = questionOverride;
+        const started = await apiJson("/api/practice/start", { method: "POST", body: JSON.stringify(body) });
+        if (status) status.textContent = "";
+        renderPracticeSession(root, started, started.rubric || rubric);
+      } catch (error) {
+        if (status) status.textContent = error.message;
+        toast(error.message, { error: true });
+      } finally {
+        if (button) button.disabled = false;
+      }
+    };
+    root.querySelector("#practice-start")?.addEventListener("click", () => startPractice());
+
+    // Offer compare
+    renderOfferList(root, offerList, offerReminders);
+    root.querySelector("#offer-parse")?.addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+      const status = root.querySelector("#offer-status");
+      const bodyText = root.querySelector("#offer-text")?.value.trim() || "";
+      if (bodyText.length < 10) {
+        toast("Paste the offer email text first.", { error: true });
+        return;
+      }
+      button.disabled = true;
+      try {
+        const result = await apiJson("/api/offers/parse", {
+          method: "POST",
+          body: JSON.stringify({
+            company: root.querySelector("#offer-company")?.value.trim() || "",
+            body: bodyText,
+          }),
+        });
+        renderOfferList(root, result.offers || [], result.reminders || []);
+        if (root.querySelector("#offer-text")) root.querySelector("#offer-text").value = "";
+        if (status) status.textContent = `Saved${result.offer?.company ? ` for ${result.offer.company}` : ""}. Check the pay and dates.`;
+        toast("Offer saved");
+      } catch (error) {
+        if (status) status.textContent = error.message;
+        toast(error.message, { error: true });
+      } finally {
+        button.disabled = false;
+      }
+    });
+    root.querySelector("#offer-compare")?.addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+      const box = root.querySelector("#offer-compare-result");
+      button.disabled = true;
+      try {
+        const result = await apiJson("/api/offers/compare", { method: "POST", body: "{}" });
+        const ranked = result.ranked || [];
+        box.innerHTML = `<div class="card card-tight stack-sm"><strong class="small">Comparison</strong>${ranked.map((row, index) => `<div class="row-between"><span>${index + 1}. ${escapeHtml(row.company || "Offer")}</span><span class="small">${escapeHtml(fmtPay(row.annualInr))} · score ${Number(row.weightedScore) || 0}/100</span></div>`).join("")}${result.winner ? `<div class="small muted">Top score: ${escapeHtml(result.winner.company || "Offer")}. ${escapeHtml(result.note || "")}</div>` : ""}</div>`;
+      } catch (error) {
+        box.innerHTML = `<p class="small muted">${escapeHtml(error.message)}</p>`;
+        toast(error.message, { error: true });
+      } finally {
+        button.disabled = false;
+      }
+    });
+    root.querySelector("#prepare-offers")?.addEventListener("click", async (event) => {
+      const removeButton = event.target.closest?.("[data-offer-remove]");
+      if (removeButton) {
+        removeButton.disabled = true;
+        try {
+          const result = await apiJson("/api/offers/remove", { method: "POST", body: JSON.stringify({ id: removeButton.dataset.offerRemove }) });
+          renderOfferList(root, result.offers || [], []);
+          const box = root.querySelector("#offer-compare-result");
+          if (box) box.innerHTML = "";;
+          const note = root.querySelector("#offer-negotiation");
+          if (note) note.innerHTML = "";
+          toast("Offer removed");
+        } catch (error) {
+          toast(error.message, { error: true });
+          removeButton.disabled = false;
+        }
+        return;
+      }
+      const negotiateButton = event.target.closest?.("[data-offer-negotiate]");
+      if (negotiateButton) {
+        const box = root.querySelector("#offer-negotiation");
+        negotiateButton.disabled = true;
+        try {
+          const draft = await apiJson("/api/offers/negotiation", { method: "POST", body: JSON.stringify({ offerId: negotiateButton.dataset.offerNegotiate }) });
+          box.innerHTML = `<div class="card card-tight stack-sm" style="margin-top:10px"><strong class="small">Negotiation note draft</strong><label class="field"><span>Subject</span><input type="text" readonly value="${escapeHtml(draft.subject || "")}" /></label><label class="field"><span>Message</span><textarea rows="6" readonly>${escapeHtml(draft.body || "")}</textarea></label>${(draft.issues || []).length ? `<ul class="checklist-bullets small">${draft.issues.map((issue) => `<li>${escapeHtml(issue)}</li>`).join("")}</ul>` : `<div class="small muted">Uses only your saved offers and profile. Northstar does not send it.</div>`}</div>`;
+        } catch (error) {
+          toast(error.message, { error: true });
+        } finally {
+          negotiateButton.disabled = false;
+        }
+      }
+    });
   } catch (error) {
     root.innerHTML = `<div class="card"><p>Could not load the Prepare page: ${escapeHtml(error.message)}</p></div>`;
   }
+}
+
+function fmtPay(value) {
+  const amount = Number(value) || 0;
+  return amount > 0 ? `₹${(amount / 100000).toFixed(1)} LPA` : "Pay not found";
+}
+
+function renderOfferList(root, offers, reminders) {
+  const listBox = root.querySelector("#offer-list");
+  const reminderBox = root.querySelector("#offer-reminders");
+  if (reminderBox) {
+    reminderBox.innerHTML = (reminders || []).length
+      ? `<div class="card card-tight" style="border-color: var(--amber, #d97706); margin-bottom: 10px"><strong class="small">Offer deadlines</strong><ul class="checklist-bullets small">${reminders.map((item) => `<li>${escapeHtml(item.message)} (${escapeHtml(formatDate(item.deadline))})</li>`).join("")}</ul></div>`
+      : "";
+  }
+  if (!listBox) return;
+  listBox.innerHTML = (offers || []).length
+    ? `<div class="list">${offers.map((offer) => `<div class="row-between" style="padding: 8px 0; border-bottom: 1px solid var(--line)">
+        <div class="grow">
+          <strong>${escapeHtml(offer.company || "Offer")}</strong>${offer.role ? ` — ${escapeHtml(offer.role)}` : ""}
+          <div class="small muted">${escapeHtml(fmtPay(offer.ctcAnnualInr))}${offer.joiningDate ? ` · joins ${escapeHtml(formatDate(offer.joiningDate))}` : ""}${offer.deadline ? ` · reply by ${escapeHtml(formatDate(offer.deadline))}` : ""}${(offer.benefits || []).length ? ` · ${escapeHtml((offer.benefits || []).join(", "))}` : ""}</div>
+        </div>
+        <div class="row">
+          <button type="button" class="btn btn-secondary btn-sm" data-offer-negotiate="${escapeHtml(offer.id)}">Negotiation note</button>
+          <button type="button" class="btn btn-danger btn-sm" data-offer-remove="${escapeHtml(offer.id)}">Remove</button>
+        </div>
+      </div>`).join("")}</div>`
+    : `<p class="small muted">No offers saved yet.</p>`;
+}
+
+function renderPracticeSession(root, started, rubric) {
+  const box = root.querySelector("#practice-session");
+  if (!box) return;
+  const session = started.session || {};
+  box.innerHTML = `<div class="card card-tight stack-sm">
+    <div class="row-between">
+      <strong>${escapeHtml(session.role || "Practice")} · ${escapeHtml(session.round || "coding")} · ${escapeHtml(session.difficulty || "medium")}</strong>
+      <span class="badge">Practice</span>
+    </div>
+    <div class="small"><strong>Question:</strong> <span id="practice-question">${escapeHtml(started.question || "")}</span></div>
+    <label class="field"><span>Your answer (type what you would say)</span><textarea id="practice-answer" rows="5" maxlength="4000" placeholder="Type your answer here..."></textarea></label>
+    <div class="btn-row"><button type="button" class="btn btn-primary btn-sm" id="practice-submit">Score answer</button></div>
+    <div id="practice-feedback"></div>
+  </div>`;
+  box.querySelector("#practice-submit")?.addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    const answer = box.querySelector("#practice-answer")?.value.trim() || "";
+    const feedback = box.querySelector("#practice-feedback");
+    if (answer.length < 5) {
+      toast("Type your answer first.", { error: true });
+      return;
+    }
+    button.disabled = true;
+    try {
+      const result = await apiJson("/api/practice/answer", {
+        method: "POST",
+        body: JSON.stringify({ sessionId: started.sessionId || session.id, answer }),
+      });
+      const record = result.record || {};
+      feedback.innerHTML = `<div class="card card-tight stack-sm">
+        <div class="row-between"><strong>Score ${Number(record.total) || 0}/100</strong><span class="badge">${(record.weakTopics || []).length ? `Practise: ${escapeHtml((record.weakTopics || []).join(", "))}` : "Good coverage"}</span></div>
+        <div class="row">${(rubric || []).map((item) => `<span class="badge">${escapeHtml(item.label)}: ${Number(record.scores?.[item.key]) || 0}/5</span>`).join("")}</div>
+        ${(record.feedback || []).length ? `<ul class="checklist-bullets small">${record.feedback.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>` : `<div class="small muted">Clear answer. Keep practising.</div>`}
+        ${result.nextQuestion ? `<div><button type="button" class="btn btn-secondary btn-sm" id="practice-next-question">Try next question</button></div>` : ""}
+      </div>`;
+      const status = root.querySelector("#practice-status");
+      if (status && result.summary) status.textContent = `Practice answers so far: ${Number(result.summary.answers) || 0} · average score ${Number(result.summary.averageScore) || 0}`;
+      feedback.querySelector("#practice-next-question")?.addEventListener("click", async () => {
+        const role = root.querySelector("#practice-role")?.value.trim() || "Software Engineer";
+        const round = root.querySelector("#practice-round")?.value || session.round || "coding";
+        const difficulty = root.querySelector("#practice-difficulty")?.value || session.difficulty || "medium";
+        try {
+          const next = await apiJson("/api/practice/start", { method: "POST", body: JSON.stringify({ role, round, difficulty, question: result.nextQuestion }) });
+          renderPracticeSession(root, next, next.rubric || rubric);
+        } catch (error) {
+          toast(error.message, { error: true });
+        }
+      });
+    } catch (error) {
+      toast(error.message, { error: true });
+    } finally {
+      button.disabled = false;
+    }
+  });
 }
 
 function renderPrepPanel(panel, data, root) {
