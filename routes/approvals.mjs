@@ -126,6 +126,87 @@ export async function handleApprovals(ctx, req, res, url) {
     }
     return send(res, 200, { ok: true, queued });
   }
+  const appAnswersRoute = url.pathname.match(
+    /^\/api\/applications\/([0-9a-zA-Z-]+)\/answers$/,
+  );
+  if (appAnswersRoute && req.method === "POST") {
+    const input = (await readJson(req, 50_000).catch(() => ({}))) || {};
+    const data = await readState();
+    if (!data) return send(res, 404, { error: "Workspace not found." });
+    const application = (data.applications || []).find(
+      (item) => item.id === appAnswersRoute[1],
+    );
+    if (!application)
+      return send(res, 404, { error: "Application not found." });
+    const list = Array.isArray(input.answers) ? input.answers : [];
+    if (!list.length)
+      return send(res, 400, { error: "Provide at least one answer." });
+    application.answers = application.answers || {};
+    for (const item of list) {
+      const fieldId = String(item.fieldId || item.id || "").trim();
+      const value = String(item.value || "").trim().slice(0, 4000);
+      if (!fieldId || !value)
+        return send(res, 400, { error: "Each answer needs a field and a value." });
+      const field = (application.fields || []).find(
+        (entry) => entry.id === fieldId || entry.label === fieldId,
+      );
+      if (field?.options?.length) {
+        const allowed = field.options.some(
+          (option) =>
+            String(option.value || option.label) === value ||
+            String(option.label || option.value) === value,
+        );
+        if (!allowed)
+          return send(res, 400, {
+            error: `Answer for “${field.label}” must be one of the listed options.`,
+          });
+      }
+      application.answers[fieldId] = {
+        value,
+        source: "owner",
+        savedAt: new Date().toISOString(),
+      };
+      if (field) {
+        field.value = value;
+        field.source = "owner-answer";
+        field.needsConfirm = false;
+      }
+      if (item.remember !== false) {
+        try {
+          addAnswer(data, {
+            question: field?.label || fieldId,
+            answer: value,
+            scope: item.scope || "global",
+            company:
+              item.scope === "company" ? application.company || null : null,
+            ats: item.scope === "ats" ? application.adapter || null : null,
+            source: "application-answer",
+          });
+        } catch {
+          // Existing answer is fine.
+        }
+      }
+    }
+    application.unknownFields = (application.unknownFields || []).filter(
+      (label) =>
+        !(application.fields || []).some(
+          (field) =>
+            (field.id === label || field.label === label) &&
+            application.answers?.[field.id || field.label]?.value,
+        ),
+    );
+    const remaining = (application.fields || []).filter(
+      (field) => field.required && !field.value,
+    );
+    if (!remaining.length) application.state = "queued";
+    application.updatedAt = new Date().toISOString();
+    await writeState(data);
+    return send(res, 200, {
+      ok: true,
+      application,
+      remainingFields: remaining.map((field) => field.label),
+    });
+  }
   const appAnswerRoute = url.pathname.match(
     /^\/api\/applications\/([0-9a-zA-Z-]+)\/answer$/,
   );

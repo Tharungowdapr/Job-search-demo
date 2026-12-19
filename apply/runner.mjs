@@ -195,6 +195,7 @@ async function defaultLiveSubmit({ app, job, data, dataDir = null }) {
   const {
     prepareApplicationForm,
     submitApplicationForm,
+    updateApplicationForm,
     closeApplicationBrowser,
   } = await import("../browser-agent.mjs");
   let sessionId = app.sessionId || null;
@@ -214,6 +215,25 @@ async function defaultLiveSubmit({ app, job, data, dataDir = null }) {
       });
       sessionId = prepared.sessionId;
       snapshot = prepared;
+    }
+    // Replay saved answers/fields onto the fresh form.
+    const savedFields = Array.isArray(app.fields) ? app.fields : [];
+    const answers = app.answers || {};
+    const proposed = savedFields
+      .filter((field) => field && (field.value || answers[field.id]))
+      .map((field) => ({
+        frameIndex: field.frameIndex,
+        index: field.index,
+        type: field.type,
+        label: field.label,
+        value: String(answers[field.id]?.value ?? field.value ?? ""),
+      }));
+    if (proposed.length) {
+      try {
+        snapshot = await updateApplicationForm(sessionId, data.profile || {}, proposed);
+      } catch {
+        // Keep the prepared snapshot if replay fails.
+      }
     }
     const unresolved = snapshot?.unresolvedRequired || [];
     if (unresolved.length)
@@ -475,10 +495,12 @@ export function createApplyHandlers({
         if (policy.decision === "needs_help") {
           data.applications = applications;
           await workspace.write(data);
-          return {
-            summary: { applied: results.length, needsHelp: true },
-            needsHelp: { question: policy.question, applicationId: app.id },
-          };
+          results.push({
+            id: app.id,
+            outcome: "needs_help",
+            question: policy.question,
+          });
+          continue;
         }
         continue;
       }
@@ -595,10 +617,12 @@ export function createApplyHandlers({
           });
           data.applications = applications;
           await workspace.write(data);
-          return {
-            summary: { applied: results.length, needsHelp: true },
-            needsHelp: { question: error.message, applicationId: app.id },
-          };
+          results.push({
+            id: app.id,
+            outcome: "needs_help",
+            error: error.message,
+          });
+          continue;
         }
       }
     }

@@ -703,6 +703,7 @@ export async function submitApplicationForm(sessionId) {
   if (session.submitting)
     throw new Error("A submission is already in progress for this session.");
   session.submitting = true;
+  try {
   const { page, ats } = session;
   const currentUrl = new URL(page.url());
   if (
@@ -853,6 +854,7 @@ export async function submitApplicationForm(sessionId) {
   } catch (error) {
     error.submissionMayHaveOccurred = clickAttempted;
     throw error;
+  }
   } finally {
     session.submitting = false;
   }
