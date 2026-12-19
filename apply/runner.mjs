@@ -392,7 +392,6 @@ export function createApplyHandlers({
       { label: "Why do you want this role?", name: "why", required: true },
     ];
     const created = [];
-    const skippedUnsupported = [];
     let help = null;
     for (const job of candidates) {
       const adapter = selectAdapter(job.url || "", settings);
@@ -406,7 +405,7 @@ export function createApplyHandlers({
           jobId: job.id,
           jobTitle: job.title,
           company: job.company,
-          adapter: adapter.name || "unsupported",
+          adapter: adapter.name,
           resumeId: resumeId || null,
           alternativeApplyUrl: job.applyUrl || job.url || null,
           fields: [],
@@ -415,13 +414,7 @@ export function createApplyHandlers({
           note: "This posting is not on a supported job board. Apply manually on the employer site; this record tracks it.",
           createdAt: current.toISOString(),
           updatedAt: current.toISOString(),
-          history: [
-            {
-              state: "needs_manual",
-              at: current.toISOString(),
-              note: "Manual application record created for an unsupported job board.",
-            },
-          ],
+          history: [{ state: "needs_manual", at: current.toISOString() }],
         };
         existing.push(manualApp);
         job.applicationId = manualApp.id;
@@ -545,16 +538,14 @@ export function createApplyHandlers({
       return {
         summary: {
           prepared: created.length,
-          skippedUnsupported: skippedUnsupported.length,
           needsHelp: true,
         },
         needsHelp: help,
       };
     return {
       summary: {
-        prepared: created.length,
-        skippedUnsupported: skippedUnsupported.length,
-        ids: created,
+                  prepared: created.length,
+          ids: created,
       },
     };
   }
