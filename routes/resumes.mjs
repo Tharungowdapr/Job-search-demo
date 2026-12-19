@@ -28,6 +28,7 @@ import {
 } from "../core/resume-library.mjs";
 import { selectedResumeIdForJob } from "../application-resume.mjs";
 import { generateResumePdf } from "../resume-export.mjs";
+import { isPiiSafe } from "../llm/providers.mjs";
 
 function templateForRoleFamily(roleFamily = "") {
   if (roleFamily === "ml-engineer" || roleFamily === "ai-research") return "ml";
@@ -88,11 +89,17 @@ async function loadModelRoutes(DATA_DIR) {
   }
 }
 
-function buildCallModel(modelRouter, routes) {
-  if (!routes.length || !modelRouter) return null;
+function buildCallModel(modelRouter, routes, privacyMode = "standard") {
+  const allowed =
+    privacyMode === "local_only"
+      ? routes.filter(
+          (route) => route?.provider === "ollama" || isPiiSafe(route?.provider),
+        )
+      : routes;
+  if (!allowed.length || !modelRouter) return null;
   return async ({ system, prompt }) => {
     let lastError = null;
-    for (const route of routes) {
+    for (const route of allowed) {
       try {
         const result = await modelRouter.completeJson(route, {
           system,
@@ -512,7 +519,7 @@ export async function handleResumes(ctx, req, res, url) {
       const routes = await loadModelRoutes(DATA_DIR);
       const intake = await extractResumeIntake({
         text,
-        callModel: buildCallModel(modelRouter, routes),
+        callModel: buildCallModel(modelRouter, routes, data?.settings?.privacyMode),
       });
       const review = await buildReview({
         data,
@@ -628,7 +635,7 @@ export async function handleResumes(ctx, req, res, url) {
         bytes: resume.bytes,
         mediaType: resume.mediaType,
         filename: resume.originalName,
-        callModel: buildCallModel(modelRouter, routes),
+        callModel: buildCallModel(modelRouter, routes, data?.settings?.privacyMode),
       });
       const review = await buildReview({
         data,

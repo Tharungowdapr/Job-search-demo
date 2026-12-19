@@ -295,6 +295,7 @@ export async function syncGmail({
         system:
           'You classify email about job applications. Reply with strict JSON only: {"category":"application_received|assessment_oa|interview_invite|rejection|offer|recruiter_outreach|referral_reply|other","confidence":0.0}. Never invent a category if unsure: use other.',
         prompt: `Subject: ${subject || ""}\n\n${String(body || "").slice(0, 1500)}`,
+        pii: true,
       });
     } catch {
       return null;

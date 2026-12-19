@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { modelProviders } from "../llm/router.mjs";
+import { getProvider, isPiiSafe } from "../llm/providers.mjs";
 import {
   PROVIDER_INFO,
   getGoogleConfig,
@@ -138,18 +139,31 @@ export async function handleSystem(ctx, req, res, url) {
     return send(res, 200, {
       providers: modelProviders,
       providerInfo: Object.fromEntries(
-        modelProviders.map((id) => [
-          id,
-          {
+        modelProviders.map((id) => {
+          const meta = PROVIDER_INFO[id] || {};
+          const registry = getProvider(id) || {};
+          return [
             id,
-            label: providerLabel(id),
-            ...(PROVIDER_INFO[id] || {
-              keyUrl: "",
-              hint: "",
-              placeholderModel: "",
-            }),
-          },
-        ]),
+            {
+              id,
+              label: meta.label || registry.name || providerLabel(id),
+              keyUrl: meta.keyUrl || registry.keyUrl || "",
+              hint: meta.hint || registry.freeNotes || "",
+              placeholderModel:
+                meta.placeholderModel || (registry.staticModels || [])[0] || "",
+              staticModels: (registry.staticModels || []).slice(0, 4),
+              freeNotes: registry.freeNotes || "",
+              rateLimit: registry.rateLimit || null,
+              piiSafe: isPiiSafe(id),
+              tier:
+                id === "ollama"
+                  ? "local"
+                  : id === "openai" || id === "anthropic"
+                    ? "paid"
+                    : "free",
+            },
+          ];
+        }),
       ),
       keys: await listLlmKeys(secretVault),
       routes,
@@ -388,6 +402,17 @@ export async function handleSystem(ctx, req, res, url) {
       return send(res, 409, {
         error: "Set up and test an AI provider in Settings first.",
       });
+    if (data.settings?.privacyMode === "local_only") {
+      routes = routes.filter(
+        (route) =>
+          route.provider === "ollama" || isPiiSafe(route.provider),
+      );
+      if (!routes.length)
+        return send(res, 409, {
+          error:
+            "Privacy mode is on. Add a local Ollama route to draft answers from your profile facts.",
+        });
+    }
     const job = data.jobs.find((item) => item.id === application.jobId);
     const system = [
       "You draft optional job-application answers for the candidate.",

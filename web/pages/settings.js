@@ -447,7 +447,19 @@ const PROVIDER_LABELS = {
   openrouter: "OpenRouter",
   mistral: "Mistral",
   cerebras: "Cerebras",
+  nvidia: "NVIDIA NIM",
+  github: "GitHub Models",
+  cloudflare: "Cloudflare Workers AI",
+  zai: "Z.ai / Zhipu GLM",
+  sambanova: "SambaNova",
+  huggingface: "Hugging Face Inference",
+  ollama: "Ollama (local)",
 };
+
+const FREE_POOL = [
+  "groq", "cerebras", "gemini", "openrouter", "mistral", "nvidia",
+  "github", "cloudflare", "zai", "sambanova", "huggingface", "ollama",
+];
 
 async function renderAi(body, ctx) {
   body.innerHTML = `<div class="card"><div class="skeleton" style="height: 22px; width: 40%"></div><div class="skeleton" style="height: 80px; margin-top: 12px"></div></div>`;
@@ -467,6 +479,17 @@ async function renderAi(body, ctx) {
     "";
   const keys = llm.keys || [];
   const routes = llm.routes || [];
+  const usage = Array.isArray(llm.usage) ? llm.usage : [];
+  const usageTotals = usage.reduce(
+    (acc, row) => {
+      acc.calls += 1;
+      acc.input += Number(row.inputTokens || 0);
+      acc.output += Number(row.outputTokens || 0);
+      return acc;
+    },
+    { calls: 0, input: 0, output: 0 },
+  );
+  const privacyOn = settings.privacyMode === "local_only";
 
   body.innerHTML = `
     <div class="card stack">
@@ -483,6 +506,30 @@ async function renderAi(body, ctx) {
       </div>
     </div>
     <div id="ai-detail" class="stack" style="margin-top: 16px"></div>
+    <div class="card stack" style="margin-top: 16px" id="ai-usage-card">
+      <div class="card-head">
+        <div>
+          <h3>Usage and budget</h3>
+          <p class="muted small">${usageTotals.calls ? `${usageTotals.calls} model call${usageTotals.calls === 1 ? "" : "s"} recorded · ${usageTotals.input.toLocaleString()} input tokens · ${usageTotals.output.toLocaleString()} output tokens.` : "No model calls recorded yet."} Dollar cost is estimated only when a provider reports it.</p>
+        </div>
+      </div>
+      <div class="form-grid">
+        <label class="field"><span>Warn me above (USD)</span><input type="number" min="0" step="0.5" id="ai-budget-warn" value="${escapeHtml(String(settings.budgetWarnUsd ?? 5))}" /></label>
+        <label class="field"><span>Stop above (USD)</span><input type="number" min="0" step="0.5" id="ai-budget-block" value="${escapeHtml(String(settings.budgetBlockUsd ?? 20))}" /></label>
+      </div>
+      <div class="btn-row"><button type="button" class="btn btn-secondary btn-sm" id="ai-budget-save">Save budgets</button></div>
+      ${usage.length ? `<div class="table-wrap"><table class="data-table"><thead><tr><th>When</th><th>Provider</th><th>Model</th><th>In</th><th>Out</th></tr></thead><tbody>${usage.slice(-5).reverse().map((row) => `<tr><td data-label="When">${escapeHtml(String(row.createdAt || "").slice(0, 16).replace("T", " "))}</td><td data-label="Provider">${escapeHtml(row.provider || "")}</td><td data-label="Model">${escapeHtml(row.model || "")}</td><td data-label="In">${escapeHtml(String(row.inputTokens ?? ""))}</td><td data-label="Out">${escapeHtml(String(row.outputTokens ?? ""))}</td></tr>`).join("")}</tbody></table></div>` : ""}
+      <div class="small muted" id="ai-budget-status" role="status"></div>
+    </div>
+    <div class="card stack" style="margin-top: 16px" id="ai-privacy-card">
+      <div class="card-head">
+        <div>
+          <h3>Privacy mode</h3>
+          <p class="muted small">When this is on, resume reading, cover letters, outreach drafts, application answers, job scoring and email classification use only Ollama or providers marked private. Hosted free providers are skipped for those tasks.</p>
+        </div>
+      </div>
+      <label class="check"><input type="checkbox" id="ai-privacy-local" ${privacyOn ? "checked" : ""} /><span><strong>Keep personal data local</strong> - send private tasks only to a local or private model.</span></label>
+    </div>
   `;
   body.querySelectorAll('input[name="ai-choice"]').forEach((radio) =>
     radio.addEventListener("change", async () => {
@@ -496,6 +543,32 @@ async function renderAi(body, ctx) {
       }
     }),
   );
+  body.querySelector("#ai-budget-save")?.addEventListener("click", async () => {
+    const warn = Number(body.querySelector("#ai-budget-warn").value);
+    const block = Number(body.querySelector("#ai-budget-block").value);
+    try {
+      await saveData((current) => {
+        current.settings.budgetWarnUsd = Number.isFinite(warn) && warn >= 0 ? warn : 5;
+        current.settings.budgetBlockUsd = Number.isFinite(block) && block >= 0 ? block : 20;
+      });
+      const status = body.querySelector("#ai-budget-status");
+      if (status) status.textContent = "Budgets saved.";
+      toast("Budgets saved");
+    } catch (error) {
+      toast(error.message, { error: true });
+    }
+  });
+  body.querySelector("#ai-privacy-local")?.addEventListener("change", async (event) => {
+    const on = event.currentTarget.checked;
+    try {
+      await saveData((current) => {
+        current.settings.privacyMode = on ? "local_only" : "standard";
+      });
+      toast(on ? "Privacy mode is on" : "Privacy mode is off");
+    } catch (error) {
+      toast(error.message, { error: true });
+    }
+  });
   const detail = body.querySelector("#ai-detail");
 
   if (choice === "local") {
@@ -600,6 +673,13 @@ async function renderAi(body, ctx) {
 
   // API keys mode: one clear Main AI, plus an optional Backup AI.
   const info = llm.providerInfo || {};
+  const providerOrder = [
+    ...FREE_POOL.filter((id) => info[id] || PROVIDER_LABELS[id]),
+    ...Object.keys(info).filter((id) => !FREE_POOL.includes(id)),
+    ...Object.keys(PROVIDER_LABELS).filter(
+      (id) => !info[id] && !FREE_POOL.includes(id),
+    ),
+  ].filter((id, index, list) => list.indexOf(id) === index);
   const labelFor = (provider) =>
     info[provider]?.label || PROVIDER_LABELS[provider] || provider;
   const keyUrlFor = (provider) => info[provider]?.keyUrl || "";
@@ -626,6 +706,20 @@ async function renderAi(body, ctx) {
     <div class="card stack">
       <div class="card-head">
         <div>
+          <h3>Free pool</h3>
+          <p class="muted small">Free-tier providers, in the order Northstar tries them: ${FREE_POOL.map((id) => escapeHtml(labelFor(id))).join(", ")}. Free limits change; check each provider page.</p>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary btn-sm" id="ai-free-pool">Use free-pool order with my keys</button>
+        <a class="btn btn-secondary btn-sm" href="${escapeHtml(keyUrlFor(FREE_POOL[0]) || "#")}" target="_blank" rel="noopener noreferrer">Get a free Groq key</a>
+      </div>
+      <div class="small muted" id="ai-free-pool-status" role="status"></div>
+    </div>
+
+    <div class="card stack" style="margin-top: 16px">
+      <div class="card-head">
+        <div>
           <h3>Step 1: Add one API key</h3>
           <p class="muted small">You only need one key. It is stored encrypted on this computer and never shown again.</p>
         </div>
@@ -647,10 +741,10 @@ async function renderAi(body, ctx) {
         <div class="form-grid">
           <label class="field"><span>Provider</span>
             <select id="ai-key-provider">
-              ${Object.entries(PROVIDER_LABELS)
+              ${providerOrder
                 .map(
-                  ([value, label]) =>
-                    `<option value="${value}">${label}</option>`,
+                  (value) =>
+                    `<option value="${value}">${escapeHtml(labelFor(value))}${info[value]?.tier === "free" ? " · free tier" : info[value]?.tier === "local" ? " · local" : " · paid"}</option>`,
                 )
                 .join("")}
             </select>
@@ -658,13 +752,13 @@ async function renderAi(body, ctx) {
           <label class="field"><span>API key</span><input type="password" id="ai-key-value" autocomplete="new-password" placeholder="Paste the key here" /></label>
         </div>
         <div class="row-between">
-          <a href="${escapeHtml(keyUrlFor(Object.keys(PROVIDER_LABELS)[0]) || "#")}" id="ai-key-link" target="_blank" rel="noopener noreferrer">Get a ${escapeHtml(labelFor(Object.keys(PROVIDER_LABELS)[0]))} API key →</a>
+          <a href="${escapeHtml(keyUrlFor(providerOrder[0]) || "#")}" id="ai-key-link" target="_blank" rel="noopener noreferrer">Get a ${escapeHtml(labelFor(providerOrder[0]))} API key →</a>
           <div class="btn-row">
             <button type="button" class="btn btn-secondary btn-sm" id="ai-key-test">Test connection</button>
             <button type="submit" class="btn btn-secondary btn-sm">Save key</button>
           </div>
         </div>
-        <div class="small muted" id="ai-key-hint">${escapeHtml(hintFor(Object.keys(PROVIDER_LABELS)[0]))}</div>
+        <div class="small muted" id="ai-key-hint">${escapeHtml(hintFor(providerOrder[0]))}</div>
         <div class="small muted" id="ai-key-test-status" role="status"></div>
       </form>
     </div>
@@ -760,6 +854,37 @@ async function renderAi(body, ctx) {
       toast(error.message, { error: true });
     }
   };
+  detail.querySelector("#ai-free-pool")?.addEventListener("click", async () => {
+    const statusBox = detail.querySelector("#ai-free-pool-status");
+    const order = new Map(FREE_POOL.map((id, index) => [id, index]));
+    const usedProviders = new Set();
+    const picked = [];
+    for (const key of [...activeKeys].sort(
+      (a, b) => (order.get(a.provider) ?? 99) - (order.get(b.provider) ?? 99),
+    )) {
+      if (usedProviders.has(key.provider)) continue;
+      const provider = info[key.provider] || {};
+      const existing = routes.find((route) => route.keyId === key.id);
+      const model =
+        existing?.model ||
+        (provider.staticModels || [])[0] ||
+        provider.placeholderModel ||
+        "";
+      if (!model) continue;
+      usedProviders.add(key.provider);
+      picked.push({ provider: key.provider, model, keyId: key.id });
+      if (picked.length >= 6) break;
+    }
+    if (!picked.length) {
+      if (statusBox) statusBox.textContent = "Save at least one free-provider key first.";
+      toast("Save a free-provider API key first.", { error: true });
+      return;
+    }
+    await saveRoutes(
+      picked,
+      `Free pool saved: ${picked.map((route) => labelFor(route.provider)).join(", ")}`,
+    );
+  });
   detail.querySelectorAll("[data-remove-key]").forEach((button) =>
     button.addEventListener("click", async () => {
       const id = button.dataset.removeKey;

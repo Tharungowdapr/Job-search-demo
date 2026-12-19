@@ -160,6 +160,7 @@ export function createSteps({
           ? `${prompt}\nYour last reply was invalid. Reply with ONLY valid JSON.`
           : prompt,
         temperature: 0,
+        pii: true,
       });
   }
 

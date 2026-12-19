@@ -2,6 +2,7 @@
 // always with the owner's fallback order and the saved key vault.
 import fs from "node:fs/promises";
 import path from "node:path";
+import { isPiiSafe } from "./providers.mjs";
 
 export const LOCAL_TASKS = new Set([
   "classify",
@@ -57,6 +58,21 @@ export function orderRoutesForTask(task, routes = [], settings = {}) {
   });
 }
 
+function allowedRoutes(routes, settings, pii) {
+  if (!pii || settings.privacyMode !== "local_only") return routes;
+  return routes.filter(
+    (route) => route && (route.provider === "ollama" || isPiiSafe(route.provider)),
+  );
+}
+
+function privacyEmptyError(settings, pii) {
+  if (pii && settings.privacyMode === "local_only")
+    return new Error(
+      "Privacy mode is on. Add a local Ollama model or a private provider in Settings, AI.",
+    );
+  return new Error("No AI model is set up yet. Choose one in Settings, AI.");
+}
+
 export function buildTaskCaller({
   modelRouter,
   dataDir = null,
@@ -76,12 +92,15 @@ export function buildTaskCaller({
   }
   async function json(
     task,
-    { system = "", prompt = "", temperature = 0.1, validate = null } = {},
+    { system = "", prompt = "", temperature = 0.1, validate = null, pii = false } = {},
   ) {
     if (!modelRouter) throw new Error("AI routing is not available.");
-    const ordered = orderRoutesForTask(task, await listRoutes(), settings);
-    if (!ordered.length)
-      throw new Error("No AI model is set up yet. Choose one in Settings, AI.");
+    const ordered = allowedRoutes(
+      orderRoutesForTask(task, await listRoutes(), settings),
+      settings,
+      pii,
+    );
+    if (!ordered.length) throw privacyEmptyError(settings, pii);
     let lastError = null;
     for (const route of ordered) {
       try {
@@ -100,12 +119,15 @@ export function buildTaskCaller({
   }
   async function text(
     task,
-    { system = "", prompt = "", temperature = 0.2 } = {},
+    { system = "", prompt = "", temperature = 0.2, pii = false } = {},
   ) {
     if (!modelRouter) throw new Error("AI routing is not available.");
-    const ordered = orderRoutesForTask(task, await listRoutes(), settings);
-    if (!ordered.length)
-      throw new Error("No AI model is set up yet. Choose one in Settings, AI.");
+    const ordered = allowedRoutes(
+      orderRoutesForTask(task, await listRoutes(), settings),
+      settings,
+      pii,
+    );
+    if (!ordered.length) throw privacyEmptyError(settings, pii);
     let lastError = null;
     for (const route of ordered) {
       try {
