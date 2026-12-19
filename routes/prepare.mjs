@@ -7,6 +7,7 @@ import {
 } from "../core/prepare.mjs";
 import { appendAudit } from "../core/audit.mjs";
 import { buildPrepPack, exportPrepPack } from "../interview/prep.mjs";
+import { optimizeProfile } from "../core/profile-optimizer.mjs";
 import {
   createStudyPlan,
   studyCalendarBlocks,
@@ -239,6 +240,10 @@ export async function handlePrepare(ctx, req, res, url) {
       total: calendarBlocks.length,
       plan,
     });
+  }
+  if (url.pathname === "/api/profile/optimize" && req.method === "GET") {
+    const data = (await readState()) || {};
+    return send(res, 200, optimizeProfile(data));
   }
   if (url.pathname === "/api/prepare/progress" && req.method === "POST") {
     const input = (await readJson(req, 20_000).catch(() => ({}))) || {};

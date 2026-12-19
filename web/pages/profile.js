@@ -367,6 +367,7 @@ function renderOverview(root) {
 
   root.innerHTML = `
     <div class="stack">
+      <div id="profile-optimizer"></div>
       <div class="row-between">
         <div class="small muted">Changes are saved only when you press Save profile.</div>
         <button type="button" class="btn btn-primary" data-save-profile>Save profile</button>
@@ -840,7 +841,37 @@ export function renderProfile(root, ctx) {
   const body = root.querySelector("#profile-tab-body");
   if (tab === "resumes") renderResumes(body, ctx);
   else if (tab === "answers") renderAnswers(body, ctx);
-  else renderOverview(body);
+  else {
+    renderOverview(body);
+    loadOptimizer(body);
+  }
+}
+
+async function loadOptimizer(container) {
+  const box = container?.querySelector?.("#profile-optimizer");
+  if (!box) return;
+  try {
+    const result = await apiJson("/api/profile/optimize");
+    const issues = result.issues || [];
+    box.innerHTML = `<section class="card stack-sm" id="profile-optimizer-card">
+      <div class="card-head">
+        <div>
+          <h2>Profile optimizer</h2>
+          <p class="muted small">Quick fixes from your saved profile and ${Number(result.jobCount) || 0} saved job${Number(result.jobCount) === 1 ? "" : "s"}. Nothing changes until you edit and save.</p>
+        </div>
+        <span class="badge ${Number(result.score) >= 80 ? "badge-green" : Number(result.score) >= 50 ? "badge-amber" : ""}">Score ${Number(result.score) || 0}/100</span>
+      </div>
+      <div class="row">
+        <span class="badge">Link coverage ${Number(result.keywordCoverage?.percent) || 0}%</span>
+        ${(result.unevidencedSkills || []).length ? `<span class="badge badge-amber">${result.unevidencedSkills.length} skill${result.unevidencedSkills.length === 1 ? "" : "s"} without proof</span>` : ""}
+        ${(result.missingKeywords || []).length ? `<span class="badge badge-amber">${result.missingKeywords.length} job keyword${result.missingKeywords.length === 1 ? "" : "s"} missing</span>` : ""}
+      </div>
+      ${issues.length ? `<ul class="checklist-bullets small">${issues.map((issue) => `<li><strong>${escapeHtml(issue.area)}</strong> (${escapeHtml(issue.severity)}): ${escapeHtml(issue.message)}</li>`).join("")}</ul>` : `<p class="small muted" style="margin:0">Your profile looks complete. Keep projects and numbers up to date.</p>`}
+      ${(result.missingKeywords || []).length ? `<div class="small muted">Job keywords to add (only if true): ${result.missingKeywords.map((item) => `${escapeHtml(item.name)} (${Number(item.jobs) || 0})`).join(", ")}</div>` : ""}
+    </section>`;
+  } catch {
+    box.innerHTML = "";
+  }
 }
 
 export async function ensureResumeData() {
