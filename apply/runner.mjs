@@ -194,6 +194,7 @@ function escapeHtml(value) {
 async function defaultLiveSubmit({ app, job, data, dataDir = null }) {
   const {
     prepareApplicationForm,
+    refreshApplicationForm,
     submitApplicationForm,
     updateApplicationForm,
     closeApplicationBrowser,
@@ -216,24 +217,81 @@ async function defaultLiveSubmit({ app, job, data, dataDir = null }) {
       sessionId = prepared.sessionId;
       snapshot = prepared;
     }
-    // Replay saved answers/fields onto the fresh form.
+    if (!snapshot) {
+      try {
+        snapshot = await refreshApplicationForm(sessionId, data.profile || {});
+      } catch {
+        snapshot = null;
+      }
+    }
+    // Replay saved answers/fields onto the (possibly reopened) form by matching
+    // a stable fingerprint instead of DOM indices, which change between opens.
+    const normalizeFieldPart = (value) =>
+      String(value || "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+    const fieldFingerprint = (field) =>
+      [
+        normalizeFieldPart(field?.label),
+        normalizeFieldPart(field?.name),
+        String(field?.type || "text").toLowerCase(),
+      ].join("|");
+    const liveFields = Array.isArray(snapshot?.fields) ? snapshot.fields : [];
     const savedFields = Array.isArray(app.fields) ? app.fields : [];
     const answers = app.answers || {};
-    const proposed = savedFields
-      .filter(
-        (field) =>
-          field &&
-          Number.isInteger(field.frameIndex) &&
-          Number.isInteger(field.index) &&
-          (field.value || answers[field.id]),
-      )
-      .map((field) => ({
-        frameIndex: field.frameIndex,
-        index: field.index,
-        type: field.type,
-        label: field.label,
-        value: String(answers[field.id]?.value ?? field.value ?? ""),
-      }));
+    const usedLive = new Set();
+    const proposed = [];
+    for (const saved of savedFields) {
+      if (!saved) continue;
+      const answerValue = answers[saved.id || saved.label]?.value;
+      const value = String(answerValue ?? saved.value ?? "").trim();
+      if (!value) continue;
+      const savedFingerprint = fieldFingerprint(saved);
+      const live = liveFields.find((candidate) => {
+        const key = `${candidate.frameIndex}:${candidate.index}`;
+        if (usedLive.has(key)) return false;
+        if (["file", "radio", "hidden"].includes(candidate.type)) return false;
+        return fieldFingerprint(candidate) === savedFingerprint;
+      });
+      if (!live) continue;
+      usedLive.add(`${live.frameIndex}:${live.index}`);
+      proposed.push({
+        frameIndex: live.frameIndex,
+        index: live.index,
+        type: live.type,
+        label: live.label,
+        value,
+      });
+    }
+    // Also replay any saved answers whose field metadata is missing from app.fields.
+    const proposedKeys = new Set(
+      proposed.map((item) => `${item.frameIndex}:${item.index}`),
+    );
+    for (const [key, entry] of Object.entries(answers)) {
+      if (!entry?.value) continue;
+      const value = String(entry.value).trim();
+      if (!value) continue;
+      const live = liveFields.find((candidate) => {
+        const liveKey = `${candidate.frameIndex}:${candidate.index}`;
+        if (proposedKeys.has(liveKey)) return false;
+        if (["file", "radio", "hidden"].includes(candidate.type)) return false;
+        return (
+          candidate.label === key ||
+          candidate.name === key ||
+          normalizeFieldPart(candidate.label) === normalizeFieldPart(key)
+        );
+      });
+      if (!live) continue;
+      proposedKeys.add(`${live.frameIndex}:${live.index}`);
+      proposed.push({
+        frameIndex: live.frameIndex,
+        index: live.index,
+        type: live.type,
+        label: live.label,
+        value,
+      });
+    }
     if (proposed.length) {
       try {
         snapshot = await updateApplicationForm(sessionId, data.profile || {}, proposed);
