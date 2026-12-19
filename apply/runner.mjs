@@ -421,6 +421,22 @@ export function createApplyHandlers({
         job.status = "review";
         job.updatedAt = current.toISOString();
         created.push(manualApp.id);
+        if (typeof notify === "function") {
+          try {
+            await notify({
+              title: `Manual apply: ${job.title || "job"} at ${job.company || "company"}`,
+              message:
+                "This posting is not on a supported job board. Apply manually on the employer site.",
+              priority: 4,
+              force: true,
+              url: `${String(
+                process.env.NORTHSTAR_PUBLIC_URL || "http://127.0.0.1:8765",
+              ).replace(/\/$/, "")}/#applications`,
+            });
+          } catch {
+            // A notification failure must never fail preparation.
+          }
+        }
         appendAudit(data, {
           actor: "agent",
           action: "application_prepared",
@@ -534,6 +550,21 @@ export function createApplyHandlers({
     }
     data.applications = existing;
     await workspace.write(data);
+    if (help && typeof notify === "function") {
+      try {
+        await notify({
+          title: `Needs help: ${help.question}`,
+          message: "An application needs your answers before it can be prepared.",
+          priority: 4,
+          force: true,
+          url: `${String(
+            process.env.NORTHSTAR_PUBLIC_URL || "http://127.0.0.1:8765",
+          ).replace(/\/$/, "")}/#applications`,
+        });
+      } catch {
+        // A notification failure must never fail preparation.
+      }
+    }
     if (help)
       return {
         summary: {
