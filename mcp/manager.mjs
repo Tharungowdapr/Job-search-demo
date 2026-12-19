@@ -210,6 +210,8 @@ export function createMcpManager({
           name: String(tool.name || tool).slice(0, 120),
           description: String(tool.description || "").slice(0, 300),
           gated: isGatedTool(tool.name),
+          inputSchema:
+            tool.inputSchema || tool.input_schema || tool.parameters || null,
         }))
         .filter((tool) => tool.name);
       clients.set(connector.id, active);
