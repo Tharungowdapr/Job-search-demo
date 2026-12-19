@@ -47,9 +47,16 @@ export function checkApplyPolicy({
   if (settings.autoSubmitApproved !== true)
     return block("auto-submit-disabled");
   if (!job) return block("not-approved");
-  if (job.demo || job.fixture || job.sample)
-    return block("demo-job-blocked");
+  if (
+    application.finalReview?.confirmedAt == null ||
+    application.finalReview?.revision !== application.revision ||
+    application.state !== "approved_to_submit"
+  )
+    return block("application-review-required");
+  if (job.demo || job.fixture || job.sample) return block("demo-job-blocked");
   if (job.status !== "approved") return block("not-approved");
+  if (job.eligibilityReview?.decision === "fail" || job.excludeFromAutoApply)
+    return block("ineligible");
   if (!adapter || !adapter.supported) return block("unsupported-ats");
   if (adapter.mode !== "auto") return block("fill-review-required");
   if (Number(application.attempts || 0) >= caps.maxAttempts)

@@ -37,6 +37,10 @@ export function openJobDrawer(job, { onAction } = {}) {
   const url = job.url || job.applyUrl || "";
   const insight = jobInsight(job);
   const pay = insight.pay?.listed ? insight.pay.normalized : "";
+  const salaryQuery = [job.title, job.company, job.location, "salary range"]
+    .filter(Boolean)
+    .join(" ");
+  const salaryResearchUrl = `https://www.google.com/search?q=${encodeURIComponent(salaryQuery)}`;
   const body = `
     <div class="row">
       ${scoreRing(matchScore(job))}
@@ -45,6 +49,7 @@ export function openJobDrawer(job, { onAction } = {}) {
         <p class="small muted" style="margin-top: 6px">
           ${escapeHtml(job.company || "Company not listed")} · ${escapeHtml(insight.location?.text || job.location || "Location not listed")}
           ${pay ? ` · ${escapeHtml(pay)}` : ""}
+          ${!insight.pay?.listed ? ` · <a href="${escapeHtml(salaryResearchUrl)}" target="_blank" rel="noopener noreferrer">Research salary</a>` : ""}
           ${job.postedAt ? ` · Posted ${escapeHtml(timeAgo(job.postedAt))}` : ""}
         </p>
         <p class="small muted" style="margin-top: 4px">

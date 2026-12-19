@@ -183,18 +183,17 @@ async function readControls(page, fingerprintKey) {
                 /password|social security|\bssn\b|national id|tax id|passport|bank account|account number|date of birth|\bdob\b/i.test(
                   `${labels} ${group} ${el.name || ""} ${el.id || ""} ${el.autocomplete || ""}`,
                 ),
-                              value:
-                combobox
-                  ? selectedValue || el.value || ""
-                  : el.type === "file"
-                    ? el.files?.[0]?.name || ""
-                    : el.type === "checkbox" || el.type === "radio"
-                      ? el.checked
-                        ? "checked"
-                        : ""
-                      : el.isContentEditable
-                        ? el.innerText
-                        : el.value || "",
+              value: combobox
+                ? selectedValue || el.value || ""
+                : el.type === "file"
+                  ? el.files?.[0]?.name || ""
+                  : el.type === "checkbox" || el.type === "radio"
+                    ? el.checked
+                      ? "checked"
+                      : ""
+                    : el.isContentEditable
+                      ? el.innerText
+                      : el.value || "",
               optionValue: el.type === "radio" ? el.value : "",
               options:
                 el.tagName === "SELECT"
@@ -251,6 +250,21 @@ function detectHumanBarriers(page, controls) {
       type: "captcha",
       label: "CAPTCHA or anti-bot verification detected",
     });
+  for (const field of controls) {
+    if (
+      field.type === "checkbox" &&
+      field.required &&
+      field.value !== "checked" &&
+      /\b(agree|consent|terms|privacy|authorize|confirm|acknowledge|certify|attest|eligible|truthful)\b/i.test(
+        `${field.label} ${field.name} ${field.group}`,
+      )
+    )
+      barriers.push({
+        id: `required-consent-${field.frameIndex}-${field.index}`,
+        type: "consent",
+        label: `Review and answer the required consent or attestation: ${field.label || field.name || "checkbox"}`,
+      });
+  }
   if (controls.some((field) => field.type === "password"))
     barriers.push({
       id: "password-field",
@@ -309,11 +323,16 @@ async function openApplyForm(page) {
 }
 
 /** Opens a supported employer page in a visible local browser and fills recognized fields only. */
-export async function prepareApplicationForm({ job, profile, resume, pageUrl, ats }) {
+export async function prepareApplicationForm({
+  job,
+  profile,
+  resume,
+  pageUrl,
+  ats,
+}) {
   const supported = pageUrl
     ? {
-        ats:
-          ats || supportedPosting(job?.url)?.ats || "greenhouse",
+        ats: ats || supportedPosting(job?.url)?.ats || "greenhouse",
         url: pageUrl,
       }
     : supportedPosting(job?.url);
@@ -358,7 +377,9 @@ async function fillRecognizedFields(sessionId, profile, allowFill = true) {
   const barriers = detectHumanBarriers(page, controls);
   const isRiskyField = (item) =>
     item.combobox ||
-    /location|city/i.test(`${item.label || ""} ${item.name || ""} ${item.id || ""}`);
+    /location|city/i.test(
+      `${item.label || ""} ${item.name || ""} ${item.id || ""}`,
+    );
   const orderedControls = [...controls].sort(
     (a, b) => Number(isRiskyField(a)) - Number(isRiskyField(b)),
   );
@@ -406,12 +427,12 @@ async function fillRecognizedFields(sessionId, profile, allowFill = true) {
       !field.value
     ) {
       const label = `${field.label} ${field.name} ${field.group}`.toLowerCase();
-      if (/agree|consent|terms|privacy|authorize|confirm|acknowledge/.test(label)) {
-        await locator.check().catch(() => {});
-        source = "standard-consent";
-        value = "checked";
-        filledCount += 1;
-      }
+      if (
+        /agree|consent|terms|privacy|authorize|confirm|acknowledge|certify|attest/.test(
+          label,
+        )
+      )
+        source = "Your consent is required";
     } else if (
       allowFill &&
       field.combobox &&
@@ -675,157 +696,159 @@ export async function submitApplicationForm(sessionId) {
     throw new Error("A submission is already in progress for this session.");
   session.submitting = true;
   try {
-  const { page, ats } = session;
-  const currentUrl = new URL(page.url());
-  if (
-    currentUrl.protocol !== "https:" ||
-    !ATS_HOSTS[ats]?.has(currentUrl.hostname)
-  )
-    throw new Error(
-      "The browser is no longer on the supported employer application site.",
-    );
-  const { controls } = await readControls(page, session.fingerprintKey);
-  const barriers = detectHumanBarriers(page, controls);
-  if (barriers.length)
-    throw new Error(
-      `Submission paused for human verification: ${barriers.map((item) => item.label).join(", ")}`,
-    );
-  const snapshot = await fillRecognizedFields(sessionId, {}, false);
-  if (snapshot.unresolvedRequired.length)
-    throw new Error(
-      `Required answers are still missing: ${snapshot.unresolvedRequired.join(", ")}`,
-    );
-  // Sync hidden validation inputs for custom selects that were chosen manually.
-  await page
-    .evaluate(() => {
-      const hiddens = [
-        ...document.querySelectorAll("input.remix-css-1a0ro4n-requiredInput"),
-      ];
-      for (const hidden of hiddens) {
-        if (hidden.value) continue;
-        let node = hidden.parentElement;
-        for (let i = 0; i < 12 && node; i += 1) {
-          const single = node.querySelector(
-            ".select__single-value, .select__multi-value__label",
-          );
-          if (single && single.textContent.trim()) {
-            hidden.value = single.textContent.trim();
-            hidden.dispatchEvent(new Event("input", { bubbles: true }));
-            hidden.dispatchEvent(new Event("change", { bubbles: true }));
-            break;
-          }
-          const combo = node.querySelector(
-            'input[role="combobox"], input[id*="location"]',
-          );
-          if (combo && String(combo.value || "").trim()) {
-            hidden.value = String(combo.value).trim();
-            hidden.dispatchEvent(new Event("input", { bubbles: true }));
-            hidden.dispatchEvent(new Event("change", { bubbles: true }));
-            break;
-          }
-          node = node.parentElement;
-        }
-      }
-    })
-    .catch(() => {});
-  const invalidNativeFields = (
-    await Promise.all(
-      page
-        .frames()
-        .map((frame) =>
-          frame
-            .evaluate(() =>
-              [...document.forms].flatMap((form) =>
-                [...form.elements]
-                  .filter(
-                    (element) =>
-                      !element.disabled &&
-                      typeof element.checkValidity === "function" &&
-                      !element.checkValidity(),
-                  )
-                  .map(
-                    (element) =>
-                      element.labels?.[0]?.innerText ||
-                      element.name ||
-                      element.id ||
-                      "A required form field",
-                  ),
-              ),
-            )
-            .catch(() => []),
-        ),
+    const { page, ats } = session;
+    const currentUrl = new URL(page.url());
+    if (
+      currentUrl.protocol !== "https:" ||
+      !ATS_HOSTS[ats]?.has(currentUrl.hostname)
     )
-  ).flat();
-  if (invalidNativeFields.length)
-    throw new Error(
-      `The browser form still reports invalid or missing fields: ${[...new Set(invalidNativeFields)].slice(0, 8).join(", ")}`,
-    );
-
-  const candidates = [];
-  for (const frame of page.frames()) {
-    const button = frame.getByRole("button", { name: /^submit application$/i });
-    if (await button.count().catch(() => 0)) candidates.push(button.first());
-    const input = frame.locator('input[type="submit"]');
-    const count = await input.count().catch(() => 0);
-    for (let index = 0; index < count; index += 1) {
-      if (
-        /^submit application$/i.test(
-          (await input.nth(index).getAttribute("value")) || "",
-        )
-      )
-        candidates.push(input.nth(index));
-    }
-  }
-  if (candidates.length !== 1)
-    throw new Error(
-      "Could not identify one unambiguous “Submit application” control. Review and submit manually in the open browser.",
-    );
-  let clickAttempted = false;
-  try {
-    clickAttempted = true;
-    await candidates[0].click();
-    await page.waitForTimeout(1800);
-    const body = (
-      await Promise.all(
-        page.frames().map((frame) =>
-          frame
-            .locator("body")
-            .innerText()
-            .catch(() => ""),
-        ),
-      )
-    ).join("\n");
-    const successPhrase =
-      /thank you for applying|application (?:was )?(?:submitted|received)|successfully applied|we have received your application|your application has been submitted/i.test(
-        body,
+      throw new Error(
+        "The browser is no longer on the supported employer application site.",
       );
-    const successUrl = page.frames().some((frame) => {
-      try {
-        return /\/(?:confirmation|success|thank-you)(?:[/?#]|$)/i.test(
-          new URL(frame.url()).pathname,
-        );
-      } catch {
-        return false;
+    const { controls } = await readControls(page, session.fingerprintKey);
+    const barriers = detectHumanBarriers(page, controls);
+    if (barriers.length)
+      throw new Error(
+        `Submission paused for human verification: ${barriers.map((item) => item.label).join(", ")}`,
+      );
+    const snapshot = await fillRecognizedFields(sessionId, {}, false);
+    if (snapshot.unresolvedRequired.length)
+      throw new Error(
+        `Required answers are still missing: ${snapshot.unresolvedRequired.join(", ")}`,
+      );
+    // Sync hidden validation inputs for custom selects that were chosen manually.
+    await page
+      .evaluate(() => {
+        const hiddens = [
+          ...document.querySelectorAll("input.remix-css-1a0ro4n-requiredInput"),
+        ];
+        for (const hidden of hiddens) {
+          if (hidden.value) continue;
+          let node = hidden.parentElement;
+          for (let i = 0; i < 12 && node; i += 1) {
+            const single = node.querySelector(
+              ".select__single-value, .select__multi-value__label",
+            );
+            if (single && single.textContent.trim()) {
+              hidden.value = single.textContent.trim();
+              hidden.dispatchEvent(new Event("input", { bubbles: true }));
+              hidden.dispatchEvent(new Event("change", { bubbles: true }));
+              break;
+            }
+            const combo = node.querySelector(
+              'input[role="combobox"], input[id*="location"]',
+            );
+            if (combo && String(combo.value || "").trim()) {
+              hidden.value = String(combo.value).trim();
+              hidden.dispatchEvent(new Event("input", { bubbles: true }));
+              hidden.dispatchEvent(new Event("change", { bubbles: true }));
+              break;
+            }
+            node = node.parentElement;
+          }
+        }
+      })
+      .catch(() => {});
+    const invalidNativeFields = (
+      await Promise.all(
+        page
+          .frames()
+          .map((frame) =>
+            frame
+              .evaluate(() =>
+                [...document.forms].flatMap((form) =>
+                  [...form.elements]
+                    .filter(
+                      (element) =>
+                        !element.disabled &&
+                        typeof element.checkValidity === "function" &&
+                        !element.checkValidity(),
+                    )
+                    .map(
+                      (element) =>
+                        element.labels?.[0]?.innerText ||
+                        element.name ||
+                        element.id ||
+                        "A required form field",
+                    ),
+                ),
+              )
+              .catch(() => []),
+          ),
+      )
+    ).flat();
+    if (invalidNativeFields.length)
+      throw new Error(
+        `The browser form still reports invalid or missing fields: ${[...new Set(invalidNativeFields)].slice(0, 8).join(", ")}`,
+      );
+
+    const candidates = [];
+    for (const frame of page.frames()) {
+      const button = frame.getByRole("button", {
+        name: /^submit application$/i,
+      });
+      if (await button.count().catch(() => 0)) candidates.push(button.first());
+      const input = frame.locator('input[type="submit"]');
+      const count = await input.count().catch(() => 0);
+      for (let index = 0; index < count; index += 1) {
+        if (
+          /^submit application$/i.test(
+            (await input.nth(index).getAttribute("value")) || "",
+          )
+        )
+          candidates.push(input.nth(index));
       }
-    });
-    return {
-      observedSuccess: successPhrase || successUrl,
-      evidence: {
-        source: "visible ATS confirmation",
-        url: page.url(),
-        title: await page.title().catch(() => ""),
-        observedAt: new Date().toISOString(),
-        confirmationText: successPhrase
-          ? body.match(
-              /.{0,100}(?:thank you for applying|application (?:was )?(?:submitted|received)|successfully applied|we have received your application|your application has been submitted).{0,100}/i,
-            )?.[0] || ""
-          : "",
-      },
-    };
-  } catch (error) {
-    error.submissionMayHaveOccurred = clickAttempted;
-    throw error;
-  }
+    }
+    if (candidates.length !== 1)
+      throw new Error(
+        "Could not identify one unambiguous “Submit application” control. Review and submit manually in the open browser.",
+      );
+    let clickAttempted = false;
+    try {
+      clickAttempted = true;
+      await candidates[0].click();
+      await page.waitForTimeout(1800);
+      const body = (
+        await Promise.all(
+          page.frames().map((frame) =>
+            frame
+              .locator("body")
+              .innerText()
+              .catch(() => ""),
+          ),
+        )
+      ).join("\n");
+      const successPhrase =
+        /thank you for applying|application (?:was )?(?:submitted|received)|successfully applied|we have received your application|your application has been submitted/i.test(
+          body,
+        );
+      const successUrl = page.frames().some((frame) => {
+        try {
+          return /\/(?:confirmation|success|thank-you)(?:[/?#]|$)/i.test(
+            new URL(frame.url()).pathname,
+          );
+        } catch {
+          return false;
+        }
+      });
+      return {
+        observedSuccess: successPhrase || successUrl,
+        evidence: {
+          source: "visible ATS confirmation",
+          url: page.url(),
+          title: await page.title().catch(() => ""),
+          observedAt: new Date().toISOString(),
+          confirmationText: successPhrase
+            ? body.match(
+                /.{0,100}(?:thank you for applying|application (?:was )?(?:submitted|received)|successfully applied|we have received your application|your application has been submitted).{0,100}/i,
+              )?.[0] || ""
+            : "",
+        },
+      };
+    } catch (error) {
+      error.submissionMayHaveOccurred = clickAttempted;
+      throw error;
+    }
   } finally {
     session.submitting = false;
   }
@@ -834,7 +857,6 @@ export async function submitApplicationForm(sessionId) {
 export function hasApplicationSession(sessionId) {
   return sessions.has(sessionId);
 }
-
 
 export async function closeApplicationBrowser(sessionId) {
   const session = sessions.get(sessionId);

@@ -179,8 +179,10 @@ export function transitionApplication(application, nextState, options = {}) {
     app.submittedAt = options.submittedAt ?? new Date().toISOString();
   }
 
-  if (nextState !== S.APPROVED_TO_SUBMIT && nextState !== S.SUBMITTED)
+  if (nextState !== S.APPROVED_TO_SUBMIT && nextState !== S.SUBMITTED) {
     app.approval = null;
+    app.finalReview = null;
+  }
   app.state = nextState;
   app.history.push({ state: nextState, at: new Date().toISOString() });
   return enforceHumanPause(app);
@@ -206,6 +208,7 @@ export function editApplication(application, patch) {
   Object.assign(app, clone(patch));
   app.revision = application.revision + 1;
   app.approval = null;
+  app.finalReview = null;
   if (![S.PREPARING, S.AWAITING_HUMAN, S.WITHDRAWN].includes(app.state)) {
     app.state = S.AWAITING_USER_REVIEW;
   }
@@ -227,6 +230,7 @@ export function addHumanBarrier(application, barrier) {
     clone(barrier),
   ];
   app.approval = null;
+  app.finalReview = null;
   app.state = S.AWAITING_HUMAN;
   app.history.push({
     state: S.AWAITING_HUMAN,
@@ -245,6 +249,7 @@ export function resolveHumanBarrier(application, barrierId, resolution) {
     (barrier) => barrier.id !== barrierId,
   );
   app.approval = null;
+  app.finalReview = null;
   app.state = app.humanBarriers.length
     ? S.AWAITING_HUMAN
     : S.AWAITING_USER_REVIEW;

@@ -296,6 +296,18 @@ const ROLE_SYNONYMS = {
     "deep learning",
     "nlp engineer",
     "computer vision",
+    "generative ai",
+    "genai",
+    "llm engineer",
+    "large language model",
+  ],
+  devops: [
+    "devops",
+    "site reliability engineer",
+    "sre",
+    "platform engineer",
+    "infrastructure engineer",
+    "cloud engineer",
   ],
   data: [
     "data scientist",

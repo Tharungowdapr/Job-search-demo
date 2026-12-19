@@ -22,6 +22,7 @@ export const DEFAULT_SETTINGS = {
   scheduleEnabled: false,
   frequency: "daily",
   time: "08:00",
+  secondTime: "18:00",
   timezone: "Asia/Kolkata",
   limit: 100,
   provider: "ollama",
@@ -137,14 +138,16 @@ export function ensureShape(raw) {
 }
 
 export async function loadCore() {
-  const [{ data }, resumes, status, help, answers] = await Promise.all([
-    apiJson("/api/data"),
-    apiJson("/api/resumes").catch(() => ({ resumes: [] })),
-    apiJson("/api/agent/status").catch(() => null),
-    apiJson("/api/agent/needs-help").catch(() => ({ tasks: [] })),
-    apiJson("/api/answer-bank").catch(() => ({ answers: [] })),
-  ]);
+  const [{ data, revision }, resumes, status, help, answers] =
+    await Promise.all([
+      apiJson("/api/data"),
+      apiJson("/api/resumes").catch(() => ({ resumes: [] })),
+      apiJson("/api/agent/status").catch(() => null),
+      apiJson("/api/agent/needs-help").catch(() => ({ tasks: [] })),
+      apiJson("/api/answer-bank").catch(() => ({ answers: [] })),
+    ]);
   store.data = ensureShape(data);
+  store.workspaceRevision = revision;
   store.resumes = resumes.resumes || [];
   store.status = status;
   store.help = help.tasks || [];
@@ -156,8 +159,9 @@ export async function loadCore() {
 
 export async function refreshFromServer({ topic = "data" } = {}) {
   try {
-    const { data } = await apiJson("/api/data");
+    const { data, revision } = await apiJson("/api/data");
     store.data = ensureShape(data);
+    store.workspaceRevision = revision;
   } catch {
     // Keep the current copy when offline; pages show their own errors.
   }
@@ -203,8 +207,12 @@ export async function saveData(mutator, { message = "" } = {}) {
   try {
     const result = await apiJson("/api/data", {
       method: "PUT",
+      headers: {
+        "x-workspace-revision": String(store.workspaceRevision ?? "new"),
+      },
       body: JSON.stringify(store.data),
     });
+    store.workspaceRevision = result.revision;
     if (Array.isArray(result.jobs)) store.data.jobs = result.jobs;
     if (result.structuredProfile)
       store.data.structuredProfile = result.structuredProfile;
@@ -296,6 +304,8 @@ export function queuedOutcome(result) {
   if (queued.error) return `Approved, but preparation failed: ${queued.error}`;
   const applied = queued.applied || {};
   const prepared = queued.prepared || {};
+  if (applied.skipped === "awaiting-application-review")
+    return "Prepared. Review the employer form and résumé on Applications before submitting.";
   if (applied.skipped === "test-mode")
     return prepared.needsHelp
       ? "Prepared, but it needs your help. Test mode: nothing was submitted."
@@ -507,7 +517,9 @@ export function badgeList(job) {
   if (insights?.pay) {
     if (insights.pay.listed)
       badges.push([
-        insights.pay.target === "below" ? "Pay below target" : insights.pay.label,
+        insights.pay.target === "below"
+          ? "Pay below target"
+          : insights.pay.label,
         insights.pay.target === "below" ? "badge-amber" : "badge",
       ]);
     else badges.push(["Pay not listed", "badge"]);
@@ -522,7 +534,10 @@ export function badgeList(job) {
     badges.push([insights.fresher.badge, tone]);
   }
   if (insights?.method)
-    badges.push([insights.method.label, insights.method.key === "auto" ? "badge-green" : "badge-amber"]);
+    badges.push([
+      insights.method.label,
+      insights.method.key === "auto" ? "badge-green" : "badge-amber",
+    ]);
   else if (
     (job.eligibilityReview || {}).decision === "review" ||
     !["greenhouse", "lever", "ashby"].includes(
@@ -541,13 +556,25 @@ export function stageOfJobState(state) {
   if (["offer"].includes(value)) return "Offer";
   if (["interview"].includes(value)) return "Interview";
   if (
-    ["rejected", "rejected_by_employer", "withdrawn", "closed", "skipped"].includes(value)
+    [
+      "rejected",
+      "rejected_by_employer",
+      "withdrawn",
+      "closed",
+      "skipped",
+    ].includes(value)
   )
     return "Closed";
   if (["replied", "received", "acknowledged", "assessment"].includes(value))
     return "Replied";
   if (
-    ["prepared", "needs_help", "needs_manual", "approved_to_submit", "awaiting_review"].includes(value)
+    [
+      "prepared",
+      "needs_help",
+      "needs_manual",
+      "approved_to_submit",
+      "awaiting_review",
+    ].includes(value)
   )
     return "Preparing";
   return "Applied";

@@ -140,7 +140,6 @@ async function saveApplicationArtifacts(
   application.artifactsDir = dir;
 }
 
-
 async function savePreviewArtifact(dataDir, application) {
   if (!dataDir) return null;
   const dir = path.join(dataDir, "screenshots");
@@ -185,9 +184,10 @@ async function defaultLiveSubmit({ app, job, data, dataDir = null }) {
   let snapshot = null;
   let resume = app.resume || null;
   if (!resume && app.resumeId && dataDir) {
-    resume = await readResume({ id: app.resumeId, dataDirectory: dataDir }).catch(
-      () => null,
-    );
+    resume = await readResume({
+      id: app.resumeId,
+      dataDirectory: dataDir,
+    }).catch(() => null);
   }
   try {
     if (!sessionId) {
@@ -276,7 +276,11 @@ async function defaultLiveSubmit({ app, job, data, dataDir = null }) {
     }
     if (proposed.length) {
       try {
-        snapshot = await updateApplicationForm(sessionId, data.profile || {}, proposed);
+        snapshot = await updateApplicationForm(
+          sessionId,
+          data.profile || {},
+          proposed,
+        );
       } catch {
         // Keep the prepared snapshot if replay fails.
       }
@@ -378,10 +382,14 @@ export function createApplyHandlers({
     for (const job of candidates) {
       const adapter = selectAdapter(job.url || "", settings);
       if (!adapter.supported) {
-        const resumeId = selectedResumeIdForJob(job.id, data.structuredProfile || {}, {
-          ...(data.resumeSelections || {}),
-          ...(data.jobResumeSelections || {}),
-        });
+        const resumeId = selectedResumeIdForJob(
+          job.id,
+          data.structuredProfile || {},
+          {
+            ...(data.resumeSelections || {}),
+            ...(data.jobResumeSelections || {}),
+          },
+        );
         const manualApp = {
           id: randomUUID(),
           jobId: job.id,
@@ -536,7 +544,8 @@ export function createApplyHandlers({
       try {
         await notify({
           title: `Needs help: ${help.question}`,
-          message: "An application needs your answers before it can be prepared.",
+          message:
+            "An application needs your answers before it can be prepared.",
           priority: 4,
           force: true,
           url: `${String(
@@ -557,8 +566,8 @@ export function createApplyHandlers({
       };
     return {
       summary: {
-                  prepared: created.length,
-          ids: created,
+        prepared: created.length,
+        ids: created,
       },
     };
   }
@@ -583,7 +592,10 @@ export function createApplyHandlers({
         : null;
     const ready = applications.filter(
       (app) =>
-        app.state === "prepared" &&
+        app.state === "approved_to_submit" &&
+        app.finalReview?.confirmedAt &&
+        app.finalReview.revision === app.revision &&
+        !app.submissionPending &&
         (!wantedJobIds || wantedJobIds.has(String(app.jobId))) &&
         (!wantedAppIds || wantedAppIds.has(String(app.id))),
     );
@@ -651,11 +663,17 @@ export function createApplyHandlers({
         continue;
       }
       app.attempts = Number(app.attempts || 0) + 1;
+      app.state = "needs_manual";
+      app.note =
+        "Submission outcome is pending. Check the employer page or inbox before retrying.";
+      app.submissionPending = true;
+      await workspace.write(data);
       {
         try {
           const submit =
             typeof liveSubmit === "function" ? liveSubmit : defaultLiveSubmit;
           const submitted = await submit({ app, job, data, dataDir });
+          app.submissionPending = !submitted?.ok;
           app.state = submitted?.ok ? "submitted" : "needs_manual";
           app.submittedAt = submitted?.ok ? current.toISOString() : null;
           app.screenshot = submitted?.screenshot || null;
@@ -663,6 +681,7 @@ export function createApplyHandlers({
             app.note =
               "The employer page showed no clear confirmation. Check the application before any retry.";
           if (submitted?.ok) {
+            delete app.note;
             app.evidence = submitted?.evidence || app.evidence || null;
             if (job) {
               job.status = "applied";
@@ -688,6 +707,7 @@ export function createApplyHandlers({
             entityId: app.id,
             details: { adapter: adapter.name, ok: Boolean(submitted?.ok) },
           });
+          await workspace.write(data);
           if (typeof notify === "function") {
             try {
               await notify({
@@ -708,7 +728,8 @@ export function createApplyHandlers({
             }
           }
         } catch (error) {
-          app.state = "needs_help";
+          if (error.code === "WORKSPACE_CONFLICT") throw error;
+          app.state = app.submissionPending ? "needs_manual" : "needs_help";
           app.note = error.message;
           const invalidMatch = String(error.message || "").match(
             /invalid or missing fields: (.*)$/i,
@@ -757,7 +778,12 @@ export function createApplyHandlers({
     }
     data.applications = applications;
     await workspace.write(data);
-    return { summary: { applied: results.length, results } };
+    return {
+      summary: {
+        applied: results.filter((item) => item.outcome === "submitted").length,
+        results,
+      },
+    };
   }
 
   return { prepare, apply };

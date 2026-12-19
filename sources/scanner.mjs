@@ -3,7 +3,6 @@ import { createHash } from "node:crypto";
 import { postingGuard } from "../security/posting-guard.mjs";
 import { normalizeLocation } from "./providers/_shared.mjs";
 import { extractYears, detectEmploymentTypes } from "./triage.mjs";
-import { parsePay, DEFAULT_FX_RATES } from "../core/pay.mjs";
 import { evaluateEligibility } from "../eligibility.mjs";
 import { buildEligibilityConfig } from "../eligibility-config.mjs";
 
@@ -36,12 +35,14 @@ export function titleSimilarity(a = "", b = "") {
 export function canonicalUrl(value = "") {
   try {
     const url = new URL(value);
+    url.hostname = url.hostname.toLowerCase().replace(/^www\./, "");
     url.hash = "";
     for (const key of [...url.searchParams.keys()]) {
       if (/^(utm_|gh_src|lever-source|source|ref)/i.test(key))
         url.searchParams.delete(key);
     }
-    return `${url.origin}${url.pathname.replace(/\/$/, "")}${url.search}`;
+    url.pathname = url.pathname.replace(/\/$/, "") || "/";
+    return `${url.origin}${url.pathname}${url.search}`;
   } catch {
     return String(value || "");
   }
@@ -77,8 +78,15 @@ export function normalizeJob(
     firstSeenAt: now.toISOString(),
     dateUnknown: !postedValid,
     description: String(raw.description || "").slice(0, 20_000),
-    salaryText: String(raw.salaryText || ""),
-    compensation: String(raw.salaryText || ""),
+    salaryText: String(
+      raw.salaryText || raw.salary || raw.compensation || raw.pay || "",
+    ),
+    compensation: String(
+      raw.compensation || raw.salaryText || raw.salary || raw.pay || "",
+    ),
+    salaryRange: raw.salaryRange || null,
+    baseSalary: raw.baseSalary || null,
+    totalCompensation: raw.totalCompensation || null,
     employmentType: String(raw.employmentType || ""),
     ats: raw.ats || provider,
     source: provider,
@@ -165,39 +173,8 @@ export function profileMatch(job = {}, profile = {}) {
     if (years.min != null && years.min > maxYears)
       reasons.push("experience_too_high");
   }
-  const minComp = p.minimumCompensation || profile?.minimumCompensation || null;
-  if (minComp && typeof minComp === "object") {
-    const amount = Number(minComp.amount);
-    const currency = String(minComp.currency || "INR").toUpperCase();
-    const basis = String(minComp.basis || "annual").toLowerCase();
-    if (Number.isFinite(amount) && amount > 0) {
-      const salaryText = [job.salaryText, job.salary, job.compensation, job.pay]
-        .filter(Boolean)
-        .join(" ");
-      if (salaryText) {
-        try {
-          const pay = parsePay(salaryText);
-          let annualAmount = amount;
-          if (basis === "monthly") annualAmount = amount * 12;
-          const rate =
-            currency === "INR"
-              ? 1
-              : DEFAULT_FX_RATES?.[currency] || DEFAULT_FX_RATES?.USD || 1;
-          const floorInr = annualAmount * rate;
-          // Use annualInr from parsePay for comparison when currency differs.
-          const jobAnnualInr = pay?.minAnnualInr ?? pay?.annualInr;
-          if (
-            Number.isFinite(jobAnnualInr) &&
-            jobAnnualInr > 0 &&
-            jobAnnualInr < floorInr
-          )
-            reasons.push("pay_below_floor");
-        } catch {
-          // Unparseable salary: do not reject.
-        }
-      }
-    }
-  }
+  // Pay is checked by evaluateEligibility after location is known. Applying one
+  // global floor here can wrongly discard remote USD roles using India's floor.
   const avoid = Array.isArray(p.avoidKeywords) ? p.avoidKeywords : [];
   if (avoid.length) {
     if (
@@ -220,46 +197,49 @@ export function profileMatch(job = {}, profile = {}) {
 export function dedupeJobs(jobs = []) {
   const merged = [];
   for (const job of jobs) {
-    const hash = jobHash(job);
-    const existing = merged.find((item) => {
-      if (item.urlKey === job.url || item.applyKey === job.applyUrl)
-        return true;
-      if (item.dedupeKey === hash) return true;
-      return (
-        item.companyKey === job.companyKey &&
-        item.locationKey === job.locationKey &&
-        titleSimilarity(item.title, job.title) >= SIMILARITY_THRESHOLD
-      );
-    });
+    const existing = merged.find((item) => sameJobPosting(item, job));
     if (!existing) {
-      merged.push({ ...job, dedupeKey: hash });
+      merged.push({ ...job });
       continue;
     }
-    // Merge sources; keep the first posting's content and earliest date.
-    const sourceList = [...existing.sources];
-    for (const source of job.sources || []) {
-      if (
-        !sourceList.some(
-          (item) =>
-            item.provider === source.provider && item.url === source.url,
-        )
-      )
-        sourceList.push(source);
-    }
-    existing.sources = sourceList;
-    if (
-      job.postedAt &&
-      (!existing.postedAt || job.postedAt < existing.postedAt)
-    )
-      existing.postedAt = job.postedAt;
-    existing.dateUnknown = !existing.postedAt;
-    if (
-      job.description.length > existing.description.length &&
-      existing.guard?.verdict === "clean"
-    )
-      existing.description = job.description;
+    mergeJobEvidence(existing, job);
   }
   return merged;
+}
+
+function sameJobPosting(item, job) {
+  const urls = new Set(
+    [item.url, item.applyUrl, ...(item.sources || []).map((source) => source.url)]
+      .filter(Boolean)
+      .map(canonicalUrl),
+  );
+  if (
+    [job.url, job.applyUrl]
+      .filter(Boolean)
+      .map(canonicalUrl)
+      .some((url) => urls.has(url))
+  )
+    return true;
+  const ids = (record) =>
+    new Set(
+      (record.sources || [])
+        .filter((source) => source.externalId)
+        .map((source) => `${source.provider}:${source.externalId}`),
+    );
+  const oldIds = ids(item);
+  const newIds = ids(job);
+  if ([...newIds].some((id) => oldIds.has(id))) return true;
+  // Similar titles alone are insufficient when postings carry distinct
+  // requisition IDs. Fall back to employer, location and title only otherwise.
+  const distinctIds =
+    [...oldIds].some((id) => !newIds.has(id)) &&
+    [...newIds].some((id) => !oldIds.has(id));
+  return (
+    !distinctIds &&
+    norm(item.company) === norm(job.company) &&
+    norm(item.city || item.location) === norm(job.city || job.location) &&
+    titleSimilarity(item.title, job.title) >= SIMILARITY_THRESHOLD
+  );
 }
 
 function jobHash(job = {}) {
@@ -267,6 +247,56 @@ function jobHash(job = {}) {
     .replace(/\b(senior|sr|junior|jr|ii|iii|i)\b/g, "")
     .replace(/\s+/g, " ")}|${norm(job.city || job.location)}`;
   return createHash("sha1").update(text).digest("hex").slice(0, 20);
+}
+
+const DIRECT_SOURCE_RANK = Object.freeze({
+  greenhouse: 10,
+  lever: 10,
+  ashby: 10,
+  smartrecruiters: 10,
+  workable: 10,
+  workday: 10,
+  bamboohr: 10,
+  recruitee: 10,
+  breezy: 10,
+  teamtailor: 10,
+});
+
+function mergeJobEvidence(existing, incoming) {
+  const sources = [...(existing.sources || [])];
+  for (const source of incoming.sources || []) {
+    if (
+      !sources.some(
+        (item) => item.provider === source.provider && item.url === source.url,
+      )
+    )
+      sources.push(source);
+  }
+  existing.sources = sources;
+  const oldRank = DIRECT_SOURCE_RANK[existing.source] || 0;
+  const newRank = DIRECT_SOURCE_RANK[incoming.source] || 0;
+  if (newRank > oldRank) {
+    existing.url = incoming.url;
+    existing.applyUrl = incoming.applyUrl || incoming.url;
+    existing.source = incoming.source;
+    existing.sourceName = incoming.sourceName;
+  }
+  if (!existing.salaryText && incoming.salaryText) {
+    existing.salaryText = incoming.salaryText;
+    existing.compensation = incoming.compensation || incoming.salaryText;
+    existing.salaryRange = incoming.salaryRange || null;
+  }
+  if (
+    (!existing.description || existing.description.length < 120) &&
+    incoming.description?.length > (existing.description || "").length
+  )
+    existing.description = incoming.description;
+  if (
+    incoming.postedAt &&
+    (!existing.postedAt || incoming.postedAt > existing.postedAt)
+  )
+    existing.postedAt = incoming.postedAt;
+  existing.dateUnknown = !existing.postedAt;
 }
 function norm(value = "") {
   return String(value || "")
@@ -451,29 +481,9 @@ export async function runScan({
   let newCount = 0;
   const merged = [...existing];
   for (const job of deduped) {
-    const match = merged.find(
-      (item) =>
-        item.url === job.url ||
-        (item.sources || []).some((source) =>
-          job.sources.some(
-            (other) =>
-              other.provider === source.provider && other.url === source.url,
-          ),
-        ) ||
-        (norm(item.company) === norm(job.company) &&
-          norm(item.city || item.location) === norm(job.city || job.location) &&
-          titleSimilarity(item.title, job.title) >= SIMILARITY_THRESHOLD),
-    );
+    const match = merged.find((item) => sameJobPosting(item, job));
     if (match) {
-      for (const source of job.sources) {
-        if (
-          !(match.sources || []).some(
-            (item) =>
-              item.provider === source.provider && item.url === source.url,
-          )
-        )
-          (match.sources = match.sources || []).push(source);
-      }
+      mergeJobEvidence(match, job);
       continue;
     }
     const stored = {

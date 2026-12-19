@@ -390,6 +390,7 @@ function visaGate(job, config, body, location) {
 
 function parseCompensation(job) {
   const raw = [
+    job?.salaryText,
     job?.compensation,
     job?.salary,
     job?.salaryRange,
@@ -472,7 +473,7 @@ function parseCompensation(job) {
   return { raw, currency, minAnnual: min, maxAnnual: max, basis };
 }
 
-function compensationGate(job, config) {
+function compensationGate(job, config, location = {}) {
   const comp = parseCompensation(job);
   if (!comp.currency || comp.minAnnual == null)
     return gate(
@@ -518,14 +519,24 @@ function compensationGate(job, config) {
       comp.raw.slice(0, 180),
     );
   }
+  const indiaRemote =
+    location.status === "pass" &&
+    (WORLDWIDE_TERMS.test(location.evidence) ||
+      INDIA_REMOTE_TERMS.test(location.evidence));
   if (comp.currency === "USD") {
     threshold = Number(
-      config.minimumOverseasAnnualUSD ?? DEFAULTS.minimumOverseasAnnualUSD,
+      indiaRemote
+        ? (config.minimumRemoteIndiaAnnualUSD ?? 25_000)
+        : (config.minimumOverseasAnnualUSD ??
+            DEFAULTS.minimumOverseasAnnualUSD),
     );
     label = `USD ${threshold.toLocaleString("en-US")} annual`;
   } else if (comp.currency === "EUR") {
     threshold = Number(
-      config.minimumOverseasAnnualEUR ?? DEFAULTS.minimumOverseasAnnualEUR,
+      indiaRemote
+        ? (config.minimumRemoteIndiaAnnualEUR ?? 25_000)
+        : (config.minimumOverseasAnnualEUR ??
+            DEFAULTS.minimumOverseasAnnualEUR),
     );
     label = `EUR ${threshold.toLocaleString("en-US")} annual`;
   } else {
@@ -549,7 +560,7 @@ function compensationGate(job, config) {
     );
   return gate(
     "pass",
-    `Stated lower bound meets ${label}.`,
+    `Stated lower bound meets ${indiaRemote ? "remote-from-India target" : "overseas target"} of ${label}.`,
     comp.raw.slice(0, 180),
   );
 }
@@ -569,7 +580,7 @@ export function evaluateEligibility(job, profile = {}, settings = {}) {
     location: locationGate(job, config, body),
   };
   gates.visaSponsorship = visaGate(job, config, body, gates.location);
-  gates.compensation = compensationGate(job, config);
+  gates.compensation = compensationGate(job, config, gates.location);
 
   const statuses = Object.values(gates).map((item) => item.status);
   const decision = statuses.includes("fail")

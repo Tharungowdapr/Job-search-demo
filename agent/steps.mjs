@@ -55,7 +55,7 @@ export const STEP_LABELS = Object.freeze({
   digest: "Build the daily shortlist",
   notify: "Send alerts",
   prepare: "Prepare resume, cover letter and answers",
-  apply: "Submit approved applications (dry-run by default)",
+  apply: "Submit applications only after exact form review (dry-run by default)",
   "mail-sync": "Read replies from Gmail",
   followups: "Follow-up reminders",
   weekly: "Weekly report, tuner and self-tests",

@@ -22,14 +22,14 @@ export function spawnDaemon(DATA_DIR) {
 }
 
 /**
- * Enqueue a short chain (prepare -> apply) for the given jobs and start the
- * daemon. Returns the run id so the UI can mention it.
+ * Queue preparation for the given jobs and start the daemon. Sending is a
+ * separate, per-application action after the real employer form is reviewed.
  */
 export function queueApplicationWork({
   DATA_DIR,
   jobIds = [],
   applicationIds = [],
-  kinds = ["prepare", "apply"],
+  kinds = ["prepare"],
   payload = {},
 } = {}) {
   const queue = createTaskQueue({
@@ -55,8 +55,8 @@ export function queueApplicationWork({
 }
 
 /**
- * Prepare approved applications and run the apply step immediately so
- * the Applications page shows real records as soon as the owner approves.
+ * Prepare approved applications for review. The user must inspect the real
+ * employer form and explicitly confirm each application before it can send.
  */
 export async function prepareAndApplyNow({
   DATA_DIR,
@@ -65,6 +65,8 @@ export async function prepareAndApplyNow({
   jobIds = [],
   notify = null,
 } = {}) {
+  if (!jobIds.length)
+    throw new Error("Application work requires explicit job IDs.");
   const workspace = {
     read: async () => readState(),
     write: async (data) => writeState(data),
@@ -76,11 +78,9 @@ export async function prepareAndApplyNow({
     notify,
   });
   const prepared = await handlers.prepare({ payload: { jobIds } });
-  // Only touch applications for the jobs approved in this action.
-  const applied = await handlers.apply({ payload: { jobIds } });
   return {
     prepared: prepared?.summary || {},
-    applied: applied?.summary || {},
+    applied: { skipped: "awaiting-application-review" },
     needsHelp: prepared?.needsHelp?.question || null,
   };
 }

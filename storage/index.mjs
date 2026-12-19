@@ -66,7 +66,7 @@ export async function migrateWorkspaceJson({
 }) {
   const dir = path.resolve(dataDir || "data");
   const jsonPath = path.join(dir, "workspace.json");
-  const existing = await store.load().catch(() => null);
+  const existing = await store.load();
   if (existing) return { migrated: false, reason: "store-already-has-data" };
   let text;
   try {
@@ -81,7 +81,7 @@ export async function migrateWorkspaceJson({
   await fs.mkdir(backupDir, { recursive: true, mode: 0o700 });
   const backupPath = path.join(backupDir, `workspace-${stamp(now)}.json`);
   await fs.writeFile(backupPath, text, { encoding: "utf8", mode: 0o600 });
-  await store.save(parsed);
+  await store.save(parsed, { expectedRevision: null });
   return { migrated: true, backupPath };
 }
 

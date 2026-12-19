@@ -72,7 +72,7 @@ test("dry-run prepare fills known fields, asks help for unknown ones, reuses sav
   assert.equal(workspace.snapshot().applications[0].state, "prepared");
 });
 
-test("apply submits approved job via live adapter", async () => {
+test("background apply will not submit without a reviewed application packet", async () => {
   const data = structuredClone(baseData);
   data.applications = [
     {
@@ -101,12 +101,12 @@ test("apply submits approved job via live adapter", async () => {
     },
   });
   const result = await handlers.apply({});
-  assert.equal(result.summary.applied, 1);
-  assert.deepEqual(submitted, ["app-1"]);
-  assert.equal(workspace.snapshot().applications[0].state, "submitted");
-  assert.ok(workspace.snapshot().applications[0].fields.every((f) => f.source));
+  assert.equal(result.summary.applied, 0);
+  assert.deepEqual(submitted, []);
+  assert.equal(workspace.snapshot().applications[0].state, "prepared");
+  assert.equal(result.summary.skipped, "nothing-ready");
 
-  // Duplicate company+role within 30 days is blocked now.
+  // Unreviewed prepared records are never claimed by the submit worker.
   const again = structuredClone(workspace.snapshot());
   again.applications.push({
     id: "app-3",
@@ -146,5 +146,5 @@ test("apply submits approved job via live adapter", async () => {
     },
   });
   const blocked = await blockedHandlers.apply({});
-  assert.equal(blocked.summary.results[0].outcome, "blocked");
+  assert.equal(blocked.summary.skipped, "nothing-ready");
 });

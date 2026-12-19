@@ -19,10 +19,11 @@ function renderGeneral(body, ctx) {
       </div>
       <label class="check">
         <input type="checkbox" id="settings-schedule-enabled" ${s.scheduleEnabled ? "checked" : ""} />
-        <span>Run a daily search at the time below</span>
+        <span>Search twice on each scheduled day</span>
       </label>
       <div class="form-grid">
-        <label class="field"><span>Time</span><input type="time" id="settings-time" value="${escapeHtml(s.time || "08:00")}" /></label>
+        <label class="field"><span>First search</span><input required type="time" id="settings-time" value="${escapeHtml(s.time || "08:00")}" /></label>
+        <label class="field"><span>Second search</span><input required type="time" id="settings-second-time" value="${escapeHtml(s.secondTime || "18:00")}" /></label>
         <label class="field"><span>How often</span>
           <select id="settings-frequency">
             ${[
@@ -145,6 +146,7 @@ function renderGeneral(body, ctx) {
         scheduleEnabled: body.querySelector("#settings-schedule-enabled")
           .checked,
         time: body.querySelector("#settings-time").value || "08:00",
+        secondTime: body.querySelector("#settings-second-time").value,
         frequency: body.querySelector("#settings-frequency").value,
         timezone:
           body.querySelector("#settings-timezone").value.trim() ||
@@ -155,6 +157,9 @@ function renderGeneral(body, ctx) {
         ),
       };
       try {
+        if (payload.secondTime <= payload.time)
+          throw new Error("Choose a second search later than the first.");
+        new Intl.DateTimeFormat("en", { timeZone: payload.timezone });
         await saveData(
           (current) => {
             Object.assign(current.settings, payload);

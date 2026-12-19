@@ -170,6 +170,7 @@ async function renderData(body, ctx) {
           return;
         await apiJson("/api/data", {
           method: "PUT",
+          headers: { "x-workspace-revision": String(store.workspaceRevision ?? "new") },
           body: JSON.stringify(candidate),
         });
         toast("Data restored. Reloading...");
@@ -207,8 +208,10 @@ async function renderData(body, ctx) {
           activity: [],
           scanRuns: [],
         };
+        const { revision } = await apiJson("/api/data");
         await apiJson("/api/data", {
           method: "PUT",
+          headers: { "x-workspace-revision": String(revision ?? "new") },
           body: JSON.stringify(fresh),
         });
         toast("All data deleted. Reloading...");

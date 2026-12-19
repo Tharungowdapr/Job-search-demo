@@ -5,7 +5,7 @@ import fs from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { discoverJobs, removeDeadBoards } from "./sources.mjs";
+import { scheduledSearch } from "./services/scheduled-search.mjs";
 import {
   mergeJobs,
   normalizeSources,
@@ -25,7 +25,7 @@ import {
   migrateWorkspaceJson,
 } from "./storage/index.mjs";
 import { issueCsrfCookie, validateRequest } from "./services/security.mjs";
-import { computeDue } from "./services/scheduler.mjs";
+
 import { handleSystem } from "./routes/system.mjs";
 import { handleProfile } from "./routes/profile.mjs";
 import { handleWorkspace } from "./routes/workspace.mjs";
@@ -51,7 +51,7 @@ import {
 } from "./services/app-secrets.mjs";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
-const DATA_DIR = path.join(ROOT, "data");
+const DATA_DIR = path.resolve(process.env.NORTHSTAR_DATA_DIR || path.join(ROOT, "data"));
 // Load simple KEY=VALUE lines from .env when present (start.ps1 also does this).
 try {
   const envText = readFileSync(path.join(ROOT, ".env"), "utf8");
@@ -67,6 +67,7 @@ try {
 const PORT = Number(process.env.PORT || 8765);
 // Bind IPv4 explicitly; Windows environments may reserve or strand ::1:8765.
 const HOST = process.env.NORTHSTAR_HOST || "127.0.0.1";
+const MOBILE_HOST = String(process.env.NORTHSTAR_MOBILE_HOST || "").trim().toLowerCase();
 const PUBLIC_HOSTS = String(process.env.NORTHSTAR_PUBLIC_HOST || "")
   .split(",")
   .map((item) => item.trim().toLowerCase())
@@ -152,8 +153,8 @@ async function readState() {
   const state = await store.load();
   return state;
 }
-async function writeState(value) {
-  await store.save(value);
+async function writeState(value, options) {
+  return store.save(value, options);
 }
 
 // One-time startup housekeeping: move plaintext credentials into the encrypted
@@ -269,7 +270,8 @@ async function recoverInterruptedSubmissions(data) {
   if (!data || !Array.isArray(data.applications)) return data;
   let changed = false;
   data.applications = data.applications.map((application) => {
-    if (application.state !== APPLICATION_STATES.APPROVED_TO_SUBMIT)
+    if (application.state !== APPLICATION_STATES.APPROVED_TO_SUBMIT ||
+        applicationBusy.has(application.id))
       return application;
     changed = true;
     return addHumanBarrier(application, {
@@ -337,6 +339,8 @@ const context = {
   readJson,
   readState,
   writeState,
+  workspaceRevision: (data) => store.revisionOf?.(data) ?? null,
+  versionedWorkspace: store.kind === "sql",
   DATA_DIR,
   GMAIL_CLIENT_ID,
   HOST,
@@ -351,6 +355,7 @@ const context = {
   applicationBusy,
   storageDialect: store.dialect || store.kind,
   auth,
+  isMobileHost: (req) => Boolean(MOBILE_HOST) && String(req.headers.host || "").split(":")[0].toLowerCase() === MOBILE_HOST,
 };
 
 async function handleApi(req, res, url) {
@@ -380,7 +385,7 @@ async function handleApi(req, res, url) {
     });
   const check = validateRequest(req, {
     port: PORT,
-    allowedHosts: PUBLIC_HOSTS,
+    allowedHosts: [...PUBLIC_HOSTS, MOBILE_HOST].filter(Boolean),
     skipLocalChecks: assistRequest,
   });
   if (!check.ok) return respond(res, check.status, { error: check.error });
@@ -394,6 +399,16 @@ async function handleApi(req, res, url) {
   ].includes(url.pathname);
   if (!open && auth.enabled && !auth.verifySession(req.headers.cookie))
     return respond(res, 401, { error: "Sign in is required." });
+  if (url.pathname === "/api/mobile/overview" && req.method === "GET") {
+    const data = await readState();
+    const jobs = (data?.jobs || []).filter((job) => !job.demo && !job.fixture && !job.sample)
+      .map(({ id, title, company, location, status, salaryText, eligibilityReview, description }) =>
+        ({ id, title, company, location, status, salaryText, description: String(description || "").slice(0, 6000),
+          eligibility: eligibilityReview?.decision, reason: eligibilityReview?.summary }));
+    const applications = (data?.applications || []).map(({ id, jobId, jobTitle, company, state, stage, submittedAt }) =>
+      ({ id, jobId, jobTitle, company, state: state || stage, submittedAt }));
+    return respond(res, 200, { jobs, applications });
+  }
   for (const handler of ROUTES)
     if (await handler(context, req, res, url)) return;
   return respond(res, 404, { error: "API route not found." });
@@ -412,22 +427,22 @@ function handleHealth(req, res) {
   });
 }
 async function serveStatic(req, res, url) {
-  const requested = url.pathname === "/" ? "/index.html" : url.pathname;
-  const pathname = decodeURIComponent(
-    requested === "/login" ? "/login.html" : requested,
-  );
-  const file = path.resolve(ROOT, `.${pathname}`);
-  if (
-    !file.startsWith(`${ROOT}${path.sep}`) &&
-    file !== path.join(ROOT, "index.html")
-  ) {
-    res.writeHead(403);
-    return res.end("Forbidden");
-  }
-  if (file === DATA_DIR || file.startsWith(`${DATA_DIR}${path.sep}`)) {
+  const publicPath =
+    url.pathname === "/" ? "/index.html" :
+    url.pathname === "/login" ? "/login.html" :
+    url.pathname === "/mobile" ? "/mobile.html" : url.pathname;
+  const publicFiles = new Set([
+    "/index.html", "/login.html", "/styles.css", "/manifest.webmanifest",
+    "/mobile.html", "/mobile.webmanifest",
+    "/core/job-insights.mjs", "/core/match.mjs", "/core/semantic.mjs",
+    "/core/signals.mjs",
+  ]);
+  if (!publicFiles.has(publicPath) &&
+      !/^\/web\/(?:[\w-]+\/)*[\w-]+\.(?:js|css|svg)$/.test(publicPath)) {
     res.writeHead(404);
     return res.end("Not found");
   }
+  const file = path.join(ROOT, publicPath);
   let content;
   try {
     content = await fs.readFile(file);
@@ -445,6 +460,7 @@ async function serveStatic(req, res, url) {
       "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' https://accounts.google.com/gsi/; connect-src 'self' https://accounts.google.com https://gmail.googleapis.com https://oauth2.googleapis.com; frame-src https://accounts.google.com; form-action 'self'; base-uri 'self'; frame-ancestors 'none'",
   };
   const cookie = issueCsrfCookie(req);
+  if (publicPath === "/web/mobile-sw.js") headers["Service-Worker-Allowed"] = "/mobile";
   if (cookie) headers["Set-Cookie"] = cookie;
   res.writeHead(200, headers);
   res.end(content);
@@ -454,7 +470,7 @@ const server = http.createServer(async (req, res) => {
     const requestHost = String(req.headers.host || "")
       .split(":")[0]
       .toLowerCase();
-    if (!["127.0.0.1", "localhost", ...PUBLIC_HOSTS].includes(requestHost))
+    if (!["127.0.0.1", "localhost", ...PUBLIC_HOSTS, ...[MOBILE_HOST].filter(Boolean)].includes(requestHost))
       return respond(res, 400, {
         error: "Use the local address printed by Northstar.",
       });
@@ -462,6 +478,18 @@ const server = http.createServer(async (req, res) => {
       req.url,
       `http://${req.headers.host || `${HOST}:${PORT}`}`,
     );
+    if (MOBILE_HOST && requestHost === MOBILE_HOST) {
+      if (!auth.enabled || !process.env.SESSION_SECRET?.trim())
+        return respond(res, 503, { error: "Configure Northstar sign-in and SESSION_SECRET for mobile access." });
+      if (url.pathname === "/") {
+        res.writeHead(302, { Location: "/mobile" });
+        return res.end();
+      }
+      if (!["/mobile", "/mobile.webmanifest", "/web/mobile.js", "/web/mobile-sw.js",
+        "/web/design.css", "/web/icon.svg", "/web/api.js", "/api/auth/status",
+        "/api/auth/login", "/api/auth/logout", "/api/mobile/overview", "/api/jobs/decide"].includes(url.pathname))
+        return respond(res, 404, { error: "This page is available on the laptop." });
+    }
     if (url.pathname === "/healthz" && req.method === "GET")
       handleHealth(req, res);
     else if (url.pathname === "/oauth/google/callback" && req.method === "GET")
@@ -480,7 +508,7 @@ const server = http.createServer(async (req, res) => {
         .slice(0, 200),
       message: error.message || "Unexpected local server error.",
     });
-    respond(res, 500, {
+    respond(res, error.code === "WORKSPACE_CONFLICT" ? 409 : 500, {
       error: error.message || "Unexpected local server error.",
     });
   }
@@ -504,77 +532,21 @@ async function scheduledSweep() {
   if (schedulerBusy) return;
   schedulerBusy = true;
   try {
-    const data = await readState();
-    if (!data?.settings?.scheduleEnabled) return;
-    const now = new Date();
-    const lastSeenAt = data.settings.lastSchedulerSeenAt
-      ? new Date(data.settings.lastSchedulerSeenAt)
-      : null;
-    const due = computeDue({
-      settings: data.settings,
-      now,
-      lastRunAt: data.lastScheduledRunAt || null,
-      lastSeenAt,
-    });
-    data.settings.lastSchedulerSeenAt = now.toISOString();
-    if (!due.due) {
-      await writeState(data);
-      return;
-    }
-    const sources = normalizeSources(data.settings.sources || []);
-    if (!sources.length) {
-      await writeState(data);
-      return;
-    }
-    const boards = {
-      greenhouse: sources
-        .filter((x) => x.provider === "greenhouse")
-        .map((x) => ({ slug: x.board, company: x.company })),
-      lever: sources
-        .filter((x) => x.provider === "lever")
-        .map((x) => ({ slug: x.board, company: x.company })),
-      ashby: sources
-        .filter((x) => x.provider === "ashby")
-        .map((x) => ({ slug: x.board, company: x.company })),
-      smartrecruiters: sources
-        .filter((x) => x.provider === "smartrecruiters")
-        .map((x) => ({ slug: x.board, company: x.company })),
-    };
-    try {
-      const result = await discoverJobs(boards);
-      data.jobs = mergeJobs(data.jobs, result.jobs, data);
-      data.settings.sources = removeDeadBoards(
-        data.settings.sources,
-        result.boards,
-      );
-      data.lastSync = new Date().toISOString();
-      data.lastSyncErrors = result.boards
-        .filter((x) => x.error)
-        .map((x) => ({ board: x.board, provider: x.provider, ...x.error }));
-      data.lastScheduledRunAt = now.toISOString();
-      data.lastScheduledRunKey = due.occurrenceKey;
-      await writeState(data);
-      logEvent("info", "scheduled_sync_complete", {
-        count: result.jobs.length,
-        catchUp: Boolean(due.catchUp),
-      });
-    } catch (error) {
-      logEvent("error", "scheduled_sync_failed", { message: error.message });
-      await writeState(data);
-    }
+    const result = await scheduledSearch({
+      read: readState, write: writeState,
+      acquireLease: store.acquireLease.bind(store),
+      releaseLease: store.releaseLease.bind(store),
+    }, { dataDir: DATA_DIR });
+    if (result) logEvent("info", "scheduled_search", result);
+  } catch (error) {
+    logEvent("error", "scheduled_search_failed", { message: error.message });
   } finally {
     schedulerBusy = false;
   }
 }
-const schedulerTimer = setInterval(
-  () =>
-    scheduledSweep().catch((error) =>
-      logEvent("error", "scheduled_sweep_failed", { message: error.message }),
-    ),
-  60_000,
-);
+const schedulerTimer = setInterval(scheduledSweep, 60_000);
 schedulerTimer.unref();
-void scheduledSweep();
+server.once("listening", scheduledSweep);
 
 let shuttingDown = false;
 async function shutdown(signal) {

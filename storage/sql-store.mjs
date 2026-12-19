@@ -6,6 +6,7 @@ export function createSqlStore({ databaseUrl, sqlitePath, client } = {}) {
   const ownsClient = !client;
   let database = client;
   let dialect;
+  const revisions = new WeakMap();
 
   async function raw() {
     if (!database) {
@@ -28,14 +29,39 @@ export function createSqlStore({ databaseUrl, sqlitePath, client } = {}) {
     async load() {
       const db = await raw();
       const rows = await db.query(
-        "SELECT data_json FROM workspace_state WHERE id = ?",
+        "SELECT data_json, revision FROM workspace_state WHERE id = ?",
         [STATE_ID],
       );
       if (!rows.length) return null;
-      return JSON.parse(rows[0].data_json);
+      const state = JSON.parse(rows[0].data_json);
+      revisions.set(state, Number(rows[0].revision));
+      return state;
     },
-    async save(state) {
+    revisionOf(state) {
+      return revisions.get(state) ?? null;
+    },
+    async save(state, { expectedRevision = revisions.get(state) } = {}) {
       const db = await raw();
+      if (expectedRevision !== undefined) {
+        const params = [JSON.stringify(state), new Date().toISOString(), STATE_ID];
+        const rows = expectedRevision === null
+          ? await db.query(
+              "INSERT INTO workspace_state(data_json, updated_at, id, revision) VALUES(?,?,?,1) ON CONFLICT(id) DO NOTHING RETURNING revision",
+              params,
+            )
+          : await db.query(
+              "UPDATE workspace_state SET data_json = ?, updated_at = ?, revision = revision + 1 WHERE id = ? AND revision = ? RETURNING revision",
+              [...params, expectedRevision],
+            );
+        if (!rows.length) {
+          const error = new Error("Northstar data changed. Refresh and retry your edit.");
+          error.code = "WORKSPACE_CONFLICT";
+          throw error;
+        }
+        const revision = Number(rows[0].revision);
+        revisions.set(state, revision);
+        return revision;
+      }
       await db.run(
         "INSERT INTO workspace_state(id, data_json, revision, updated_at) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET data_json = excluded.data_json, revision = workspace_state.revision + 1, updated_at = excluded.updated_at",
         [STATE_ID, JSON.stringify(state), 1, new Date().toISOString()],
@@ -50,23 +76,14 @@ export function createSqlStore({ databaseUrl, sqlitePath, client } = {}) {
       const stamp = now.toISOString();
       const expires = new Date(now.getTime() + ttlMs).toISOString();
       const rows = await db.query(
-        "SELECT owner, expires_at FROM resource_leases WHERE name = ?",
-        [name],
+        `INSERT INTO resource_leases(name, owner, expires_at, acquired_at)
+         VALUES(?,?,?,?) ON CONFLICT(name) DO UPDATE SET
+         owner=excluded.owner, expires_at=excluded.expires_at, acquired_at=excluded.acquired_at
+         WHERE resource_leases.expires_at <= excluded.acquired_at
+            OR resource_leases.owner = excluded.owner RETURNING owner`,
+        [name, owner, expires, stamp],
       );
-      if (rows.length && rows[0].owner !== owner && rows[0].expires_at > stamp)
-        return false;
-      if (rows.length) {
-        await db.run(
-          "UPDATE resource_leases SET owner = ?, expires_at = ?, acquired_at = ? WHERE name = ?",
-          [owner, expires, stamp, name],
-        );
-      } else {
-        await db.run(
-          "INSERT INTO resource_leases(name, owner, expires_at, acquired_at) VALUES(?,?,?,?)",
-          [name, owner, expires, stamp],
-        );
-      }
-      return true;
+      return rows.length === 1;
     },
     async releaseLease({ name, owner }) {
       const db = await raw();

@@ -119,6 +119,10 @@ export function applyDecisions(
   const updated = [];
   data.jobs = (data.jobs || []).map((job) => {
     if (!ids.has(job.id)) return job;
+    if (["applied", "submitted", "tracking", "interview"].includes(job.status))
+      return job;
+    if (decision === "approve" && job.eligibilityReview?.decision === "fail")
+      return job;
     updated.push(job.id);
     return {
       ...job,

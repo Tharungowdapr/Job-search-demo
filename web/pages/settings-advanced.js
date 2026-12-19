@@ -71,7 +71,7 @@ export async function renderAdvanced(body, ctx) {
             </tbody>
           </table>
           <div style="margin-top:12px">
-            <p class="small muted">Apply mode: <strong>${settings.applyMode || "test"}</strong>. Test mode prepares applications but never submits them. Live mode submits approved jobs on supported public ATS pages. Review 3 filled forms before you go live.</p>
+            <p class="small muted">Apply mode: <strong>${settings.applyMode || "test"}</strong>. Test mode prepares drafts but never submits. Live mode submits only after you review the actual employer form, selected résumé and answers, then confirm that application.</p>
             <div class="row">
               <button type="button" class="btn btn-primary btn-sm" id="go-live-btn" ${settings.applyMode === "live" ? "disabled" : ""}>Go live</button>
               <button type="button" class="btn btn-secondary btn-sm" id="test-mode-btn" ${settings.applyMode === "live" ? "" : "disabled"}>Back to test mode</button>

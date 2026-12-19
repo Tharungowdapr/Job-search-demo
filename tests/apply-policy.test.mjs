@@ -13,11 +13,17 @@ const job = {
   url: "https://boards.greenhouse.io/acme/jobs/123",
 };
 const field = { label: "Full name", required: true, value: "Jane" };
+const reviewedApplication = {
+  state: "approved_to_submit",
+  revision: 1,
+  finalReview: { revision: 1, confirmedAt: "2026-12-16T10:00:00Z" },
+};
 
 test("policy blocks unapproved jobs, disabled auto-submit, caps and duplicates", () => {
   const base = {
     data: { settings, applications: [] },
     job,
+    application: reviewedApplication,
     fields: [field],
     now,
     settings,
@@ -70,7 +76,7 @@ test("policy blocks unapproved jobs, disabled auto-submit, caps and duplicates",
 
   const attempts = checkApplyPolicy({
     ...base,
-    application: { attempts: 2 },
+    application: { ...reviewedApplication, attempts: 2 },
   });
   assert.deepEqual(attempts.reasons, ["max-attempts"]);
 });
@@ -79,6 +85,7 @@ test("unknown required fields and CAPTCHA route to needs_help, never guess", () 
   const base = {
     data: { settings, applications: [] },
     job,
+    application: reviewedApplication,
     now,
     settings,
     adapter: selectAdapter(job.url, settings),
@@ -93,11 +100,25 @@ test("unknown required fields and CAPTCHA route to needs_help, never guess", () 
   const captcha = checkApplyPolicy({
     ...base,
     fields: [field],
-    application: { captchaDetected: true },
+    application: { ...reviewedApplication, captchaDetected: true },
   });
   assert.equal(captcha.decision, "needs_help");
   assert.match(captcha.question, /CAPTCHA/);
   assert.ok(randomDelayMs(() => 0.5, 2000, 4000) === 3000);
+});
+
+test("an approved job alone cannot authorize background submission", () => {
+  const result = checkApplyPolicy({
+    data: { settings, applications: [] },
+    job,
+    application: { state: "prepared", revision: 0 },
+    fields: [field],
+    now,
+    settings,
+    adapter: selectAdapter(job.url, settings),
+  });
+  assert.equal(result.allowed, false);
+  assert.deepEqual(result.reasons, ["application-review-required"]);
 });
 
 test("adapters gate Workable/generic behind flags and block unsupported sites", () => {

@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 import { openWorkspace } from "../services/state-store.mjs";
 import { createTaskQueue } from "./queue.mjs";
 import { createSteps, DAILY_CHAIN } from "./steps.mjs";
-import { computeDue, zonedParts } from "../services/scheduler.mjs";
+import { computeDue } from "../services/scheduler.mjs";
 import { createNotifier } from "../notify/index.mjs";
 import { appendAudit } from "../core/audit.mjs";
 import { discoverJobs, removeDeadBoards } from "../sources.mjs";
@@ -26,57 +26,8 @@ export function logEvent(level, event, details = {}) {
   );
 }
 
-async function defaultScanProviders({ data, now }) {
-  const { createRegistry } = await import("../sources/registry.mjs");
-  const { runScan } = await import("../sources/scanner.mjs");
-  const { loadCatalogEntries } = await import("../scripts/scan.mjs");
-  const registry = await createRegistry({ settings: data.settings || {} });
-  try {
-    const entriesByProvider = await loadCatalogEntries();
-    for (const provider of registry.providers) {
-      if (!entriesByProvider[provider.id]?.length)
-        entriesByProvider[provider.id] = [{ provider: provider.id }];
-    }
-    // Sample across providers so one daily run stays polite and bounded.
-    const limit = Math.min(
-      200,
-      Math.max(10, Number(data.settings?.scanLimit) || 100),
-    );
-    const sampled = {};
-    const providerIds = Object.keys(entriesByProvider);
-    let taken = 0;
-    let index = 0;
-    while (taken < limit) {
-      let progressed = false;
-      for (const id of providerIds) {
-        const list = entriesByProvider[id] || [];
-        if (index < list.length && taken < limit) {
-          sampled[id] = sampled[id] || [];
-          sampled[id].push(list[index]);
-          taken += 1;
-          progressed = true;
-        }
-      }
-      if (!progressed) break;
-      index += 1;
-    }
-    for (const id of providerIds) entriesByProvider[id] = sampled[id] || [];
-    const scanResult = await runScan({
-      registry,
-      data,
-      profile: data.structuredProfile || data.profile || null,
-      entriesByProvider,
-      now,
-      sinceDays: Number(data.settings?.scanSinceDays) || 7,
-    });
-    const { runPostScan } = await import("../core/review.mjs");
-    const post = runPostScan(data, { now });
-    scanResult.summary.postScan = post;
-    return scanResult;
-  } finally {
-    registry.close();
-  }
-}
+import { defaultScanProviders } from "../services/provider-scan.mjs";
+import { scheduledSearch, nextSearch } from "../services/scheduled-search.mjs";
 
 export function createDaemon({
   workspace,
@@ -87,6 +38,7 @@ export function createDaemon({
   clock = () => new Date(),
   leaseMs = 90_000,
   backupDir = null,
+  searchScheduler = null,
   handlers = {},
   log = () => {},
   dataDir = null,
@@ -265,6 +217,10 @@ export function createDaemon({
         await runDueTasks(now);
         return { skipped: "paused" };
       }
+      if (searchScheduler) {
+        const scheduled = await searchScheduler(now);
+        return { scheduled, processed: await runDueTasks(clock()) };
+      }
       let scheduled = null;
       const due = computeDue({
         settings: data.settings || {},
@@ -397,6 +353,7 @@ export async function startDaemon({
     clock: now,
     log: logEvent,
     backupDir: dataDir,
+    searchScheduler: (now) => scheduledSearch(workspace, { now, dataDir }),
     dataDir,
     modelRouter,
     handlers: {
@@ -445,23 +402,7 @@ export async function startDaemon({
 }
 
 export function nextScheduledFor(settings = {}, now = new Date()) {
-  if (!settings.scheduleEnabled) return null;
-  const tz = settings.timezone || "UTC";
-  const time = String(settings.time || "08:00").padStart(5, "0");
-  const [hour, minute] = time.split(":").map(Number);
-  const setMinutes = hour * 60 + minute;
-  for (let offset = 0; offset <= 8; offset += 1) {
-    const probe = zonedParts(new Date(now.getTime() + offset * 86_400_000), tz);
-    if (offset === 0 && probe.minutes >= setMinutes) continue;
-    if (
-      settings.frequency === "weekdays" &&
-      ["Sat", "Sun"].includes(probe.weekday)
-    )
-      continue;
-    if (settings.frequency === "weekly" && probe.weekday !== "Mon") continue;
-    return `${probe.key} ${time} ${tz}`;
-  }
-  return null;
+  return nextSearch(settings, now);
 }
 
 if (

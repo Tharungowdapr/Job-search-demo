@@ -262,6 +262,29 @@ function openAddApplicationDialog(ctx) {
   if (!dialog.open) dialog.showModal();
 }
 
+function applicationFieldControl(field) {
+  const key = `${field.frameIndex}:${field.index}`;
+  const immutable =
+    field.disabled ||
+    field.readOnly ||
+    field.sensitive ||
+    ["file", "radio", "hidden"].includes(field.type);
+  const attrs = `data-real-form-field="${escapeHtml(key)}" data-frame="${Number(field.frameIndex)}" data-index="${Number(field.index)}" data-type="${escapeHtml(field.type || "text")}" data-label="${escapeHtml(field.label || "")}" ${immutable ? "disabled" : ""}`;
+  const value = String(field.value ?? "");
+  if (field.type === "checkbox")
+    return `<input type="checkbox" ${attrs} ${value === "checked" || value === "true" ? "checked" : ""} aria-label="${escapeHtml(field.label || "Form checkbox")}" />`;
+  if (field.options?.length)
+    return `<select ${attrs} aria-label="${escapeHtml(field.label || "Form choice")}"><option value="">Choose an option</option>${field.options
+      .map((option) => {
+        const optionValue = String(option.value ?? option.label ?? "");
+        return `<option value="${escapeHtml(optionValue)}" ${optionValue === value ? "selected" : ""}>${escapeHtml(option.label || option.value || "")}</option>`;
+      })
+      .join("")}</select>`;
+  if (field.type === "textarea")
+    return `<textarea ${attrs} rows="3" maxlength="10000">${escapeHtml(value)}</textarea>`;
+  return `<input type="${["email", "tel", "url", "number"].includes(field.type) ? field.type : "text"}" ${attrs} value="${escapeHtml(value)}" />`;
+}
+
 function openApplicationDrawer(id, ctx) {
   const data = store.data || {};
   const app = (data.applications || []).find((item) => item.id === id);
@@ -348,6 +371,7 @@ function openApplicationDrawer(id, ctx) {
         <dt>Resume used</dt><dd>${escapeHtml(resume ? resume.name || resume.originalName : app.resumeId ? "Resume removed" : "Default resume")}${app.resumeId ? ` · <a href="/api/resumes/${encodeURIComponent(app.resumeId)}" target="_blank" rel="noopener noreferrer">Open resume</a>` : ""}</dd>
         <dt>Location</dt><dd>${escapeHtml(info.location || job?.location || "Not listed")}</dd>
         ${job?.url ? `<dt>Posting</dt><dd><a href="${escapeHtml(job.url)}" target="_blank" rel="noopener noreferrer">Open original posting</a></dd>` : ""}
+        ${app.pageUrl ? `<dt>Employer form</dt><dd><a href="${escapeHtml(app.pageUrl)}" target="_blank" rel="noopener noreferrer">Open reviewed form page</a></dd>` : ""}
       </dl>
 
       ${
@@ -366,6 +390,7 @@ function openApplicationDrawer(id, ctx) {
              </section>`
           : ""
       }
+      ${(app.humanBarriers || []).length ? `<section class="card card-tight stack-sm" style="border-color: var(--amber, #d97706)"><strong>Paused for your review</strong><ul class="checklist-bullets">${app.humanBarriers.map((barrier) => `<li>${escapeHtml(barrier.label || barrier.type)}</li>`).join("")}</ul><p class="small muted">Resolve the step in the employer form, then refresh it here. Northstar will not submit while a barrier remains.</p></section>` : ""}
       ${
         tailored || app.tailoredResume
           ? `<section class="card card-tight stack-sm">
@@ -382,14 +407,31 @@ function openApplicationDrawer(id, ctx) {
       ${
         fields.length
           ? `<section>
-               <h3 style="margin-bottom: 6px">Prepared form answers</h3>
-               <div class="table-wrap"><table class="table"><thead><tr><th>Field</th><th>Answer</th></tr></thead><tbody>${fields
+               <h3 style="margin-bottom: 6px">${app.sessionId ? "Employer form review" : "Prepared form answers"}</h3>
+               <p class="small muted">${app.sessionId ? "These are the actual fields detected on the employer form. Review each answer and source before submitting." : "This is an initial draft. Open the real employer form to verify its exact questions before submitting."}</p>
+               <div class="table-wrap"><table class="table"><thead><tr><th>Field</th><th>Answer</th>${app.sessionId ? "<th>Source</th>" : ""}</tr></thead><tbody>${fields
                  .slice(0, 30)
                  .map(
                    (field) =>
-                     `<tr><td>${escapeHtml(field.label)}${field.required ? " *" : ""}</td><td>${escapeHtml(field.value || "(missing)")}</td></tr>`,
+                     `<tr><td>${escapeHtml(field.label)}${field.required ? " *" : ""}</td><td>${app.sessionId ? applicationFieldControl(field) : escapeHtml(field.value || "(missing)")}</td>${app.sessionId ? `<td class="small muted">${escapeHtml(field.source || "Not filled")}${field.sensitive ? " · private/confirm manually" : ""}</td>` : ""}</tr>`,
                  )
                  .join("")}</tbody></table></div>
+               ${app.sessionId ? `<div class="btn-row"><button type="button" class="btn btn-secondary btn-sm" id="save-real-form">Save form edits</button><span class="small muted" role="status" id="real-form-status"></span></div>` : ""}
+             </section>`
+          : ""
+      }
+      ${
+        app.state === "awaiting_user_review" &&
+        app.sessionId &&
+        app.formDetected &&
+        !(app.unresolvedRequired || []).length &&
+        !(app.humanBarriers || []).length
+          ? `<section class="card card-tight stack-sm" style="border-color: var(--accent)">
+               <h3 style="margin:0">Final application review</h3>
+               <p class="small muted" style="margin:0">Submitting sends the résumé and answers shown above to ${escapeHtml(info.company)}. This action cannot be undone.</p>
+               <label class="check"><input type="checkbox" id="confirm-real-form-submit" /><span>I reviewed the employer, answers and résumé. Submit this application.</span></label>
+               <button type="button" class="btn btn-primary" id="submit-reviewed-form" disabled>Submit this application</button>
+               <div class="small muted" role="status" id="submit-real-form-status"></div>
              </section>`
           : ""
       }
@@ -404,13 +446,16 @@ function openApplicationDrawer(id, ctx) {
       <section class="card card-tight stack-sm" id="help-application-panel">
         <h3 style="margin: 0">Help this application</h3>
         ${
-          app.state === "needs_help" || app.state === "needs_manual" || unknownFields.length
+          app.state === "needs_help" ||
+          app.state === "needs_manual" ||
+          unknownFields.length
             ? `<p class="small muted" style="margin: 0">Why it is stuck: ${escapeHtml(app.note || (unknownFields.length ? `Missing answers for: ${unknownFields.join(", ")}` : "The site needs you to finish this step"))}</p>`
             : `<p class="small muted" style="margin: 0">${app.state === "submitted" ? "This application was submitted. You can still add notes or mark it applied manually if you sent it elsewhere." : "Add information, mark it applied manually, or close it as not applying."}</p>`
         }
         ${app.skipReason ? `<p class="small muted" style="margin: 0">Closed as not applying: ${escapeHtml(app.skipReason)}</p>` : ""}
         <label class="field"><span>Add information for Northstar</span><textarea id="help-info-text" rows="3" maxlength="4000" placeholder="Anything the form needs: notice period, work authorization, portfolio link..."></textarea></label>
         <div class="btn-row">
+          ${job && ["prepared", "needs_help", "awaiting_user_review", "awaiting_human"].includes(app.state) && !app.submissionPending ? `<button type="button" class="btn btn-secondary btn-sm" id="inspect-employer-form">${app.sessionId ? "Refresh employer form" : app.state === "prepared" ? "Inspect employer form" : "Reopen and review form"}</button>` : ""}
           <button type="button" class="btn btn-primary btn-sm" id="help-save-all">Save changes</button>
           <button type="button" class="btn btn-secondary btn-sm" id="help-manual-applied">I applied manually</button>
           <button type="button" class="btn btn-danger btn-sm" id="help-reject">Reject</button>
@@ -520,18 +565,134 @@ function openApplicationDrawer(id, ctx) {
     document.body.style.overflow = "";
   };
   dialog
+    .querySelector("#inspect-employer-form")
+    ?.addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      button.textContent = "Inspecting employer form...";
+      try {
+        if (app.sessionId) {
+          try {
+            await apiJson(
+              `/api/applications/${encodeURIComponent(id)}/refresh`,
+              { method: "POST", body: "{}" },
+            );
+          } catch (error) {
+            if (
+              !/server restarted|session is closed|session is no longer available/i.test(
+                error.message,
+              )
+            )
+              throw error;
+            await apiJson("/api/applications/prepare", {
+              method: "POST",
+              body: JSON.stringify({ jobId: app.jobId }),
+            });
+          }
+        } else {
+          await apiJson("/api/applications/prepare", {
+            method: "POST",
+            body: JSON.stringify({ jobId: app.jobId }),
+          });
+        }
+        await refreshFromServer();
+        close();
+        ctx.rerender();
+        openApplicationDrawer(id, ctx);
+      } catch (error) {
+        toast(error.message, { error: true });
+        button.disabled = false;
+        button.textContent = app.sessionId
+          ? "Refresh employer form"
+          : "Reopen and review form";
+      }
+    });
+  dialog
+    .querySelector("#save-real-form")
+    ?.addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+      const status = dialog.querySelector("#real-form-status");
+      button.disabled = true;
+      if (status) status.textContent = "Saving edits to the employer form...";
+      try {
+        const proposed = fields.map((field) => {
+          const key = `${field.frameIndex}:${field.index}`;
+          const control = dialog.querySelector(
+            `[data-real-form-field="${CSS.escape(key)}"]`,
+          );
+          const value = control
+            ? control.type === "checkbox"
+              ? control.checked
+                ? "checked"
+                : ""
+              : control.value
+            : field.value || "";
+          return { ...field, value };
+        });
+        await apiJson(`/api/applications/${encodeURIComponent(id)}/answers`, {
+          method: "PATCH",
+          body: JSON.stringify({ fields: proposed }),
+        });
+        await refreshFromServer();
+        close();
+        ctx.rerender();
+        openApplicationDrawer(id, ctx);
+        toast(
+          "Form edits saved. Review the updated answers before submitting.",
+        );
+      } catch (error) {
+        if (status) status.textContent = error.message;
+        toast(error.message, { error: true });
+        button.disabled = false;
+      }
+    });
+  const submitCheckbox = dialog.querySelector("#confirm-real-form-submit");
+  const submitButton = dialog.querySelector("#submit-reviewed-form");
+  submitCheckbox?.addEventListener("change", () => {
+    submitButton.disabled = !submitCheckbox.checked;
+  });
+  submitButton?.addEventListener("click", async () => {
+    if (!submitCheckbox?.checked) return;
+    const status = dialog.querySelector("#submit-real-form-status");
+    submitButton.disabled = true;
+    submitButton.textContent = "Checking form and submitting...";
+    if (status)
+      status.textContent =
+        "Rechecking the live employer form and reviewed résumé.";
+    try {
+      const result = await apiJson(
+        `/api/applications/${encodeURIComponent(id)}/approve-submit`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            confirmedByUser: true,
+            revision: app.revision,
+          }),
+        },
+      );
+      await refreshFromServer();
+      close();
+      ctx.rerender();
+      toast(result.message || "Submission outcome recorded");
+    } catch (error) {
+      if (status) status.textContent = error.message;
+      toast(error.message, { error: true });
+      submitButton.disabled = !submitCheckbox.checked;
+      submitButton.textContent = "Submit this application";
+    }
+  });
+  dialog
     .querySelectorAll("[data-drawer-close]")
     .forEach((node) => node.addEventListener("click", close));
   backdrop.onclick = close;
-    dialog
+  dialog
     .querySelector("#drawer-save-answers")
     ?.addEventListener("click", async () => {
       const answers = [];
       dialog.querySelectorAll("[data-answer-input]").forEach((input) => {
         const label = input.dataset.answerInput;
         const value = input.value.trim();
-        if (value)
-          answers.push({ fieldId: label, value, remember: true });
+        if (value) answers.push({ fieldId: label, value, remember: true });
       });
       const status = dialog.querySelector("#drawer-answer-status");
       if (!answers.length) {
@@ -692,7 +853,8 @@ function openApplicationDrawer(id, ctx) {
       const status = dialog.querySelector("#help-action-status");
       if (status) status.textContent = "Saving...";
       try {
-        const text = dialog.querySelector("#help-info-text")?.value.trim() || "";
+        const text =
+          dialog.querySelector("#help-info-text")?.value.trim() || "";
         if (text)
           await apiJson(`/api/applications/${encodeURIComponent(id)}/help`, {
             method: "POST",
@@ -735,49 +897,50 @@ function openApplicationDrawer(id, ctx) {
         toast(error.message, { error: true });
       }
     });
-  dialog
-    .querySelector("#help-reject")
-    ?.addEventListener("click", () => {
-      const reason = window.prompt("Why are you rejecting this application? (optional)");
-      if (reason === null) return;
-      helpCall("reject", { reason });
-    });
-  dialog
-    .querySelector("#help-cancel")
-    ?.addEventListener("click", () => {
-      const reason = window.prompt("Why are you cancelling this application? (optional)");
-      if (reason === null) return;
-      helpCall("cancel", { reason });
-    });
+  dialog.querySelector("#help-reject")?.addEventListener("click", () => {
+    const reason = window.prompt(
+      "Why are you rejecting this application? (optional)",
+    );
+    if (reason === null) return;
+    helpCall("reject", { reason });
+  });
+  dialog.querySelector("#help-cancel")?.addEventListener("click", () => {
+    const reason = window.prompt(
+      "Why are you cancelling this application? (optional)",
+    );
+    if (reason === null) return;
+    helpCall("cancel", { reason });
+  });
   dialog
     .querySelector("#help-manual-applied")
     ?.addEventListener("click", () => helpCall("manual_applied"));
   dialog.querySelector("#help-skip")?.addEventListener("click", () => {
-    const reason = window.prompt("Why are you closing this application? (optional)");
+    const reason = window.prompt(
+      "Why are you closing this application? (optional)",
+    );
     if (reason === null) return;
     helpCall("skip", { reason });
   });
   dialog
     .querySelector("#help-continue")
     ?.addEventListener("click", () => helpCall("continue"));
-  dialog
-    .querySelector("#help-save-override")
-    ?.addEventListener("click", () => {
-      const resumeId = dialog.querySelector("#help-resume")?.value || "";
-      const coverLetterText =
-        dialog.querySelector("#help-cover-letter")?.value.trim() || "";
-      const alternativeApplyUrl =
-        dialog.querySelector("#help-apply-url")?.value.trim() || "";
-      helpCall("override", {
-        resumeId,
-        coverLetterText,
-        alternativeApplyUrl,
-      });
+  dialog.querySelector("#help-save-override")?.addEventListener("click", () => {
+    const resumeId = dialog.querySelector("#help-resume")?.value || "";
+    const coverLetterText =
+      dialog.querySelector("#help-cover-letter")?.value.trim() || "";
+    const alternativeApplyUrl =
+      dialog.querySelector("#help-apply-url")?.value.trim() || "";
+    helpCall("override", {
+      resumeId,
+      coverLetterText,
+      alternativeApplyUrl,
     });
+  });
   dialog
     .querySelector("#help-add-attachment")
     ?.addEventListener("click", () => {
-      const name = dialog.querySelector("#help-attach-name")?.value.trim() || "";
+      const name =
+        dialog.querySelector("#help-attach-name")?.value.trim() || "";
       const url = dialog.querySelector("#help-attach-url")?.value.trim() || "";
       if (!name || !url) {
         toast("Add a name and a link first.", { error: true });
@@ -794,11 +957,15 @@ function openApplicationDrawer(id, ctx) {
         .map(
           (item) => `<div class="card card-tight">
             <div class="small"><strong>${escapeHtml(item.label)}</strong> <span class="badge">${item.confidence === "high" ? "High confidence" : item.confidence === "medium" ? "Medium confidence" : "No suggestion yet"}</span></div>
-            ${item.answer ? `<p class="small" style="margin:4px 0">${escapeHtml(item.answer.slice(0, 220))}</p>
+            ${
+              item.answer
+                ? `<p class="small" style="margin:4px 0">${escapeHtml(item.answer.slice(0, 220))}</p>
               <div class="row">
                 <label class="check"><input type="checkbox" data-use-suggestion="${escapeHtml(item.label)}" /><span>Use this suggestion</span></label>
                 <label class="check"><input type="checkbox" data-remember-suggestion="${escapeHtml(item.label)}" checked /><span>Remember for future</span></label>
-              </div>` : `<p class="small muted" style="margin:4px 0">Add this in Profile or Answer Bank to reuse it.</p>`}
+              </div>`
+                : `<p class="small muted" style="margin:4px 0">Add this in Profile or Answer Bank to reuse it.</p>`
+            }
           </div>`,
         )
         .join("")}</div>`;
@@ -809,7 +976,8 @@ function openApplicationDrawer(id, ctx) {
           const input = dialog.querySelector(
             `[data-answer-input="${CSS.escape(label)}"]`,
           );
-          if (input && check.checked && entry?.answer) input.value = entry.answer;
+          if (input && check.checked && entry?.answer)
+            input.value = entry.answer;
         }),
       );
     })

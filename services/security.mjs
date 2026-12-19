@@ -30,9 +30,7 @@ export function isAllowedHost(hostHeader, port, allowedHosts = null) {
   const match = host.match(/^([^:]+)(?::(\d+))?$/);
   if (!match) return false;
   const [, hostname, hostPort] = match;
-  if (Array.isArray(allowedHosts) && allowedHosts.length) {
-    if (!allowedHosts.map((h) => String(h).toLowerCase()).includes(hostname))
-      return false;
+  if (!LOCAL_HOSTS.has(hostname) && allowedHosts?.includes(hostname)) {
     return hostPort === undefined || Number.isInteger(Number(hostPort));
   }
   if (!LOCAL_HOSTS.has(hostname)) return false;
@@ -76,7 +74,9 @@ export function validateRequest(
     };
   if (skipLocalChecks) return { ok: true };
   const origin = req.headers?.origin;
-  if (origin && !allowedHosts?.length && !isAllowedOrigin(origin, port))
+  const host = String(req.headers?.host || "").toLowerCase();
+  const remote = !LOCAL_HOSTS.has(host.split(":")[0]);
+  if (origin && !(remote ? origin === `https://${host}` : isAllowedOrigin(origin, port)))
     return {
       ok: false,
       status: 403,

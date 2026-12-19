@@ -14,7 +14,11 @@ export async function handleAuth(ctx, req, res, url) {
     const input = await readJson(req, 5_000).catch(() => ({}));
     const result = auth.login({ password: input.password, totp: input.totp });
     if (!result.ok) return send(res, 401, { error: result.error });
-    if (result.cookie) res.setHeader("Set-Cookie", result.cookie);
+    if (result.cookie) {
+      const cookies = [res.getHeader?.("Set-Cookie"), result.cookie +
+        (ctx.isMobileHost?.(req) ? "; Secure" : "")].flat().filter(Boolean);
+      res.setHeader("Set-Cookie", cookies);
+    }
     const data = await readState().catch(() => null);
     if (data) {
       appendAudit(data, { actor: "owner", action: "login" });

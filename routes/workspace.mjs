@@ -17,7 +17,7 @@ export async function handleWorkspace(ctx, req, res, url) {
       data.structuredProfile ||= emptyStructuredProfile();
       validateStructuredProfile(data.structuredProfile);
     }
-    return send(res, 200, { data });
+    return send(res, 200, { data, revision: ctx.workspaceRevision?.(data) ?? null });
   }
   if (url.pathname === "/api/data" && req.method === "PUT") {
     // The workspace includes the whole job list, which can pass 2 MB after a scan.
@@ -50,9 +50,16 @@ export async function handleWorkspace(ctx, req, res, url) {
     data.coverLetterDrafts ||= {};
     data.jobs = data.jobs.map((job) => reviewJob(job, data));
     stripSecretsFromState(data);
-    await writeState(data);
+    const header = req.headers?.["x-workspace-revision"];
+    if (ctx.versionedWorkspace && header !== "new" &&
+        !(typeof header === "string" && /^\d+$/.test(header) && Number.isSafeInteger(Number(header))))
+      return send(res, 428, { error: "Reload Northstar before saving this workspace." });
+    const revision = await writeState(data, ctx.versionedWorkspace
+      ? { expectedRevision: header === "new" ? null : Number(header) }
+      : undefined);
     return send(res, 200, {
       ok: true,
+      revision: revision ?? null,
       jobs: data.jobs,
       structuredProfile: data.structuredProfile,
       coverLetterDrafts: data.coverLetterDrafts,

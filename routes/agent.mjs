@@ -9,32 +9,11 @@ import {
   recommendModel,
   pullOllamaModel,
 } from "../llm/ollama-setup.mjs";
-import { zonedParts } from "../services/scheduler.mjs";
+import { nextSearch } from "../services/scheduled-search.mjs";
 import { spawnDaemon } from "../services/agent-run.mjs";
 
 function queuePath(DATA_DIR) {
   return path.join(DATA_DIR, "agent.db");
-}
-
-function nextRunLabel(settings = {}, now = new Date()) {
-  if (!settings.scheduleEnabled) return null;
-  const tz = settings.timezone || "UTC";
-  const [hour, minute] = String(settings.time || "08:00")
-    .split(":")
-    .map(Number);
-  const setMinutes = (hour || 8) * 60 + (minute || 0);
-  for (let offset = 0; offset <= 8; offset += 1) {
-    const probe = zonedParts(new Date(now.getTime() + offset * 86_400_000), tz);
-    if (offset === 0 && probe.minutes >= setMinutes) continue;
-    const weekday = probe.weekday;
-    if (
-      (settings.frequency === "weekdays" && ["Sat", "Sun"].includes(weekday)) ||
-      (settings.frequency === "weekly" && weekday !== "Mon")
-    )
-      continue;
-    return `${probe.key} ${String(hour || 8).padStart(2, "0")}:${String(minute || 0).padStart(2, "0")} ${tz}`;
-  }
-  return null;
 }
 
 export async function handleAgent(ctx, req, res, url) {
@@ -56,9 +35,11 @@ export async function handleAgent(ctx, req, res, url) {
       schedule: {
         enabled: Boolean(settings.scheduleEnabled),
         time: settings.time || "08:00",
-        timezone: settings.timezone || "UTC",
+        secondTime: settings.secondTime || "18:00",
+        timezone: settings.timezone || "Asia/Kolkata",
+        retryAt: data?.searchRetryAt || null,
         frequency: settings.frequency || "daily",
-        nextRunAt: nextRunLabel(settings, new Date()),
+        nextRunAt: nextSearch(settings, new Date()),
       },
       lastRunAt: data?.lastScheduledRunAt || null,
       lastRunKey: data?.lastScheduledRunKey || null,

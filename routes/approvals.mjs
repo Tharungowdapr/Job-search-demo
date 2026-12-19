@@ -1,4 +1,4 @@
-import { applyDecisions, verifyApprovalToken } from "../core/approvals.mjs";
+import { applyDecisions } from "../core/approvals.mjs";
 import { appendAudit } from "../core/audit.mjs";
 import { addAnswer, suggestAnswer } from "../core/answer-bank.mjs";
 import { createNotifier } from "../notify/index.mjs";
@@ -19,6 +19,7 @@ function html(res, status, title, message) {
   res.end(
     `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${title}</title></head><body style="font-family:system-ui;max-width:560px;margin:4rem auto;padding:0 1rem"><h1>${title}</h1><p>${message}</p><p><a href="/">Open Northstar</a></p></body></html>`,
   );
+  return true;
 }
 
 export async function handleApprovals(ctx, req, res, url) {
@@ -53,7 +54,7 @@ export async function handleApprovals(ctx, req, res, url) {
       : input.jobId
         ? [String(input.jobId)]
         : [];
-    if (!jobIds.length)
+    if (!jobIds.length || !["approve", "skip"].includes(input.decision))
       return send(res, 400, { error: "Choose at least one job." });
     const data = await readState();
     if (!data) return send(res, 404, { error: "Workspace not found." });
@@ -88,43 +89,6 @@ export async function handleApprovals(ctx, req, res, url) {
       await writeState(data);
     }
     return send(res, 200, { ...result, queued });
-  }
-  if (url.pathname === "/api/applications/prepare" && req.method === "POST") {
-    const input = (await readJson(req, 10_000).catch(() => ({}))) || {};
-    const jobId = String(input.jobId || "").trim();
-    if (!jobId) return send(res, 400, { error: "Choose a job first." });
-    const data = await readState();
-    if (!data) return send(res, 404, { error: "Workspace not found." });
-    const job = (data.jobs || []).find((item) => item.id === jobId);
-    if (!job) return send(res, 404, { error: "Job not found." });
-    if (job.status !== "approved") {
-      const result = applyDecisions(data, {
-        jobIds: [jobId],
-        decision: "approve",
-        actor: "owner",
-        source: "prepare-button",
-      });
-      if (!result.ok) return send(res, 409, { error: result.error });
-    }
-    appendAudit(data, {
-      actor: "agent",
-      action: "application_work_queued",
-      entityType: "job",
-      entityId: jobId,
-    });
-    await writeState(data);
-    let queued = null;
-    try {
-      queued = await runPrepare([jobId]);
-    } catch (error) {
-      queued = { error: String(error?.message || error).slice(0, 200) };
-      try {
-        queueApplicationWork({ DATA_DIR, jobIds: [jobId] });
-      } catch {
-        // The queue keeps the work for the next daemon tick.
-      }
-    }
-    return send(res, 200, { ok: true, queued });
   }
   const appAnswerRoute = url.pathname.match(
     /^\/api\/applications\/([0-9a-zA-Z-]+)\/answers?$/,
@@ -234,20 +198,13 @@ export async function handleApprovals(ctx, req, res, url) {
     const remaining = (application.fields || []).filter(
       (field) => field.required && !field.value,
     );
-    let queued = null;
-    if (!remaining.length && application.state === "needs_help") {
-      application.state = "prepared";
-      application.updatedAt = new Date().toISOString();
-      await writeState(data);
-      try {
-        queued = await runPrepare(application.jobId ? [application.jobId] : []);
-      } catch (error) {
-        queued = { error: String(error?.message || error).slice(0, 200) };
-      }
-    } else {
-      application.updatedAt = new Date().toISOString();
-      await writeState(data);
-    }
+    const canResume =
+      !remaining.length &&
+      !application.unknownFields.length &&
+      application.state === "needs_help" &&
+      Boolean(application.jobId);
+    application.updatedAt = new Date().toISOString();
+    if (canResume) application.state = "prepared";
     appendAudit(data, {
       actor: "owner",
       action: "application_answer_saved",
@@ -255,6 +212,14 @@ export async function handleApprovals(ctx, req, res, url) {
       entityId: application.id,
     });
     await writeState(data);
+    let queued = null;
+    if (canResume) {
+      try {
+        queued = await runPrepare([application.jobId]);
+      } catch (error) {
+        queued = { error: String(error?.message || error).slice(0, 200) };
+      }
+    }
     return send(res, 200, {
       ok: true,
       application,
@@ -336,6 +301,9 @@ export async function handleApprovals(ctx, req, res, url) {
     if (!application)
       return send(res, 404, { error: "Application not found." });
     const action = String(input.action || "note").trim();
+    if (action === "continue" && (application.submissionPending ||
+        application.humanBarriers?.some((barrier) => barrier.type === "submission_outcome")))
+      return send(res, 409, { error: "Verify the submission outcome before continuing." });
     const now = new Date().toISOString();
     const history = Array.isArray(application.history)
       ? application.history
@@ -471,7 +439,7 @@ export async function handleApprovals(ctx, req, res, url) {
     let queued = null;
     if (action === "continue") {
       try {
-        queued = await runPrepare(application.jobId ? [application.jobId] : []);
+        if (application.jobId) queued = await runPrepare([application.jobId]);
       } catch (error) {
         queued = { error: String(error?.message || error).slice(0, 200) };
       }
@@ -479,38 +447,11 @@ export async function handleApprovals(ctx, req, res, url) {
     return send(res, 200, { ok: true, application, queued });
   }
   if (url.pathname === "/api/approvals/confirm" && req.method === "GET") {
-    const token = url.searchParams.get("token") || "";
-    const secret = process.env.APPROVAL_LINK_SECRET || "";
-    const verified = verifyApprovalToken(token, { secret });
-    if (!verified.ok) return html(res, 400, "Link not valid", verified.error);
-    const data = await readState();
-    if (!data)
-      return html(res, 404, "Workspace not found", "No workspace data.");
-    const result = applyDecisions(data, {
-      jobIds: verified.payload.jobIds,
-      decision: verified.payload.action,
-      actor: "owner",
-      source: "signed-link",
-      tokenId: verified.payload.jti,
-    });
-    if (!result.ok) return html(res, 409, "Link already used", result.error);
-    await writeState(data);
-    if (result.decision === "approve" && result.updated.length) {
-      try {
-        await runPrepare(result.updated);
-      } catch {
-        try {
-          queueApplicationWork({ DATA_DIR, jobIds: result.updated });
-        } catch {
-          // The queue keeps working on the next tick.
-        }
-      }
-    }
     return html(
       res,
       200,
-      result.decision === "approve" ? "Jobs approved" : "Jobs skipped",
-      `${result.updated.length} job(s) updated. You can close this tab.`,
+      "Review in Northstar",
+      "Open Northstar to approve or skip jobs. Opening this link leaves all decisions unchanged.",
     );
   }
   if (url.pathname === "/api/digest" && req.method === "GET") {
