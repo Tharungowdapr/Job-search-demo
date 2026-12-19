@@ -243,5 +243,41 @@ export async function handleAgent(ctx, req, res, url) {
       queue.close();
     }
   }
+  if (url.pathname === "/api/agent/dead-letters" && req.method === "GET") {
+    const queue = createTaskQueue({ databasePath: queuePath(DATA_DIR) });
+    try {
+      return send(res, 200, { deadLetters: queue.deadLetters() });
+    } finally {
+      queue.close();
+    }
+  }
+  const deadLetterRetry = url.pathname.match(
+    /^\/api\/agent\/dead-letters\/([0-9a-f-]{36})\/retry$/i,
+  );
+  if (deadLetterRetry && req.method === "POST") {
+    const queue = createTaskQueue({ databasePath: queuePath(DATA_DIR) });
+    try {
+      const ok = queue.retryDeadLetter({ taskId: deadLetterRetry[1] });
+      return ok
+        ? send(res, 200, { ok: true })
+        : send(res, 404, { error: "Dead letter not found." });
+    } finally {
+      queue.close();
+    }
+  }
+  const deadLetterDiscard = url.pathname.match(
+    /^\/api\/agent\/dead-letters\/([0-9a-f-]{36})\/discard$/i,
+  );
+  if (deadLetterDiscard && req.method === "POST") {
+    const queue = createTaskQueue({ databasePath: queuePath(DATA_DIR) });
+    try {
+      const ok = queue.discardDeadLetter({ taskId: deadLetterDiscard[1] });
+      return ok
+        ? send(res, 200, { ok: true })
+        : send(res, 404, { error: "Dead letter not found." });
+    } finally {
+      queue.close();
+    }
+  }
   return false;
 }
