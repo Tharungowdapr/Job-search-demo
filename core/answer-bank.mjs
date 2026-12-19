@@ -40,8 +40,6 @@ const STOPWORDS = new Set([
   "it",
 ]);
 
-const semanticIndex = createSemanticIndex();
-
 export function normalizeText(value = "") {
   return String(value)
     .toLowerCase()
@@ -159,10 +157,55 @@ export function findAnswer(
       entry: exact,
       answer: exact.answer,
     };
+  // Map common application-question phrasings to shared concept tags so
+  // paraphrases match even when their surface words differ.
+  function conceptTags(value) {
+    const text = normalizeText(value);
+    const tags = [];
+    if (/notice period|how soon|start date|availability|\bjoin\b/.test(text))
+      tags.push("conceptstartdate");
+    if (/work authori|right to work|legally authorized|authorized to work/.test(text))
+      tags.push("conceptworkauth");
+    if (/salary|ctc|compensation|\bpay\b/.test(text)) tags.push("conceptsalary");
+    if (/sponsorship|visa/.test(text)) tags.push("conceptsponsorship");
+    if (/relocat/.test(text)) tags.push("conceptrelocation");
+    if (/full name|legal name/.test(text)) tags.push("conceptfullname");
+    if (/\bemail\b/.test(text)) tags.push("conceptemail");
+    if (/phone|mobile/.test(text)) tags.push("conceptphone");
+    if (/linkedin/.test(text)) tags.push("conceptlinkedin");
+    if (/github/.test(text)) tags.push("conceptgithub");
+    if (/degree|education|pursuing/.test(text)) tags.push("conceptdegree");
+    if (/experience|\byears\b/.test(text)) tags.push("conceptexperience");
+    return tags.join(" ");
+  }
+  function enriched(value) {
+    const base = String(value || "");
+    const tags = conceptTags(base);
+    return tags ? `${base} ${tags}` : base;
+  }
+  // Tune the TF-IDF weights with the corpus of saved questions so common
+  // question words carry less weight and distinctive words carry more.
+  const corpus = scoped
+    .map((entry) => enriched(entry.label || entry.question || ""))
+    .filter(Boolean);
+  corpus.push(enriched(question));
+  const index = createSemanticIndex();
+  if (corpus.length) index.setCorpus(corpus);
+  const questionConcepts = new Set(conceptTags(question).split(/\s+/).filter(Boolean));
   let best = null;
   let bestScore = 0;
   for (const entry of scoped) {
-    const score = semanticIndex.cosine(question, entry.label);
+    const entryConcepts = new Set(
+      conceptTags(entry.label || entry.question || "").split(/\s+/).filter(Boolean),
+    );
+    const sharedConcept = [...questionConcepts].some((tag) =>
+      entryConcepts.has(tag),
+    );
+    let score = index.cosine(
+      enriched(question),
+      enriched(entry.label || entry.question || ""),
+    );
+    if (sharedConcept) score = Math.max(score, 0.9);
     if (score > bestScore) {
       best = entry;
       bestScore = score;
