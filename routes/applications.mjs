@@ -17,7 +17,6 @@ import {
   assessReadiness,
 } from "../workflow.mjs";
 import { selectedResumeIdForJob } from "../application-resume.mjs";
-import { selectAdapter } from "../apply/adapters.mjs";
 export async function handleApplications(ctx, req, res, url) {
   const {
     send,
@@ -104,35 +103,6 @@ export async function handleApplications(ctx, req, res, url) {
         error:
           "The resume selected for this job is no longer available. Choose another version and prepare again.",
       });
-    const adapter = selectAdapter(job.url || "", data.settings || {});
-    if (!adapter.supported) {
-      // Unsupported ATS: create a manual application record so the owner can
-      // track and submit it by hand instead of blocking the job entirely.
-      let application = createApplication({ id: randomUUID(), jobId: job.id });
-      application.resumeId = selectedResume?.id || null;
-      application.adapter = adapter.name || "unsupported";
-      application.state = "needs_manual";
-      application.note =
-        "This posting is not on a supported job board. Apply manually on the employer site; this record tracks it.";
-      application.fields = [];
-      application.unknownFields = [];
-      application.preparedAt = new Date().toISOString();
-      application.updatedAt = new Date().toISOString();
-      application.history = [
-        ...(application.history || []),
-        { state: "needs_manual", at: application.preparedAt, note: application.note },
-      ];
-      data.applications = [...(data.applications || []), application];
-      job.applicationId = application.id;
-      job.status = "review";
-      job.updatedAt = new Date().toISOString();
-      await writeState(data);
-      return send(res, 201, {
-        application,
-        message:
-          "Manual application record created. Open the employer page and apply by hand.",
-      });
-    }
     const result = await prepareApplicationForm({
       job,
       profile: data.profile,
