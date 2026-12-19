@@ -260,7 +260,7 @@ export function suggestAnswer(question, data = {}, context = {}) {
       euCountry ? "Yes" : "No",
       "profile.country",
     ],
-    [/require (immigration )?sponsorship|sponsorship to work/, "Yes", "profile.workAuthorization"],
+    [/require (immigration )?sponsorship|sponsorship to work/, profile.sponsorship, "profile.sponsorship"],
     [
       /currently enrolled in a university|return to the program upon completion/,
       gradYear ? "Yes" : null,
@@ -283,19 +283,7 @@ export function suggestAnswer(question, data = {}, context = {}) {
       "profile.grad",
     ],
     [/work in our .* office .* days a week|lisbon office/, relocation ? "Yes" : "No", "profile.relocation"],
-    [/available for a .* internship during your select term/, "Yes", "profile.relocation"],
     [/area of interest in software engineering/, profile.roles || (structured.preferences?.roleFamilies || []).join(", "), "profile.roles"],
-    [/how did you hear about this job/, "Internet", "profile.source"],
-    [
-      /why are you interested in .*internship|interested in this (role|internship)/,
-      "I am interested because it combines large-scale internet infrastructure with AI/ML and backend engineering, and lets me build reliable, high-performance systems.",
-      "profile.interest",
-    ],
-    [
-      /products or features are you interested in building/,
-      "AI/ML, backend services, DevOps, and CI/CD pipelines",
-      "profile.interest",
-    ],
   ];
   for (const [pattern, value, source] of rules) {
     if (
