@@ -408,6 +408,7 @@ export function createApplyHandlers({
           company: job.company,
           adapter: adapter.name || "unsupported",
           resumeId: resumeId || null,
+          alternativeApplyUrl: job.applyUrl || job.url || null,
           fields: [],
           unknownFields: [],
           state: "needs_manual",

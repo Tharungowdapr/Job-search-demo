@@ -345,7 +345,7 @@ function openApplicationDrawer(id, ctx) {
       <dl class="kv">
         <dt>Applied</dt><dd>${escapeHtml(formatDate(info.appliedAt) || "Not recorded")}</dd>
         <dt>Last update</dt><dd>${escapeHtml(formatDate(info.updatedAt, { time: true }) || "Not recorded")}</dd>
-        <dt>Resume used</dt><dd>${escapeHtml(resume ? resume.name || resume.originalName : app.resumeId ? "Resume removed" : "Default resume")}</dd>
+        <dt>Resume used</dt><dd>${escapeHtml(resume ? resume.name || resume.originalName : app.resumeId ? "Resume removed" : "Default resume")}${app.resumeId ? ` · <a href="/api/resumes/${encodeURIComponent(app.resumeId)}" target="_blank" rel="noopener noreferrer">Open resume</a>` : ""}</dd>
         <dt>Location</dt><dd>${escapeHtml(info.location || job?.location || "Not listed")}</dd>
         ${job?.url ? `<dt>Posting</dt><dd><a href="${escapeHtml(job.url)}" target="_blank" rel="noopener noreferrer">Open original posting</a></dd>` : ""}
       </dl>
