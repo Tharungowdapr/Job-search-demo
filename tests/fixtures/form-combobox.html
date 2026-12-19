@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fixture application form</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; }
+  .select-shell, .select__container { position: relative; margin: 0.5rem 0 1.5rem; }
+  .select__input { width: 100%; padding: 0.5rem; }
+  .select__single-value { margin-top: 0.25rem; color: #333; }
+  .select__menu, .select__options { border: 1px solid #ccc; margin-top: 0.25rem; }
+  .select__option { padding: 0.4rem; cursor: pointer; }
+  .select__option:hover { background: #eee; }
+  [role="option"] { padding: 0.4rem; cursor: pointer; }
+  [role="option"]:hover { background: #eee; }
+  label { display: block; margin: 0.75rem 0 0.25rem; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Software Engineer application</h1>
+<form>
+  <label for="location-input">Location</label>
+  <div class="select-shell">
+    <input id="location-input" role="combobox" class="select__input"
+           name="location" autocomplete="off" required
+           aria-required="true" placeholder="Type a city" />
+    <div class="select__single-value"></div>
+    <input class="remix-css-1a0ro4n-requiredInput" type="hidden" required />
+  </div>
+  <div class="select__menu">
+    <div class="select__option" role="option">Bengaluru, India</div>
+    <div class="select__option" role="option">Remote</div>
+  </div>
+
+  <label for="role-input">Job role (custom select)</label>
+  <div class="select__container">
+    <input id="role-input" role="combobox" class="select__input"
+           name="role" autocomplete="off" required
+           aria-required="true" placeholder="Select a role" />
+    <div class="select__single-value"></div>
+    <input class="remix-css-1a0ro4n-requiredInput" type="hidden" required />
+  </div>
+  <div class="select__options">
+    <div class="select__option" role="option">Software Engineer</div>
+    <div class="select__option" role="option">Backend Engineer</div>
+  </div>
+
+  <label for="resume">Resume / CV</label>
+  <input id="resume" type="file" name="resume" required
+         style="opacity:0;position:absolute;width:1px;height:1px;" />
+
+  <button type="submit">Submit application</button>
+</form>
+<script>
+  // Minimal React-Select-ish interaction: typing filters, clicking an option sets value.
+  function wire(input, menuSelector, valueSelector, hiddenSelector) {
+    const menu = document.querySelector(menuSelector);
+    const valueEl = input.parentElement.querySelector(valueSelector);
+    const hidden = input.parentElement.querySelector(hiddenSelector);
+    input.addEventListener("input", () => {
+      if (valueEl) valueEl.textContent = "";
+    });
+    if (menu) {
+      menu.querySelectorAll(".select__option").forEach((opt) => {
+        opt.addEventListener("click", () => {
+          input.value = opt.textContent.trim();
+          if (valueEl) valueEl.textContent = opt.textContent.trim();
+          if (hidden) {
+            hidden.value = opt.textContent.trim();
+            hidden.dispatchEvent(new Event("input", { bubbles: true }));
+            hidden.dispatchEvent(new Event("change", { bubbles: true }));
+          }
+        });
+      });
+    }
+  }
+  wire(
+    document.getElementById("location-input"),
+    ".select__menu",
+    ".select__single-value",
+    ".remix-css-1a0ro4n-requiredInput",
+  );
+  wire(
+    document.getElementById("role-input"),
+    ".select__options",
+    ".select__single-value",
+    ".remix-css-1a0ro4n-requiredInput",
+  );
+</script>
+</body>
+</html>

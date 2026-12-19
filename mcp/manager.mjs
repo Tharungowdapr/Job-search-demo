@@ -60,6 +60,10 @@ export function createMcpManager({
       tools: connector.tools || [],
       allowedTools: connector.allowedTools || [],
       scopes: connector.scopes || [],
+      usedFor: connector.usedFor || {},
+      usedForMap: connector.usedFor || connector.usedForMap || {},
+      lastUsedAt: connector.lastUsedAt || connector.lastUsed || null,
+      lastUsed: connector.lastUsedAt || connector.lastUsed || null,
       hasTokens: Boolean(connector.tokenRef || connector.tokens),
       lastError: connector.lastError || null,
       connectedAt: connector.connectedAt || null,
@@ -160,6 +164,10 @@ export function createMcpManager({
       tools: [],
       allowedTools: [],
       scopes: [],
+      usedFor: {},
+      usedForMap: {},
+      lastUsedAt: null,
+      lastUsed: null,
       createdAt: now().toISOString(),
     };
     await mutate(
@@ -548,6 +556,29 @@ export function createMcpManager({
     );
   }
 
+  async function markUsed({ connectorId, capability = "jobs" } = {}) {
+    return mutate(
+      (data) => {
+        const target = data.mcpConnectors.find(
+          (item) => item.id === connectorId,
+        );
+        if (!target) throw new Error("Connector not found.");
+        target.usedFor = { ...(target.usedFor || {}), [capability]: true };
+        target.usedForMap = { ...(target.usedForMap || {}), [capability]: true };
+        target.lastUsedAt = now().toISOString();
+        target.lastUsed = target.lastUsedAt;
+        return publicConnector(target);
+      },
+      {
+        actor: "agent",
+        action: "mcp_connector_used",
+        entityType: "mcp",
+        entityId: connectorId,
+        details: { capability },
+      },
+    );
+  }
+
   return {
     listConnectors,
     addConnector,
@@ -557,5 +588,6 @@ export function createMcpManager({
     setAllowedTools,
     callTool,
     disconnect,
+    markUsed,
   };
 }

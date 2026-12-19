@@ -220,7 +220,13 @@ async function defaultLiveSubmit({ app, job, data, dataDir = null }) {
     const savedFields = Array.isArray(app.fields) ? app.fields : [];
     const answers = app.answers || {};
     const proposed = savedFields
-      .filter((field) => field && (field.value || answers[field.id]))
+      .filter(
+        (field) =>
+          field &&
+          Number.isInteger(field.frameIndex) &&
+          Number.isInteger(field.index) &&
+          (field.value || answers[field.id]),
+      )
       .map((field) => ({
         frameIndex: field.frameIndex,
         index: field.index,
@@ -479,12 +485,20 @@ export function createApplyHandlers({
         adapter,
       });
       if (!policy.allowed) {
-        results.push({
-          id: app.id,
-          outcome: policy.decision,
-          reasons: policy.reasons,
-        });
-        if (policy.decision === "needs_help") app.state = "needs_help";
+        if (policy.decision === "needs_help") {
+          app.state = "needs_help";
+          const labels = Array.isArray(policy.fields)
+            ? policy.fields.filter(Boolean)
+            : [];
+          if (labels.length)
+            app.unknownFields = [
+              ...new Set([...(app.unknownFields || []), ...labels]),
+            ];
+          else if (policy.question)
+            app.unknownFields = [
+              ...new Set([...(app.unknownFields || []), policy.question]),
+            ];
+        }
         appendAudit(data, {
           actor: "agent",
           action: "application_apply_blocked",
@@ -495,13 +509,15 @@ export function createApplyHandlers({
         if (policy.decision === "needs_help") {
           data.applications = applications;
           await workspace.write(data);
-          results.push({
-            id: app.id,
-            outcome: "needs_help",
-            question: policy.question,
-          });
-          continue;
         }
+        results.push({
+          id: app.id,
+          outcome: policy.decision,
+          reasons: policy.reasons,
+          ...(policy.decision === "needs_help"
+            ? { question: policy.question }
+            : {}),
+        });
         continue;
       }
       if (settings.neverAutoSubmit) {
@@ -617,11 +633,6 @@ export function createApplyHandlers({
           });
           data.applications = applications;
           await workspace.write(data);
-          results.push({
-            id: app.id,
-            outcome: "needs_help",
-            error: error.message,
-          });
           continue;
         }
       }

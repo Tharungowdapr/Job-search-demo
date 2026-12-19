@@ -1,6 +1,9 @@
 import path from "node:path";
 import { appendAudit } from "../core/audit.mjs";
-import { createRegistry, providerPublicInfo } from "../sources/registry.mjs";
+import { createRegistry, loadProviders, providerPublicInfo } from "../sources/registry.mjs";
+import { createMcpManager } from "../mcp/manager.mjs";
+import { createSdkMcpClient } from "../mcp/sdk-client.mjs";
+import { buildMcpJobProviders } from "../sources/mcp-provider.mjs";
 import { PROBE_TARGETS } from "../sources/probe-targets.mjs";
 import { probeProvider } from "../scripts/probe.mjs";
 import { loadCatalogEntries } from "../scripts/scan.mjs";
@@ -72,14 +75,40 @@ export async function handleSources(ctx, req, res, url) {
         const limit = Math.min(200, Math.max(1, Number(body.limit) || 80));
         const sinceDays = Math.min(60, Math.max(1, Number(body.since) || 7));
         const entriesByProvider = await loadCatalogEntries();
-        for (const provider of registry.providers) {
+        // Wire connected MCP job sources into the same scan pipeline.
+        const mcpManager = createMcpManager({
+          workspace: { read: ctx.readState, write: ctx.writeState },
+          clientFactory: createSdkMcpClient,
+          secretVault: ctx.secretVault || null,
+        });
+        for (const connector of data.mcpConnectors || []) {
+          if (connector.status === "connected") {
+            try {
+              await mcpManager.connect({ connectorId: connector.id });
+            } catch {
+              /* Keep the scan running even if one connector fails. */
+            }
+          }
+        }
+        const mcpProviders = buildMcpJobProviders({
+          manager: mcpManager,
+          data,
+          now: () => new Date(),
+        });
+        const loaded = await loadProviders();
+        const scanRegistry = await createRegistry({
+          healthPath: path.join(DATA_DIR, "provider-health.db"),
+          settings: data.settings || {},
+          providers: [...loaded.providers, ...mcpProviders],
+        });
+        for (const provider of scanRegistry.providers) {
           if (!entriesByProvider[provider.id]?.length)
             entriesByProvider[provider.id] = [{ provider: provider.id }];
         }
         sampleEntries(entriesByProvider, limit);
         const now = new Date();
         const result = await runScan({
-          registry,
+          registry: scanRegistry,
           data,
           profile: data.structuredProfile || data.profile || null,
           entriesByProvider,

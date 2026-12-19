@@ -88,6 +88,26 @@ function profileValue(field, profile) {
   return null;
 }
 
+async function syncHiddenInput(locator, value) {
+  await locator
+    .evaluate((el, val) => {
+      let node = el;
+      for (let i = 0; i < 10 && node; i += 1) {
+        node = node.parentElement;
+        const hidden = node?.querySelector(
+          "input.remix-css-1a0ro4n-requiredInput",
+        );
+        if (hidden) {
+          hidden.value = val;
+          hidden.dispatchEvent(new Event("input", { bubbles: true }));
+          hidden.dispatchEvent(new Event("change", { bubbles: true }));
+          return;
+        }
+      }
+    }, value)
+    .catch(() => {});
+}
+
 async function launchBrowser() {
   const errors = [];
   for (const channel of ["chrome", "msedge"]) {
@@ -288,8 +308,17 @@ async function openApplyForm(page) {
 }
 
 /** Opens a supported employer page in a visible local browser and fills recognized fields only. */
-export async function prepareApplicationForm({ job, profile, resume }) {
-  const supported = supportedPosting(job?.url);
+export async function prepareApplicationForm({ job, profile, resume, pageUrl, ats }) {
+  const derivedAts =
+    ats ||
+    (typeof pageUrl === "object" && pageUrl?.ats) ||
+    supportedPosting(job?.url)?.ats ||
+    "greenhouse";
+  const pageUrlValue =
+    typeof pageUrl === "object" && pageUrl?.url ? pageUrl.url : pageUrl;
+  const supported = pageUrlValue
+    ? { ats: derivedAts, url: pageUrlValue }
+    : supportedPosting(job?.url);
   if (!supported)
     throw new Error(
       "This posting is not on a supported Greenhouse or Lever public job page.",
@@ -412,21 +441,7 @@ async function fillRecognizedFields(sessionId, profile, allowFill = true) {
             value = String(mapped.value);
             filledCount += 1;
           }
-          await locator.evaluate((el, val) => {
-            let node = el;
-            for (let i = 0; i < 10 && node; i += 1) {
-              node = node.parentElement;
-              const hidden = node?.querySelector(
-                "input.remix-css-1a0ro4n-requiredInput",
-              );
-              if (hidden) {
-                hidden.value = val;
-                hidden.dispatchEvent(new Event("input", { bubbles: true }));
-                hidden.dispatchEvent(new Event("change", { bubbles: true }));
-                return;
-              }
-            }
-          }, value || String(mapped.value));
+          await syncHiddenInput(locator, value || String(mapped.value));
         }
       }
     } else if (
@@ -454,21 +469,7 @@ async function fillRecognizedFields(sessionId, profile, allowFill = true) {
             value = String(mapped.value);
             filledCount += 1;
           }
-          await locator.evaluate((el, val) => {
-            let node = el;
-            for (let i = 0; i < 10 && node; i += 1) {
-              node = node.parentElement;
-              const hidden = node?.querySelector(
-                "input.remix-css-1a0ro4n-requiredInput",
-              );
-              if (hidden) {
-                hidden.value = val;
-                hidden.dispatchEvent(new Event("input", { bubbles: true }));
-                hidden.dispatchEvent(new Event("change", { bubbles: true }));
-                return;
-              }
-            }
-          }, value || String(mapped.value));
+          await syncHiddenInput(locator, value || String(mapped.value));
         }
       }
     } else if (
@@ -625,7 +626,7 @@ export async function updateApplicationForm(
       if (value === "checked") await locator.check();
       else await locator.uncheck();
     } else     if (live.combobox) {
-      if (!value) return;
+      if (!value) continue;
       await locator.click();
       await locator.fill(value);
       await session.page.waitForTimeout(700);
@@ -637,21 +638,7 @@ export async function updateApplicationForm(
       if (await option.count()) await option.click({ force: true });
       else await session.page.keyboard.press("Enter");
       await session.page.waitForTimeout(400);
-      await locator.evaluate((el, val) => {
-        let node = el;
-        for (let i = 0; i < 10 && node; i += 1) {
-          node = node.parentElement;
-          const hidden = node?.querySelector(
-            "input.remix-css-1a0ro4n-requiredInput",
-          );
-          if (hidden) {
-            hidden.value = val;
-            hidden.dispatchEvent(new Event("input", { bubbles: true }));
-            hidden.dispatchEvent(new Event("change", { bubbles: true }));
-            return;
-          }
-        }
-      }, value);
+      await syncHiddenInput(locator, value);
     } else if (
       /location|city/i.test(
         `${live.label || ""} ${live.name || ""} ${live.id || ""}`,
@@ -664,21 +651,7 @@ export async function updateApplicationForm(
       const option = frame.locator("[role='option']").first();
       if (await option.count()) await option.click({ force: true });
       await session.page.waitForTimeout(400);
-      await locator.evaluate((el, val) => {
-        let node = el;
-        for (let i = 0; i < 10 && node; i += 1) {
-          node = node.parentElement;
-          const hidden = node?.querySelector(
-            "input.remix-css-1a0ro4n-requiredInput",
-          );
-          if (hidden) {
-            hidden.value = val;
-            hidden.dispatchEvent(new Event("input", { bubbles: true }));
-            hidden.dispatchEvent(new Event("change", { bubbles: true }));
-            return;
-          }
-        }
-      }, value);
+      await syncHiddenInput(locator, value);
     } else if (live.tag === "select") {
       const option = live.options.find((item) => item.value === value);
       if (value && !option)
@@ -862,6 +835,13 @@ export async function submitApplicationForm(sessionId) {
 
 export function hasApplicationSession(sessionId) {
   return sessions.has(sessionId);
+}
+
+export async function captureApplicationScreenshot(sessionId, filePath) {
+  const session = sessions.get(sessionId);
+  if (!session) return false;
+  await session.page.screenshot({ path: filePath, fullPage: true }).catch(() => {});
+  return true;
 }
 
 export async function closeApplicationBrowser(sessionId) {

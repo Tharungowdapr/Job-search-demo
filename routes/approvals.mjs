@@ -126,21 +126,53 @@ export async function handleApprovals(ctx, req, res, url) {
     }
     return send(res, 200, { ok: true, queued });
   }
-  const appAnswersRoute = url.pathname.match(
-    /^\/api\/applications\/([0-9a-zA-Z-]+)\/answers$/,
+  const appAnswerRoute = url.pathname.match(
+    /^\/api\/applications\/([0-9a-zA-Z-]+)\/answers?$/,
   );
-  if (appAnswersRoute && req.method === "POST") {
+  if (appAnswerRoute && req.method === "POST") {
     const input = (await readJson(req, 50_000).catch(() => ({}))) || {};
     const data = await readState();
     if (!data) return send(res, 404, { error: "Workspace not found." });
     const application = (data.applications || []).find(
-      (item) => item.id === appAnswersRoute[1],
+      (item) => item.id === appAnswerRoute[1],
     );
     if (!application)
       return send(res, 404, { error: "Application not found." });
-    const list = Array.isArray(input.answers) ? input.answers : [];
+    const multi = /\/answers$/.test(url.pathname);
+    const list = multi
+      ? Array.isArray(input.answers)
+        ? input.answers
+        : []
+      : input.answer
+        ? [
+            {
+              fieldId: input.label,
+              value: input.answer,
+              remember: input.remember,
+              scope: input.scope,
+            },
+          ]
+        : [];
     if (!list.length)
-      return send(res, 400, { error: "Provide at least one answer." });
+      return send(res, 400, {
+        error: multi ? "Provide at least one answer." : "Type an answer first.",
+      });
+    if (!multi && list.length === 1 && !String(list[0].fieldId || "").trim()) {
+      const fields = application.fields || [];
+      const target =
+        fields.find(
+          (field) =>
+            field.required &&
+            !field.value &&
+            (application.unknownFields || []).includes(field.label),
+        ) ||
+        fields.find((field) => field.required && !field.value);
+      if (!target)
+        return send(res, 409, {
+          error: "This application has no unanswered field.",
+        });
+      list[0].fieldId = target.label;
+    }
     application.answers = application.answers || {};
     for (const item of list) {
       const fieldId = String(item.fieldId || item.id || "").trim();
@@ -172,14 +204,18 @@ export async function handleApprovals(ctx, req, res, url) {
         field.needsConfirm = false;
       }
       if (item.remember !== false) {
+        const scope = ["global", "company", "ats"].includes(
+          item.scope || input.scope,
+        )
+          ? item.scope || input.scope
+          : "global";
         try {
           addAnswer(data, {
             question: field?.label || fieldId,
             answer: value,
-            scope: item.scope || "global",
-            company:
-              item.scope === "company" ? application.company || null : null,
-            ats: item.scope === "ats" ? application.adapter || null : null,
+            scope,
+            company: scope === "company" ? application.company || null : null,
+            ats: scope === "ats" ? application.adapter || null : null,
             source: "application-answer",
           });
         } catch {
@@ -198,69 +234,6 @@ export async function handleApprovals(ctx, req, res, url) {
     const remaining = (application.fields || []).filter(
       (field) => field.required && !field.value,
     );
-    if (!remaining.length) application.state = "queued";
-    application.updatedAt = new Date().toISOString();
-    await writeState(data);
-    return send(res, 200, {
-      ok: true,
-      application,
-      remainingFields: remaining.map((field) => field.label),
-    });
-  }
-  const appAnswerRoute = url.pathname.match(
-    /^\/api\/applications\/([0-9a-zA-Z-]+)\/answer$/,
-  );
-  if (appAnswerRoute && req.method === "POST") {
-    const input = (await readJson(req, 20_000).catch(() => ({}))) || {};
-    const data = await readState();
-    if (!data) return send(res, 404, { error: "Workspace not found." });
-    const application = (data.applications || []).find(
-      (item) => item.id === appAnswerRoute[1],
-    );
-    if (!application)
-      return send(res, 404, { error: "Application not found." });
-    const answer = String(input.answer || "")
-      .trim()
-      .slice(0, 4000);
-    if (!answer) return send(res, 400, { error: "Type an answer first." });
-    const fields = application.fields || [];
-    const label = String(input.label || "").trim();
-    const target =
-      fields.find((field) => field.label === label) ||
-      fields.find(
-        (field) =>
-          field.required &&
-          !field.value &&
-          (application.unknownFields || []).includes(field.label),
-      );
-    if (!target)
-      return send(res, 409, {
-        error: "This application has no unanswered field.",
-      });
-    target.value = answer;
-    target.source = "owner-answer";
-    target.needsConfirm = false;
-    application.unknownFields = (application.unknownFields || []).filter(
-      (item) => item !== target.label,
-    );
-    if (input.remember !== false) {
-      const scope = ["global", "company", "ats"].includes(input.scope)
-        ? input.scope
-        : "global";
-      try {
-        addAnswer(data, {
-          question: target.label,
-          answer,
-          scope,
-          company: scope === "company" ? application.company || null : null,
-          ats: scope === "ats" ? application.adapter || null : null,
-          source: "application-answer",
-        });
-      } catch {
-        // Existing answer is fine.
-      }
-    }
-    const remaining = fields.filter((field) => field.required && !field.value);
     let queued = null;
     if (!remaining.length && application.state === "needs_help") {
       application.state = "prepared";
@@ -271,6 +244,9 @@ export async function handleApprovals(ctx, req, res, url) {
       } catch (error) {
         queued = { error: String(error?.message || error).slice(0, 200) };
       }
+    } else {
+      application.updatedAt = new Date().toISOString();
+      await writeState(data);
     }
     appendAudit(data, {
       actor: "owner",
