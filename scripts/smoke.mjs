@@ -276,7 +276,7 @@ try {
   );
   assert.ok(approveAction, "approval action present");
   const token = new URL(approveAction.url).searchParams.get("token");
-  const verified = verifyApprovalToken(token, { secret, now: Date.now() });
+  const verified = verifyApprovalToken(token, { secret, now: clock().getTime() });
   assert.equal(verified.ok, true);
   const decision = applyDecisions(data, {
     jobIds: verified.payload.jobIds,
